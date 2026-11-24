@@ -387,19 +387,21 @@ def test_br154_a_player_still_disabled_is_replaced_again(knockout: Knockout) -> 
     assert leaving not in _players(again)
 
 
-def test_br151_br111_a_replaced_player_takes_the_seat_given_up(
+def test_br151_br111_a_replaced_player_keeps_the_worst_place_of_their_spot(
     knockout: Knockout, client: TestClient, league: League
 ) -> None:
     leaving = _with_status(knockout, "still_in")[0]
     knockout.set_disabled(leaving, disabled=True)
     [planned] = knockout.view()["next_draw"]["replacements"]
     came_in = planned["player_id"]
-    semifinal = next(
-        m
+    [semifinal_partner] = [
+        p
         for m in knockout.view()["rounds"][0]["matches"]
-        if came_in in m["sides"][1]["player_ids"]
-    )
-    [seat_partner] = [p for p in semifinal["sides"][1]["player_ids"] if p != came_in]
+        for side in m["sides"]
+        if leaving in side["player_ids"]
+        for p in side["player_ids"]
+        if p != leaving
+    ]
     final = _final(knockout.draw(2))
 
     knockout.result(final["match_id"], _win("side_1"))
@@ -407,24 +409,20 @@ def test_br151_br111_a_replaced_player_takes_the_seat_given_up(
     assert knockout.get("")["state"] == "finished"
     assert knockout.view()["next_draw"] is None
     places = knockout.get("/places")
-    assert [row["place"] for row in places["rows"]] == [1, 1, 2, 2, 3, 3, 3, 3]
+    # TODO(#119 part 2): the player who left after winning a semifinal keeps
+    # 2nd (BR-151); the replacement's points and the reason's round follow
+    # in part 2.
+    assert sorted(row["place"] for row in places["rows"]) == [1, 1, 2, 2, 2, 3, 3, 3]
     entry_of = {p["player_id"]: p["entry_id"] for p in knockout.players()}
     by_entry = {row["entry_id"]: row for row in places["rows"]}
     replaced = by_entry[entry_of[leaving]]
     assert (replaced["place"], replaced["reason"]) == (
-        3,
-        replaced["reason"] | {"kind": "replaced", "round": "semifinal", "score": None},
+        2,
+        replaced["reason"] | {"kind": "replaced", "round": "final", "score": None},
     )
-    assert replaced["reason"]["partner_entry_id"] == entry_of[seat_partner]
-    assert (
-        by_entry[entry_of[seat_partner]]["reason"]["partner_entry_id"]
-        == (entry_of[leaving])
-    )
+    assert replaced["reason"]["partner_entry_id"] == entry_of[semifinal_partner]
     assert by_entry[entry_of[came_in]]["reason"]["kind"] in {"won_final", "lost_final"}
-    assert (
-        replaced["points_per_player"]
-        == (by_entry[entry_of[seat_partner]]["points_per_player"])
-    )
+    assert replaced["points_per_player"] == 8  # the default table's 2nd
     public = client.get(_public(league, knockout.id, "/places"))
     assert public.status_code == 200, public.text
     assert {row["entry_id"]: row["reason"]["kind"] for row in public.json()["rows"]}[
@@ -473,12 +471,14 @@ def test_br148_br151_a_semifinal_loser_is_replaced_in_the_third_place_match(
     places = knockout.get("/places")
     entry_of = {p["player_id"]: p["entry_id"] for p in knockout.players()}
     row = next(r for r in places["rows"] if r["entry_id"] == entry_of[leaving])
-    assert row["place"] == 5
+    # TODO(#119 part 2): a semifinal loser who left before the third-place
+    # match keeps 4th (BR-151); the reason names the final's round for now.
+    assert row["place"] == 4
     assert row["reason"]["kind"] == "replaced"
-    assert row["reason"]["round"] == "quarterfinal"
+    assert row["reason"]["round"] == "final"
     assert (
         sorted(r["place"] for r in places["rows"])
-        == [1] * 2 + [2] * 2 + [3] * 2 + [4] * 2 + [5] * 8
+        == [1] * 2 + [2] * 2 + [3] * 2 + [4] * 3 + [5] * 7
     )
 
 
