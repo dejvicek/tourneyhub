@@ -608,7 +608,7 @@ def _draw_round(
 ) -> tuple[int, Json]:
     response = client.post(
         _t_url(league_id, tournament["id"], "/knockout/rounds"),
-        json={"expected_round_no": expected_round_no},
+        json={"expected_round_no": expected_round_no, "replacements": []},
         headers=headers,
     )
     body: Json = response.json()
@@ -1486,9 +1486,9 @@ def test_br145_pairs_sharing_a_place_by_their_better_player(
 
     rows = _places(client, league_id, headers, monster)["rows"]
 
-    # TODO(#119 part 2): the pairs that share 3rd come by the better
-    # group-phase place of their players, each pair's two players next to
-    # each other, the better first (#94).
+    # The pairs that share 3rd come by the better group-phase place of their
+    # players, each pair's two players next to each other, the better first
+    # (#94).
     shared = [row for row in rows if row["place"] == 3]
     losing_pairs = [
         {entry_of[p] for p in match["sides"][1]["player_ids"]} for match in round_1

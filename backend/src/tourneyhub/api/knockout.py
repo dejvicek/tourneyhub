@@ -15,8 +15,11 @@ from pydantic import Field, JsonValue
 from tourneyhub.api.deps import ClockDep, CurrentUserDep, SessionDep
 from tourneyhub.api.public_headers import PUBLIC_PREFIX
 from tourneyhub.api.schemas import INT_MAX, ErrorResponse, RequestModel, ResponseModel
-from tourneyhub.api.tournament_models import RoundCreate, TournamentRead
+from tourneyhub.api.tournament_models import TournamentRead
+from tourneyhub.engine.ids import PlayerId
 from tourneyhub.engine.knockout import MAX_KNOCKOUT_ENTRIES, RoundName
+from tourneyhub.engine.leagues import MAX_PLAYERS_PER_LEAGUE
+from tourneyhub.engine.remix import Replacement
 from tourneyhub.engine.tournaments import (
     KnockoutMatchFormat,
     MatchFormat,
@@ -152,6 +155,30 @@ class KnockoutDrawRead(ResponseModel):
     """The draw counter after drawing again; preview again to see the new pairs."""
 
     draw_counter: int
+
+
+class ReplacementWrite(RequestModel):
+    """One of the organizer's picks: `player_id` comes in for `replaced_player_id`.
+
+    BR-148, FR-049.
+    """
+
+    player_id: UUID
+    replaced_player_id: UUID
+
+
+class RemixRoundCreate(RequestModel):
+    """The next Lord have mercy round, with the organizer's picks (FR-049, ADR-008).
+
+    `expected_round_no` is the newest round's number plus one, so a repeat
+    gets 409 `round_number_changed` instead of a second round. `replacements`
+    are the organizer's picks, empty when nobody is replaced (BR-148, BR-149).
+    """
+
+    expected_round_no: Annotated[int, Field(ge=1, le=INT_MAX)]
+    replacements: Annotated[
+        list[ReplacementWrite], Field(max_length=MAX_PLAYERS_PER_LEAGUE)
+    ]
 
 
 class FinalFormatWrite(RequestModel):
@@ -346,27 +373,35 @@ class RemixRoundRead(ResponseModel):
 
 
 class RemixNextDrawRead(ResponseModel):
-    """What drawing the next round would do now (FR-049, BR-148, BR-149).
+    """The organizer's choices for the next draw (FR-049, BR-148, BR-149).
 
-    `replacements` would come in for players who left, the replaced player
-    with the best group-phase standing first; `staying_player_ids` have left
-    but would stay in the draw without one, since nobody is available, and
-    their pair loses by walkover (BR-149). Disabling or re-enabling a player
-    changes it; the draw makes exactly this plan.
+    `players_to_replace` have left (their main entry is disabled) and are in
+    the next draw, best group-phase standing first; the semifinal losers
+    among them would play the third-place match. `candidate_ids` are the
+    players who can come in for them: knocked out (the ones whose last match
+    was later first), then the players who did not qualify, each part by
+    group-phase standing; never a player still in, disabled or replaced
+    (BR-147, BR-153). The organizer picks any of `players_to_replace` to
+    replace, each with a different candidate, in `POST …/knockout/rounds`; a
+    player without a pick stays in the draw, and their pair loses by walkover
+    (BR-149). Disabling or re-enabling a player changes both lists.
     """
 
-    replacements: list[RemixReplacementRead]
-    staying_player_ids: list[UUID]
+    players_to_replace: list[UUID]
+    candidate_ids: list[UUID]
 
 
 class RemixPlayerRead(ResponseModel):
-    """A player of the knockout, for the disable switch (FR-044, BR-147).
+    """A player of the tournament, for the disable switch (FR-044, BR-147).
 
     `entry_id` is the player's main entry, which `PUT …/entries/{entry_id}/
     disabled` takes. `status`: `still_in` (their latest pair won, had a bye or
-    has no result yet, or waits for the third-place match), `knocked_out`, or
-    `replaced` once a replacement came in for them (BR-153). `is_disabled` is
-    the main entry's flag; a disabled player who is still in has left.
+    has no result yet, or waits for the third-place match), `knocked_out`,
+    `replaced` once a replacement came in for them (BR-153), or
+    `not_qualified` for a player who has not played in the knockout, who can
+    still be picked as a replacement (BR-148). `is_disabled` is the main
+    entry's flag; a disabled player who is still in has left, and a disabled
+    player who is not is skipped as a replacement.
     """
 
     player_id: UUID
@@ -382,10 +417,11 @@ class RemixKnockoutRead(ResponseModel):
     knockout will have; `rounds` holds those drawn so far. `can_draw_next` says
     the next round can be drawn (BR-140). `left_player_ids` are all the players
     who have left but stay in (FR-049). The final plays `final_match_format`,
-    or `match_format` when it is null (BR-120). `next_draw` previews the next
-    draw's replacements, null unless the tournament is in progress and the
-    next round can be drawn (FR-049). `players` lists the knockout's players by
-    group-phase standing.
+    or `match_format` when it is null (BR-120). `next_draw` holds the
+    organizer's choices for the next draw, null unless the tournament is in
+    progress and the next round can be drawn (FR-049). `players` lists every
+    player of the tournament by group-phase standing, the ones who did not
+    qualify too.
     """
 
     phase_id: UUID
@@ -615,7 +651,7 @@ def set_final_format(
 def draw_knockout_round(
     league_id: UUID,
     tournament_id: UUID,
-    body: RoundCreate,
+    body: RemixRoundCreate,
     session: SessionDep,
     user: CurrentUserDep,
     clock: ClockDep,
@@ -626,8 +662,10 @@ def draw_knockout_round(
     are paired by lot; the final's round is drawn the same way (BR-141,
     BR-142) with the third-place match among the semifinal losers (BR-144).
     The lots hold no draw counter, so the same players always give the same
-    pairs (BR-156, ADR-010). Disabled players still in are drawn like everyone
-    else (BR-149). The new matches take the free fields, the third-place match
+    pairs (BR-156, ADR-010). Each of `replacements`, the organizer's picks
+    from `next_draw`, comes in for a player who left (BR-148); a player who
+    left without a pick is drawn like everyone else, and their pair loses by
+    walkover (BR-149). The new matches take the free fields, the third-place match
     after the final (BR-130), and the winners of the round before are locked
     (BR-146). Returns the knockout round by round.
 
@@ -635,8 +673,13 @@ def draw_knockout_round(
     (`expected_round_no` is not the rounds drawn plus one; detail
     `current_round_no`, the newest round's), `tournament_not_in_progress`
     (detail `state`) or `season_closed`. 422: `format_not_supported` (a
-    fixed-pair knockout; detail `format`, `mode`) or `round_not_complete` (a
-    match of the newest round has no result; detail `matches_left`).
+    fixed-pair knockout; detail `format`, `mode`), `round_not_complete` (a
+    match of the newest round has no result; detail `matches_left`), or a
+    refused pick, with detail `player_ids`, the players at fault, lowest id
+    first: `replacement_given_twice` (a player picked or replaced twice, or
+    both), `replaced_player_not_left` (not disabled, or not in the next
+    draw) or `not_a_replacement_candidate` (still in, disabled, replaced, or
+    not a player of the tournament) (FR-049, BR-148, BR-153).
     """
     knockout = remix_service.draw_knockout_round(
         session,
@@ -644,6 +687,13 @@ def draw_knockout_round(
         tournament_id=tournament_id,
         user_id=user.id,
         expected_round_no=body.expected_round_no,
+        replacements=[
+            Replacement(
+                player_id=PlayerId(pick.player_id),
+                replaced_player_id=PlayerId(pick.replaced_player_id),
+            )
+            for pick in body.replacements
+        ],
         clock=clock,
     )
     return RemixKnockoutRead.model_validate(knockout)

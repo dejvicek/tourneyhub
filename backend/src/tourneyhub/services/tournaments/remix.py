@@ -162,52 +162,56 @@ def standing_players(tournament: Tournament) -> tuple[tuple[PlayerId, ...], ...]
     )
 
 
-@dataclass(frozen=True, slots=True, kw_only=True)
-class ReplacementPlan:
-    """Who comes into the next draw for whom, and who stays in without one (FR-049).
+def tournament_players(tournament: Tournament) -> frozenset[PlayerId]:
+    """Every player of the tournament, by their main entry (BR-148)."""
+    return frozenset(
+        PlayerId(member.player_id)
+        for entry in _main_entries(tournament)
+        for member in entry.members
+    )
 
-    TODO(#119 part 2): the organizer picks the replacements; this automatic
-    plan only keeps the service working until the picks reach the API.
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class ReplacementOptions:
+    """Whom the organizer can replace in the next draw, and by whom (FR-049, BR-148).
+
+    `players_to_replace` have left and are in the next draw's pools, best
+    group-phase standing first; `candidates` can come in for them: the
+    players knocked out, the ones whose last match was later first, then the
+    players who did not qualify, each part by standing (ties by lot, BR-074).
     """
 
-    replacements: tuple[Replacement, ...]
-    staying: tuple[PlayerId, ...]
+    players_to_replace: tuple[PlayerId, ...]
+    candidates: tuple[PlayerId, ...]
 
 
-def next_draw_plan(
+def replacement_options(
     tournament: Tournament, remix: RemixKnockout
-) -> ReplacementPlan | None:
-    """The replacements the next draw would make now, if it can be drawn (FR-049).
+) -> ReplacementOptions | None:
+    """The organizer's choices for the next draw, if it can be drawn now (FR-049).
 
     None unless the tournament is in progress and the next round can be drawn
-    (BR-140). The draw itself makes the same plan.
+    (BR-140). A player who left and gets no pick stays in the draw (BR-149).
     """
     if (
         tournament.state is not TournamentState.IN_PROGRESS
         or not remix.state.can_draw_next
     ):
         return None
-    # TODO(#119 part 2): replace this automatic choice with the organizer's
-    # picks. It pairs the players who left, worst standing first, with the
-    # best-placed knocked-out players, as before #119.
-    state = remix.state
     disabled = disabled_players(tournament)
     standing = standing_players(tournament)
-    leaving = players_to_replace(
-        state, disabled=disabled, standing=standing, rng_seed=tournament.rng_seed
-    )
-    candidates = replacement_candidates(
-        state,
-        players=state.players,
-        disabled=disabled,
-        standing=standing,
-        rng_seed=tournament.rng_seed,
-    )
-    left_in = max(len(leaving) - len(candidates), 0)
-    return ReplacementPlan(
-        replacements=tuple(
-            Replacement(player_id=candidate, replaced_player_id=player_id)
-            for player_id, candidate in zip(leaving[left_in:], candidates, strict=False)
+    return ReplacementOptions(
+        players_to_replace=players_to_replace(
+            remix.state,
+            disabled=disabled,
+            standing=standing,
+            rng_seed=tournament.rng_seed,
         ),
-        staying=leaving[:left_in],
+        candidates=replacement_candidates(
+            remix.state,
+            players=tournament_players(tournament),
+            disabled=disabled,
+            standing=standing,
+            rng_seed=tournament.rng_seed,
+        ),
     )
