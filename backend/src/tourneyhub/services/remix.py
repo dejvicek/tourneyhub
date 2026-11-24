@@ -205,9 +205,9 @@ def draw_knockout_round(
     disabled now has left: each of `replacements`, the organizer's picks,
     comes in for one of them, and one without a pick is drawn like everyone
     else (BR-147 to BR-149). Each replacement is stored on their side-player
-    row (BR-155). The
-    round takes the free fields, the third-place match after the final
-    (BR-130), and locks the winners of the round before (BR-146).
+    row (BR-155). The round takes the free fields, the third-place match
+    after the final (BR-130), and locks the winners of the round before
+    (BR-146).
 
     A closed season is 409 `season_closed`, a tournament not in progress 409
     `tournament_not_in_progress` (detail `state`), no knockout 404

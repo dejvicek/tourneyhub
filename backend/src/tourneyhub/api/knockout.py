@@ -665,9 +665,9 @@ def draw_knockout_round(
     pairs (BR-156, ADR-010). Each of `replacements`, the organizer's picks
     from `next_draw`, comes in for a player who left (BR-148); a player who
     left without a pick is drawn like everyone else, and their pair loses by
-    walkover (BR-149). The new matches take the free fields, the third-place match
-    after the final (BR-130), and the winners of the round before are locked
-    (BR-146). Returns the knockout round by round.
+    walkover (BR-149). The new matches take the free fields, the third-place
+    match after the final (BR-130), and the winners of the round before are
+    locked (BR-146). Returns the knockout round by round.
 
     404 `knockout_not_found` without a knockout. 409: `round_number_changed`
     (`expected_round_no` is not the rounds drawn plus one; detail

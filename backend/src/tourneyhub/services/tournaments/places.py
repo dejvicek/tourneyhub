@@ -163,8 +163,8 @@ class PlaceView:
     left and was replaced has `replaced`: they keep the worst place their spot
     could still finish, the place of the pairs losing `round`, the round their
     replacement was drawn into (the final's round for a semifinal loser
-    replaced in the third-place match), without a `score`; `replaced_by_entry_id`
-    is the main entry of the player who came in for them (BR-151). A
+    replaced in the third-place match), without a `score`;
+    `replaced_by_entry_id` is the main entry of the player who came in for them (BR-151). A
     replacement has `came_in_for_entry_id`, the main entry of the player they
     came in for, and the reason of their last match; they earn their own
     points plus what the spot gained (BR-151). A replacement who left in turn
