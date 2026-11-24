@@ -387,13 +387,15 @@ def _remix_reason(
 
     None for a player who did not qualify. A player plays at most one match
     a round, so the last is the one of the highest round. A player who was
-    replaced is placed by the seat they took instead, as if knocked out in
-    its round, without a score (BR-151).
+    replaced keeps the place of the pairs losing the round their replacement
+    was drawn into, without a score (BR-151).
     """
-    if row.seat_round_no is not None:
+    if row.replaced_in_round is not None:
+        # TODO(#119 part 2): name the kept place (BR-151); for now the round
+        # the replacement was drawn into.
         return (
             "replaced",
-            round_name(row.seat_round_no, remix.state.round_count),
+            round_name(row.replaced_in_round, remix.state.round_count),
             None,
         )
     played = [

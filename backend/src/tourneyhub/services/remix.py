@@ -47,7 +47,6 @@ from tourneyhub.services.tournaments import Clock
 from tourneyhub.services.tournaments.fields import _fill_fields
 from tourneyhub.services.tournaments.remix import (
     RemixKnockout,
-    disabled_players,
     left_player_ids,
     next_draw_plan,
     remix_knockout,
@@ -233,11 +232,11 @@ def draw_knockout_round(
         )
         raise RuleViolationError(ErrorCode.ROUND_NOT_COMPLETE, matches_left=left)
     now = clock()
+    plan = next_draw_plan(tournament, remix)  # TODO(#119 part 2): the picks
     drawn = draw_next_round(
         state,
         rng_seed=tournament.rng_seed,
-        disabled=disabled_players(tournament),
-        standing=standing_players(tournament),
+        replacements=() if plan is None else plan.replacements,
     )
     remix.phase.rounds.append(_stored_round(expected_round_no, drawn, now))
     tournament.updated_at = now

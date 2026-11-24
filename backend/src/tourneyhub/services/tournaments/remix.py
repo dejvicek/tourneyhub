@@ -21,10 +21,10 @@ from tourneyhub.engine.remix import (
     RemixMatch,
     RemixState,
     Replacement,
-    ReplacementPlan,
-    plan_replacements,
+    players_to_replace,
     players_who_left,
     remix_state,
+    replacement_candidates,
 )
 from tourneyhub.engine.tournaments import MonsterKnockoutMode, TournamentState
 from tourneyhub.services.tournaments.play import group_standings, tie_groups
@@ -162,22 +162,52 @@ def standing_players(tournament: Tournament) -> tuple[tuple[PlayerId, ...], ...]
     )
 
 
+@dataclass(frozen=True, slots=True, kw_only=True)
+class ReplacementPlan:
+    """Who comes into the next draw for whom, and who stays in without one (FR-049).
+
+    TODO(#119 part 2): the organizer picks the replacements; this automatic
+    plan only keeps the service working until the picks reach the API.
+    """
+
+    replacements: tuple[Replacement, ...]
+    staying: tuple[PlayerId, ...]
+
+
 def next_draw_plan(
     tournament: Tournament, remix: RemixKnockout
 ) -> ReplacementPlan | None:
     """The replacements the next draw would make now, if it can be drawn (FR-049).
 
     None unless the tournament is in progress and the next round can be drawn
-    (BR-140). The draw itself makes the same plan (`plan_replacements`).
+    (BR-140). The draw itself makes the same plan.
     """
     if (
         tournament.state is not TournamentState.IN_PROGRESS
         or not remix.state.can_draw_next
     ):
         return None
-    return plan_replacements(
-        remix.state,
-        disabled=disabled_players(tournament),
-        standing=standing_players(tournament),
+    # TODO(#119 part 2): replace this automatic choice with the organizer's
+    # picks. It pairs the players who left, worst standing first, with the
+    # best-placed knocked-out players, as before #119.
+    state = remix.state
+    disabled = disabled_players(tournament)
+    standing = standing_players(tournament)
+    leaving = players_to_replace(
+        state, disabled=disabled, standing=standing, rng_seed=tournament.rng_seed
+    )
+    candidates = replacement_candidates(
+        state,
+        players=state.players,
+        disabled=disabled,
+        standing=standing,
         rng_seed=tournament.rng_seed,
+    )
+    left_in = max(len(leaving) - len(candidates), 0)
+    return ReplacementPlan(
+        replacements=tuple(
+            Replacement(player_id=candidate, replaced_player_id=player_id)
+            for player_id, candidate in zip(leaving[left_in:], candidates, strict=False)
+        ),
+        staying=leaving[:left_in],
     )
