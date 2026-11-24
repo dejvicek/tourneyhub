@@ -2,7 +2,13 @@ import { useTranslation } from "react-i18next";
 
 import type { PlaceData } from "@/features/finals/api";
 
-import { pairPlaces, useGroupName } from "./placePairs";
+import {
+  isKeptPlace,
+  pairPlaces,
+  placePoints,
+  useGroupName,
+  useStintLines,
+} from "./placePairs";
 import { usePlaceLabel } from "./usePlaceLabel";
 
 type PlaceDetail = PlaceData;
@@ -16,7 +22,7 @@ interface PlaceRowsProps {
 }
 
 /** One line telling why an entry got its place ("Won the final 10:7"). */
-function useReasonText() {
+function useReasonText(entryName: (entryId: string) => string) {
   const { t } = useTranslation();
   const placeLabel = usePlaceLabel();
   return (reason: PlaceReason, shared: boolean): string => {
@@ -39,9 +45,15 @@ function useReasonText() {
         case "lost_in_round":
           return t(`finals.finished.reason.lostIn.${reason.round ?? "final"}`);
         case "replaced":
-          // BR-151: placed as if knocked out in the round of the seat they took.
+          // BR-151: the place kept by a player who left and was replaced.
           return t(
-            `finals.finished.reason.replacedIn.${reason.round ?? "final"}`,
+            `finals.finished.reason.leftBefore.${reason.round ?? "final"}`,
+            {
+              name:
+                reason.replaced_by_entry_id === null
+                  ? ""
+                  : entryName(reason.replaced_by_entry_id),
+            },
           );
         case "group_place":
           return reason.group_format === "round_robin"
@@ -61,29 +73,29 @@ function useReasonText() {
 export function PlaceRows({ rows, entryName, isPair }: PlaceRowsProps) {
   const { t } = useTranslation();
   const placeLabel = usePlaceLabel();
-  const reasonText = useReasonText();
+  const reasonText = useReasonText(entryName);
   const groupName = useGroupName(entryName);
+  const stintLines = useStintLines(entryName);
   const groups = pairPlaces(rows);
   const places = [...new Set(groups.map((group) => group.place))];
   return (
     <ol className="divide-y divide-border border-t border-b border-border">
       {places.map((place) => {
         const inPlace = groups.filter((group) => group.place === place);
-        const head = inPlace[0];
+        // BR-151: a place kept by a player who left is not shared, so the
+        // place reads by the others' reason, and each player who left or
+        // came in gets a line of their own.
+        const finishing = inPlace.filter(
+          (group) => !group.rows.every(isKeptPlace),
+        );
+        const head = finishing[0] ?? inPlace[0];
         if (head === undefined) {
           return null;
         }
         const first = head.first;
-        const points = first.points_per_player;
-        // BR-151: a replaced player shares the place of the pair whose seat
-        // they took, so the place reads by the others' reason and each
-        // replaced player gets a line of their own.
         const rowsHere = inPlace.flatMap((group) => group.rows);
-        const main =
-          rowsHere.find((row) => row.reason.kind !== "replaced") ?? first;
-        const replaced = rowsHere.filter(
-          (row) => row !== main && row.reason.kind === "replaced",
-        );
+        const points = placePoints(rowsHere);
+        const lines = rowsHere.flatMap((row) => stintLines(row, points));
         return (
           <li
             key={place}
@@ -101,18 +113,14 @@ export function PlaceRows({ rows, entryName, isPair }: PlaceRowsProps) {
                   {groupName(group.entryIds)}
                 </p>
               ))}
-              <p className="text-body-sm text-muted-foreground">
-                {reasonText(main.reason, inPlace.length > 1)}
-              </p>
-              {replaced.map((row) => (
-                <p
-                  key={row.entry_id}
-                  className="text-body-sm text-muted-foreground"
-                >
-                  {t("finals.finished.reason.named", {
-                    name: entryName(row.entry_id),
-                    reason: reasonText(row.reason, false),
-                  })}
+              {finishing.length > 0 && (
+                <p className="text-body-sm text-muted-foreground">
+                  {reasonText(first.reason, finishing.length > 1)}
+                </p>
+              )}
+              {lines.map((line) => (
+                <p key={line} className="text-body-sm text-muted-foreground">
+                  {line}
                 </p>
               ))}
             </div>

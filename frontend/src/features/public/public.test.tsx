@@ -257,7 +257,13 @@ describe("share-link views", () => {
     ) {
       throw new Error("The seed has four entries");
     }
-    const reason = { kind: "lost_in_round", round: "semifinal", score: null };
+    const reason = {
+      kind: "lost_in_round",
+      round: "semifinal",
+      score: null,
+      replaced_by_entry_id: null,
+      came_in_for_entry_id: null,
+    };
     const row = (entry: { id: string }, place: number, points: number) => ({
       entry_id: entry.id,
       place,
@@ -304,6 +310,8 @@ describe("share-link views", () => {
       score: null,
       opponent_entry_id: null,
       partner_entry_id: partner,
+      replaced_by_entry_id: null,
+      came_in_for_entry_id: null,
     });
     const row = (entry: { id: string }, partner: { id: string }) => ({
       entry_id: entry.id,
@@ -328,6 +336,71 @@ describe("share-link views", () => {
     expect(lines).toHaveLength(2);
     expect(lines[0]).toHaveTextContent(" / ");
     expect(lines[1]).toHaveTextContent(" / ");
+  });
+
+  it("public places say who left and who came in for them (BR-151)", async () => {
+    const october = db().tournaments.find((t) => t.name === "October Singles");
+    const [a, b, c, d] = october?.entries ?? [];
+    if (
+      a === undefined ||
+      b === undefined ||
+      c === undefined ||
+      d === undefined
+    ) {
+      throw new Error("The seed has four entries");
+    }
+    const row = (
+      entry: { id: string },
+      place: number,
+      points: number,
+      reason: {
+        kind: string;
+        partner?: string;
+        replacedBy?: string;
+        cameInFor?: string;
+      },
+    ) => ({
+      entry_id: entry.id,
+      place,
+      points_per_player: points,
+      reason: {
+        kind: reason.kind,
+        round: "final",
+        score: null,
+        opponent_entry_id: null,
+        partner_entry_id: reason.partner ?? null,
+        group_place: null,
+        group_format: null,
+        replaced_by_entry_id: reason.replacedBy ?? null,
+        came_in_for_entry_id: reason.cameInFor ?? null,
+      },
+    });
+    server.use(
+      http.get("*/api/v1/public/:token/tournaments/:id/places", () =>
+        HttpResponse.json({
+          complete: true,
+          rows: [
+            row(a, 1, 10, { kind: "won_final", partner: b.id }),
+            row(b, 1, 3, {
+              kind: "won_final",
+              partner: a.id,
+              cameInFor: d.id,
+            }),
+            row(c, 2, 8, { kind: "lost_final" }),
+            row(d, 2, 8, { kind: "replaced", replacedBy: b.id }),
+          ],
+        }),
+      ),
+    );
+    renderAt(pageOf("October Singles"));
+
+    const section = await screen.findByRole("region", {
+      name: "Final places",
+    });
+    const [first, second] = within(section).getAllByRole("listitem");
+    expect(first).toHaveTextContent(/: Came in for .+ \(\+3\)/);
+    expect(first).toHaveTextContent("+10 each");
+    expect(second).toHaveTextContent(/: Left before the final, replaced by /);
   });
 
   it("D03: a knockout shows its bracket and byes as byes, not as 0 : 0 matches", async () => {

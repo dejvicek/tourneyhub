@@ -2,7 +2,7 @@ import { useTranslation } from "react-i18next";
 
 import type { PlaceData as PlaceDetail } from "@/features/finals/api";
 
-import { pairPlaces, useGroupName } from "./placePairs";
+import { isKeptPlace, pairPlaces, useGroupName } from "./placePairs";
 import { usePlaceLabel } from "./usePlaceLabel";
 
 interface PlacesSoFarProps {
@@ -33,13 +33,16 @@ export function PlacesSoFar({ rows, entryName }: PlacesSoFarProps) {
       ) : (
         <ul className="space-y-1 text-body-md">
           {places.map((place) => {
-            const names = groups
-              .filter((group) => group.place === place)
-              .map((group) => groupName(group.entryIds));
+            const inPlace = groups.filter((group) => group.place === place);
+            const names = inPlace.map((group) => groupName(group.entryIds));
+            // BR-151: a place kept by a player who left is not shared.
+            const finishing = inPlace.filter(
+              (group) => !group.rows.every(isKeptPlace),
+            );
             return (
               <li key={place}>
                 {t(
-                  names.length > 1
+                  finishing.length > 1
                     ? "finals.knockout.placesLineShared"
                     : "finals.knockout.placesLine",
                   { place: placeLabel(place), names: list.format(names) },

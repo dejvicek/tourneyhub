@@ -7,7 +7,9 @@ import { PageFallback } from "@/components/PageFallback";
 import { Badge } from "@/components/ui/badge";
 import {
   pairPlaces,
+  placePoints,
   useGroupName,
+  useStintLines,
 } from "@/features/tournaments/finals/placePairs";
 import { qualifiersOf } from "@/features/tournaments/finals/qualifiers";
 import { RankingTable } from "@/features/tournaments/finals/RankingTable";
@@ -171,6 +173,7 @@ function Places({
   const { t } = useTranslation();
   const names = useNames(players, tournament);
   const groupName = useGroupName(names.ofEntry);
+  const stintLines = useStintLines(names.ofEntry);
   const places = useQuery(
     publicQueries.places(shareToken, tournament.id, true),
   );
@@ -186,10 +189,11 @@ function Places({
       <ol className="rounded-lg border border-border-surface bg-card px-4 text-card-foreground">
         {[...new Set(groups.map((group) => group.place))].map((place) => {
           const inPlace = groups.filter((group) => group.place === place);
-          const first = inPlace[0]?.first;
-          if (first === undefined) {
+          const rows = inPlace.flatMap((group) => group.rows);
+          if (rows.length === 0) {
             return null;
           }
+          const points = placePoints(rows);
           return (
             <li
               key={place}
@@ -213,10 +217,21 @@ function Places({
                     {groupName(group.entryIds)}
                   </p>
                 ))}
+                {/* BR-151: who left and who came in for them. */}
+                {rows
+                  .flatMap((row) => stintLines(row, points))
+                  .map((line) => (
+                    <p
+                      key={line}
+                      className="text-body-sm text-muted-foreground"
+                    >
+                      {line}
+                    </p>
+                  ))}
               </div>
               <span className="text-body-sm font-bold text-primary">
                 {t("publicView.tournament.pointsEach", {
-                  count: first.points_per_player,
+                  count: points,
                 })}
               </span>
             </li>
