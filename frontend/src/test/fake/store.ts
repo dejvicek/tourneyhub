@@ -235,6 +235,8 @@ export function placesRead(t: StoredTournament): PlacesRead {
         partner_entry_id: null,
         group_place: row.place,
         group_format: "round_robin" as const,
+        replaced_by_entry_id: null,
+        came_in_for_entry_id: null,
       },
     })),
   };

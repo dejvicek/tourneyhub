@@ -175,13 +175,6 @@ function replacedPlayers(t: StoredTournament): Set<string> {
   );
 }
 
-/** Every player of the knockout: the players of round 1. */
-function knockoutPlayers(t: StoredTournament): string[] {
-  return (remixRounds(t)[0]?.matches ?? []).flatMap((match) =>
-    match.sides.flatMap((s) => s.player_ids),
-  );
-}
-
 /** Each player's group-phase place (BR-074); lower is better. */
 function standingOf(t: StoredTournament): Map<string, number> {
   const playersOfEntry = new Map(
@@ -212,49 +205,6 @@ function latestRoundOf(t: StoredTournament): Map<string, number> {
 /** Ids in code-point order, the stand-in for the backend's lot. */
 const byId = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
 
-/** Who comes into the next draw for whom, and who stays in without one (FR-049). */
-export interface ReplacementPlan {
-  replacements: RemixReplacement[];
-  staying: string[];
-}
-
-/**
- * BR-148, BR-149: the replacement plan of the next draw, as a pure function.
- * `leaving` are the disabled players of the next draw's pool; `candidates`
- * are the knockout's players who are knocked out, not disabled and never
- * replaced. Candidates come best-placed first: last knocked out in a later
- * round, then the better group-phase standing, then (the backend's lot) the
- * player id. The players leaving are ordered by standing the same way; with
- * too few candidates those with the best standing stay in the draw, and the
- * others are replaced in that order, the better standing getting the better
- * replacement.
- */
-export function planReplacements(args: {
-  leaving: Iterable<string>;
-  candidates: Iterable<string>;
-  standing: ReadonlyMap<string, number>;
-  knockedOutIn: ReadonlyMap<string, number>;
-}): ReplacementPlan {
-  const rank = (player: string) =>
-    args.standing.get(player) ?? Number.MAX_SAFE_INTEGER;
-  const byStanding = (players: Iterable<string>) =>
-    [...players].sort((a, b) => rank(a) - rank(b) || byId(a, b));
-  const leaving = byStanding(args.leaving);
-  const candidates = byStanding(args.candidates).sort(
-    (a, b) => (args.knockedOutIn.get(b) ?? 0) - (args.knockedOutIn.get(a) ?? 0),
-  );
-  const leftIn = Math.max(leaving.length - candidates.length, 0);
-  return {
-    replacements: leaving.slice(leftIn).flatMap((player, index) => {
-      const candidate = candidates[index];
-      return candidate === undefined
-        ? []
-        : [{ player_id: candidate, replaced_player_id: player }];
-    }),
-    staying: leaving.slice(0, leftIn),
-  };
-}
-
 /**
  * BR-141, BR-144, BR-156: the players of the next draw before replacements:
  * those going through, and the semifinal losers for the third-place match
@@ -282,8 +232,29 @@ function disabledPlayers(t: StoredTournament): Set<string> {
   );
 }
 
-/** FR-049: the plan of the next draw, or null when it cannot be drawn now. */
-export function remixPlan(t: StoredTournament): ReplacementPlan | null {
+/** Every player of the tournament, by their main entry. */
+function tournamentPlayers(t: StoredTournament): string[] {
+  return t.entries
+    .filter((entry) => entry.stage === "main")
+    .flatMap((entry) => entry.player_ids);
+}
+
+/** The organizer's choices for the next draw (FR-049). */
+export interface NextDraw {
+  players_to_replace: string[];
+  candidate_ids: string[];
+}
+
+/**
+ * FR-049, BR-147, BR-148, BR-153: who can be replaced in the next draw and
+ * who can come in, or null when it cannot be drawn now. The players to
+ * replace are the disabled players of the next draw, best standing first.
+ * The candidates are the players who are not still in, not disabled and
+ * never replaced: the knocked-out ones (last knocked out in a later round
+ * first), then the ones who did not qualify, each part by standing; where
+ * the backend draws a lot, this stand-in orders by player id.
+ */
+export function nextDrawChoices(t: StoredTournament): NextDraw | null {
   if (!canDrawNext(t)) {
     return null;
   }
@@ -291,33 +262,101 @@ export function remixPlan(t: StoredTournament): ReplacementPlan | null {
   const [through, third] = nextPools(t);
   const stillIn = playersStillIn(t);
   const replaced = replacedPlayers(t);
-  return planReplacements({
-    leaving: [...through, ...third].filter((player) => disabled.has(player)),
-    candidates: knockoutPlayers(t).filter(
-      (player) =>
-        !stillIn.has(player) && !replaced.has(player) && !disabled.has(player),
-    ),
-    standing: standingOf(t),
-    knockedOutIn: latestRoundOf(t),
-  });
+  const standing = standingOf(t);
+  const latest = latestRoundOf(t);
+  const rank = (player: string) =>
+    standing.get(player) ?? Number.MAX_SAFE_INTEGER;
+  const byStanding = (a: string, b: string) => rank(a) - rank(b) || byId(a, b);
+  const free = tournamentPlayers(t).filter(
+    (player) =>
+      !stillIn.has(player) && !replaced.has(player) && !disabled.has(player),
+  );
+  return {
+    players_to_replace: [...through, ...third]
+      .filter((player) => disabled.has(player))
+      .sort(byStanding),
+    candidate_ids: [
+      ...free
+        .filter((player) => latest.has(player))
+        .sort(
+          (a, b) =>
+            (latest.get(b) ?? 0) - (latest.get(a) ?? 0) || byStanding(a, b),
+        ),
+      ...free.filter((player) => !latest.has(player)).sort(byStanding),
+    ],
+  };
+}
+
+/** Why the backend refuses the organizer's picks (FR-049, BR-148, BR-153). */
+export interface PickRefusal {
+  code:
+    | "replacement_given_twice"
+    | "replaced_player_not_left"
+    | "not_a_replacement_candidate";
+  player_ids: string[];
+}
+
+/**
+ * FR-049: checks the picks as the backend does, in its order: nobody picked
+ * or replaced twice, each replaced player one who left and is in the next
+ * draw, each picked player a candidate. The ids at fault come lowest first.
+ * The caller has checked that the round can be drawn.
+ */
+export function checkPicks(
+  t: StoredTournament,
+  picks: readonly RemixReplacement[],
+): PickRefusal | null {
+  const choices = need(nextDrawChoices(t));
+  const given = new Map<string, number>();
+  for (const pick of picks) {
+    for (const player of new Set([pick.player_id, pick.replaced_player_id])) {
+      given.set(player, (given.get(player) ?? 0) + 1);
+    }
+  }
+  const twice = [...given]
+    .filter(([, count]) => count > 1)
+    .map(([player]) => player);
+  if (twice.length > 0) {
+    return { code: "replacement_given_twice", player_ids: twice.sort(byId) };
+  }
+  const notLeft = picks
+    .map((pick) => pick.replaced_player_id)
+    .filter((player) => !choices.players_to_replace.includes(player));
+  if (notLeft.length > 0) {
+    return { code: "replaced_player_not_left", player_ids: notLeft.sort(byId) };
+  }
+  const notCandidate = picks
+    .map((pick) => pick.player_id)
+    .filter((player) => !choices.candidate_ids.includes(player));
+  if (notCandidate.length > 0) {
+    return {
+      code: "not_a_replacement_candidate",
+      player_ids: notCandidate.sort(byId),
+    };
+  }
+  return null;
 }
 
 /**
  * BR-141 to BR-144, BR-148, BR-156: draws the next round from the players who
- * went through, each replacement in place of the player who left, by a seeded
+ * went through, each of the organizer's picks in place of the player who left
+ * (players who left without one stay in, BR-149), by a seeded
  * shuffle of the round number: players 1 and 2 form the first pair, 3 and 4
  * the second, and pairs 1 and 2 play the first match. The final's round also
  * gets the third-place match between the semifinal losers. Each match keeps
  * its replacements (BR-155). The caller has checked that the round can be
- * drawn.
+ * drawn and the picks (`checkPicks`).
  */
-export function drawRemixRound(t: StoredTournament, ids: Ids): RoundRead {
+export function drawRemixRound(
+  t: StoredTournament,
+  ids: Ids,
+  picks: readonly RemixReplacement[],
+): RoundRead {
   const phase = need(knockoutPhase(t));
   const rounds = remixRounds(t);
   const roundNo = rounds.length + 1;
-  const plan = need(remixPlan(t));
   const cameIn = new Map(
-    plan.replacements.map((r) => [r.replaced_player_id, r.player_id] as const),
+    picks.map((r) => [r.replaced_player_id, r.player_id] as const),
   );
   const swapped = (pool: readonly string[]) =>
     pool.map((player) => cameIn.get(player) ?? player).sort();
@@ -360,7 +399,12 @@ export function drawRemixRound(t: StoredTournament, ids: Ids): RoundRead {
   const stored = { ...t.remix_replacements };
   for (const match of round.matches) {
     const players = match.sides.flatMap((s) => s.player_ids);
-    const own = plan.replacements.filter((r) => players.includes(r.player_id));
+    const own = picks
+      .filter((r) => players.includes(r.player_id))
+      .map((r) => ({
+        player_id: r.player_id,
+        replaced_player_id: r.replaced_player_id,
+      }));
     if (own.length > 0) {
       stored[match.id] = own;
     }
@@ -460,19 +504,21 @@ function leftPlayers(t: StoredTournament): string[] {
   return [...playersStillIn(t)].filter((player) => disabled.has(player)).sort();
 }
 
-/** FR-049: what the next draw would do now, while it can be drawn. */
+/** FR-049: the organizer's choices for the next draw, while it can be drawn. */
 function nextDrawOf(t: StoredTournament): RemixRead["next_draw"] {
-  const plan = t.state === "in_progress" ? remixPlan(t) : null;
-  return plan === null
-    ? null
-    : { replacements: plan.replacements, staying_player_ids: plan.staying };
+  return t.state === "in_progress" ? nextDrawChoices(t) : null;
 }
 
-/** FR-044, BR-147, BR-153: the knockout's players by group-phase standing. */
+/**
+ * FR-044, BR-147, BR-148, BR-153: every player of the tournament by
+ * group-phase standing; one who has not played in the knockout did not
+ * qualify.
+ */
 function knockoutPlayerViews(t: StoredTournament): RemixRead["players"] {
   const standing = standingOf(t);
   const stillIn = playersStillIn(t);
   const replaced = replacedPlayers(t);
+  const latest = latestRoundOf(t);
   const entryOf = new Map(
     t.entries
       .filter((entry) => entry.stage === "main")
@@ -482,7 +528,7 @@ function knockoutPlayerViews(t: StoredTournament): RemixRead["players"] {
   );
   const rank = (player: string) =>
     standing.get(player) ?? Number.MAX_SAFE_INTEGER;
-  return knockoutPlayers(t)
+  return tournamentPlayers(t)
     .sort((a, b) => rank(a) - rank(b) || byId(a, b))
     .map((player) => {
       const entry = need(entryOf.get(player));
@@ -493,7 +539,9 @@ function knockoutPlayerViews(t: StoredTournament): RemixRead["players"] {
           ? "replaced"
           : stillIn.has(player)
             ? "still_in"
-            : "knocked_out",
+            : latest.has(player)
+              ? "knocked_out"
+              : "not_qualified",
         is_disabled: entry.is_disabled,
       };
     });
@@ -638,12 +686,17 @@ function scoreFor(
 }
 
 /**
- * BR-100 to BR-104, BR-145: one place per player. A knockout player takes the
- * place of the pair of their last match, and the pairs are placed as entries:
- * the final's winners 1st, its losers 2nd, then the third-place match, then
- * the pairs that lost the same earlier round share a place. The players who
- * did not go through follow in their group-phase order, each counting as one.
- * Before the tournament is finished there are no rows.
+ * BR-100 to BR-104, BR-145, BR-151: one place per player. A knockout player
+ * takes the place of the pair of their last match, and the pairs are placed
+ * as entries: the final's winners 1st, its losers 2nd, then the third-place
+ * match, then the pairs that lost the same earlier round share a place. A
+ * player who left and was replaced keeps the worst place of the pairs losing
+ * the round their replacement was drawn into (4th for the third-place match
+ * and, with one, for the semifinals), outside the numbering and the sharing.
+ * The players who did not go through follow in their group-phase order, each
+ * counting as one. Simplified: a replacement gets their pair's points, not
+ * their own plus what the spot gained. Before the tournament is finished
+ * there are no rows.
  */
 export function remixPlaces(
   t: StoredTournament,
@@ -655,6 +708,7 @@ export function remixPlaces(
   const phase = need(knockoutPhase(t));
   const group = groupPhase(t);
   const rounds = remixRounds(t);
+  const count = remixRoundCount(t);
   const finalRound = need(rounds.at(-1));
   const main = t.entries.filter((entry) => entry.stage === "main");
   const entryOf = new Map(
@@ -662,56 +716,34 @@ export function remixPlaces(
       entry.player_ids.map((player) => [player, entry] as const),
     ),
   );
+  const entryIdOf = (player: string) => need(entryOf.get(player)).id;
   const groupPlace = new Map(
     rankingOf(t).rows.map((row) => [row.entry_id, row.place]),
   );
   const rankOf = (player: string): number =>
     groupPlace.get(entryOf.get(player)?.id ?? "") ?? Number.MAX_SAFE_INTEGER;
 
-  // BR-151: a replaced player takes the seat their replacement gave up, in the
-  // match the replacement was last knocked out in before coming in.
-  const seats = new Map<string, string>();
-  const seatRound = new Map<string, number>();
+  // BR-151: who left for whom, and the round and match they were drawn into.
+  const kept = new Map<
+    string,
+    { by: string; roundNo: number; kind: MatchRead["kind"] }
+  >();
+  const cameInFor = new Map<string, string>();
   const stored = replacementsOf(t);
-  rounds.forEach((round, index) => {
-    const before = new Map<string, MatchRead>();
-    for (const earlier of rounds.slice(0, index)) {
-      for (const match of inOrder(earlier)) {
-        for (const player of match.sides.flatMap((s) => s.player_ids)) {
-          before.set(player, match);
-        }
-      }
-    }
+  for (const round of rounds) {
     for (const match of round.matches) {
       for (const r of stored.get(match.id) ?? []) {
-        const givenUp = need(before.get(r.player_id));
-        seats.set(`${givenUp.id}:${r.player_id}`, r.replaced_player_id);
-        seatRound.set(
-          r.replaced_player_id,
-          need(rounds.find((x) => x.id === givenUp.round_id)).round_no,
-        );
+        kept.set(r.replaced_player_id, {
+          by: r.player_id,
+          roundNo: round.round_no,
+          kind: match.kind,
+        });
+        cameInFor.set(r.player_id, r.replaced_player_id);
       }
     }
-  });
-  const seated = (match: MatchRead, team: readonly string[]): string[] =>
-    team.map((player) => seats.get(`${match.id}:${player}`) ?? player);
-
-  const blocks: string[][][] = inOrder(finalRound).flatMap((match) =>
-    [winnerOf(match), loserOf(match)].flatMap((team) =>
-      team ? [[team.player_ids]] : [],
-    ),
-  );
-  const earlier = rounds.slice(0, phase.third_place_match ? -2 : -1);
-  for (const round of earlier.reverse()) {
-    blocks.push(
-      round.matches.flatMap((match) => {
-        const loser = loserOf(match);
-        return loser ? [seated(match, loser.player_ids)] : [];
-      }),
-    );
   }
 
-  // The player's own last match, for the reason and the score.
+  // The player's own last match, for the place, the reason and the score.
   const lastMatch = new Map<string, { match: MatchRead; roundNo: number }>();
   for (const round of rounds) {
     for (const match of inOrder(round)) {
@@ -722,28 +754,24 @@ export function remixPlaces(
       }
     }
   }
-  const count = remixRoundCount(t);
+  const partnerIn = (match: MatchRead, player: string): string | null =>
+    match.sides
+      .find((s) => s.player_ids.includes(player))
+      ?.player_ids.find((other) => other !== player) ?? null;
+
+  const extra = (player: string): Partial<PlaceReason> => {
+    const entry = need(entryOf.get(player));
+    const cameFor = cameInFor.get(player);
+    return {
+      group_place: groupPlace.get(entry.id) ?? null,
+      group_format: group?.format ?? null,
+      came_in_for_entry_id: cameFor === undefined ? null : entryIdOf(cameFor),
+    };
+  };
   const reasonOfPlayer = (player: string, partner: string | null) => {
     const last = lastMatch.get(player);
-    const entry = need(entryOf.get(player));
-    const place = groupPlace.get(entry.id) ?? null;
-    const base: Partial<PlaceReason> = {
-      group_place: place,
-      group_format: group?.format ?? null,
-    };
-    const seat = seatRound.get(player);
-    if (seat !== undefined) {
-      // BR-151: placed as if knocked out in the round of the seat they took.
-      return reasonOf("replaced", {
-        ...base,
-        round: roundNameOf(seat, count),
-        score: null,
-        partner_entry_id:
-          partner === null ? null : need(entryOf.get(partner)).id,
-      });
-    }
     if (!last) {
-      return reasonOf("group_place", base);
+      return reasonOf("group_place", extra(player));
     }
     const { match, roundNo } = last;
     const sideNo = match.sides[0].player_ids.includes(player) ? 1 : 2;
@@ -759,40 +787,96 @@ export function remixPlaces(
             : "lost_final"
           : "lost_in_round";
     return reasonOf(kind, {
-      ...base,
+      ...extra(player),
       round: roundNameOf(roundNo, count),
       score: scoreFor(match, formatOf(phase, match, roundNo === count), sideNo),
-      partner_entry_id: partner === null ? null : need(entryOf.get(partner)).id,
+      partner_entry_id: partner === null ? null : entryIdOf(partner),
     });
   };
 
+  // The pairs in place order, each block sharing a place.
+  const blocks: { match: MatchRead; team: string[] }[][] = inOrder(
+    finalRound,
+  ).flatMap((match) =>
+    [winnerOf(match), loserOf(match)].flatMap((team) =>
+      team ? [[{ match, team: team.player_ids }]] : [],
+    ),
+  );
+  const earlier = rounds.slice(0, phase.third_place_match ? -2 : -1);
+  for (const round of [...earlier].reverse()) {
+    blocks.push(
+      round.matches.flatMap((match) => {
+        const loser = loserOf(match);
+        return loser ? [{ match, team: loser.player_ids }] : [];
+      }),
+    );
+  }
+
   const decided: { place: number; entry_id: string; reason: PlaceReason }[] =
     [];
+  const units = new Map<number, number>();
+  const losersOf = new Map<string, number>();
   let place = 1;
   for (const block of blocks) {
-    for (const team of block) {
-      const [first, second] = [...team].sort(
-        (a, b) =>
-          rankOf(a) - rankOf(b) ||
-          (entryOf.get(a)?.seed ?? 0) - (entryOf.get(b)?.seed ?? 0),
-      );
-      for (const [player, partner] of [
-        [need(first), need(second)],
-        [need(second), need(first)],
-      ] as const) {
+    for (const { match, team } of block) {
+      // The final's round by match kind, the others by round; a loser's
+      // place comes after the winner's, so it is the one kept.
+      if (match.round_id === finalRound.id) {
+        losersOf.set(match.kind, place);
+      } else {
+        losersOf.set(match.round_id, place);
+      }
+      const placed = [...team]
+        .filter(
+          (player) =>
+            !kept.has(player) && lastMatch.get(player)?.match.id === match.id,
+        )
+        .sort(
+          (a, b) =>
+            rankOf(a) - rankOf(b) ||
+            (entryOf.get(a)?.seed ?? 0) - (entryOf.get(b)?.seed ?? 0),
+        );
+      for (const player of placed) {
         decided.push({
           place,
-          entry_id: need(entryOf.get(player)).id,
-          reason: reasonOfPlayer(player, partner),
+          entry_id: entryIdOf(player),
+          reason: reasonOfPlayer(player, partnerIn(match, player)),
         });
       }
     }
+    units.set(place, block.length);
     place += block.length;
   }
+  const pairs = place - 1;
+
+  // BR-151: the worst place the spot could still finish when the player left.
+  const thirdLosers = losersOf.get("third_place");
+  for (const [player, { by, roundNo, kind }] of kept) {
+    const keptPlace =
+      roundNo === count
+        ? kind === "third_place"
+          ? thirdLosers
+          : losersOf.get("standard")
+        : roundNo === count - 1 && thirdLosers !== undefined
+          ? thirdLosers
+          : losersOf.get(need(rounds.find((r) => r.round_no === roundNo)).id);
+    const last = lastMatch.get(player);
+    const partner = last ? partnerIn(last.match, player) : null;
+    decided.push({
+      place: need(keptPlace),
+      entry_id: entryIdOf(player),
+      reason: reasonOf("replaced", {
+        ...extra(player),
+        round: roundNameOf(roundNo, count),
+        partner_entry_id: partner === null ? null : entryIdOf(partner),
+        replaced_by_entry_id: entryIdOf(by),
+      }),
+    });
+  }
+
   // BR-103: those who did not go through follow in their group-phase order.
   const inKnockout = new Set(decided.map((row) => row.entry_id));
   const rest = rankingOf(t).rows.filter((row) => !inKnockout.has(row.entry_id));
-  const pairs = decided.length / 2;
   let sharedPlace = 0;
   rest.forEach((row, index) => {
     if (row.place !== sharedPlace) {
@@ -802,6 +886,7 @@ export function remixPlaces(
     const player = need(
       main.find((entry) => entry.id === row.entry_id)?.player_ids[0],
     );
+    units.set(place, (units.get(place) ?? 0) + 1);
     decided.push({
       place,
       entry_id: row.entry_id,
@@ -811,22 +896,19 @@ export function remixPlaces(
 
   // BR-110, BR-111: a pair (or a player who did not go through) is one unit,
   // and the units sharing a place share the points of the places they cover.
-  const unitSize = (p: number) =>
-    decided.find((row) => row.place === p)?.reason.kind === "group_place"
-      ? 1
-      : 2;
-  const rowsAt = (p: number) => decided.filter((row) => row.place === p);
   return {
     complete: true,
-    rows: decided.map((row): PlaceDetail => ({
-      place: row.place,
-      entry_id: row.entry_id,
-      points_per_player: splitPlacementPoints(
-        table,
-        row.place,
-        rowsAt(row.place).length / unitSize(row.place),
-      ),
-      reason: row.reason,
-    })),
+    rows: decided
+      .sort((a, b) => a.place - b.place)
+      .map((row): PlaceDetail => ({
+        place: row.place,
+        entry_id: row.entry_id,
+        points_per_player: splitPlacementPoints(
+          table,
+          row.place,
+          units.get(row.place) ?? 1,
+        ),
+        reason: row.reason,
+      })),
   };
 }
