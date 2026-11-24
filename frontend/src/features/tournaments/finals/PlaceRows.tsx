@@ -89,6 +89,9 @@ export function PlaceRows({ rows, entryName, isPair }: PlaceRowsProps) {
         const first = head.first;
         const rowsHere = inPlace.flatMap((group) => group.rows);
         const points = placePoints(rowsHere);
+        // BR-151: "each" only when every player listed here earns it; a
+        // replacement's own points are on their line.
+        const each = rowsHere.every((row) => row.points_per_player === points);
         const lines = rowsHere.flatMap((row) => stintLines(row, points));
         return (
           <li
@@ -121,7 +124,7 @@ export function PlaceRows({ rows, entryName, isPair }: PlaceRowsProps) {
             <span className="text-body-md font-bold text-primary">
               {points === 0
                 ? t("finals.finished.pointsNone")
-                : isPair(first) || head.entryIds.length > 1
+                : each && (isPair(first) || head.entryIds.length > 1)
                   ? t("finals.finished.pointsEach", { points })
                   : t("finals.finished.pointsOwn", { points })}
             </span>

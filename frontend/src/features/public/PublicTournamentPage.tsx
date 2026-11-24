@@ -194,6 +194,9 @@ function Places({
             return null;
           }
           const points = placePoints(rows);
+          // BR-151: "each" only when every player listed here earns it; a
+          // replacement's own points are on their line.
+          const each = rows.every((row) => row.points_per_player === points);
           return (
             <li
               key={place}
@@ -230,9 +233,9 @@ function Places({
                   ))}
               </div>
               <span className="text-body-sm font-bold text-primary">
-                {t("publicView.tournament.pointsEach", {
-                  count: points,
-                })}
+                {each
+                  ? t("publicView.tournament.pointsEach", { count: points })
+                  : t("finals.finished.pointsOwn", { points })}
               </span>
             </li>
           );

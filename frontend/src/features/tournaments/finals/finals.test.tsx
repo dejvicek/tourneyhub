@@ -1597,7 +1597,9 @@ describe("Finished in Lord have mercy (screen 10, BR-145)", () => {
     const [first, second, third] = within(places).getAllByRole("listitem");
     expect(first).toHaveTextContent(`${name(0)} / ${name(1)}`);
     expect(first).toHaveTextContent(`${name(1)}: Came in for ${name(7)} (+3)`);
-    expect(first).toHaveTextContent("+9 each");
+    // The replacement earns less, so the place's points are not "each".
+    expect(first).not.toHaveTextContent("each");
+    expect(first).toHaveTextContent(/\+9$/);
     // The kept 2nd is not shared, and the player who left is not a partner.
     expect(second).toHaveTextContent(`${name(2)} / ${name(3)}`);
     expect(second).toHaveTextContent(name(7));

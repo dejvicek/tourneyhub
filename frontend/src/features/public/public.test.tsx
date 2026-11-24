@@ -399,7 +399,9 @@ describe("share-link views", () => {
     });
     const [first, second] = within(section).getAllByRole("listitem");
     expect(first).toHaveTextContent(/: Came in for .+ \(\+3\)/);
-    expect(first).toHaveTextContent("+10 each");
+    // The replacement earns less, so the place's points are not "each".
+    expect(first).not.toHaveTextContent("each");
+    expect(first).toHaveTextContent(/\+10$/);
     expect(second).toHaveTextContent(/: Left before the final, replaced by /);
   });
 
