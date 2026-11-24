@@ -115,6 +115,10 @@ class ErrorCode(StrEnum):
     PLACEMENT_NOT_ALLOWED = "placement_not_allowed"  # not one of the FR-093 operations
     LAST_FIELD = "last_field"  # the last field cannot be removed (BR-132)
     PLAYER_ON_ANOTHER_FIELD = "player_on_another_field"  # BR-131
+    # Lord have mercy picks (FR-049, BR-148, BR-153)
+    REPLACEMENT_GIVEN_TWICE = "replacement_given_twice"
+    REPLACED_PLAYER_NOT_LEFT = "replaced_player_not_left"
+    NOT_A_REPLACEMENT_CANDIDATE = "not_a_replacement_candidate"
     # Engine rules (engine/errors.py)
     NOT_ENOUGH_PLAYERS = "not_enough_players"
     NOT_ENOUGH_ENTRIES = "not_enough_entries"  # FR-032
