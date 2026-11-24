@@ -384,7 +384,7 @@ describe("result entry in a Lord have mercy knockout (BR-146)", () => {
     await new MutationObserver(
       queryClient,
       finalsMutations.drawKnockoutRound(queryClient, TEST_LEAGUE_ID, LHM),
-    ).mutate({ expected_round_no: 2 });
+    ).mutate({ expected_round_no: 2, replacements: [] });
     return { matchId: played.id };
   }
   const knockoutResult = (matchId: string) =>
