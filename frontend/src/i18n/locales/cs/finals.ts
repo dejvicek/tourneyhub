@@ -199,7 +199,7 @@ export const finals: CsMessages<Messages["finals"]> = {
       title: "Hráči",
       help: "Vypněte hráče, který odešel. Pokud je ještě ve hře, můžete mu před dalším losováním vybrat náhradníka. Pokud už vypadl, jako náhradník se přeskočí.",
       points:
-        "Hráč, který odejde, dostane body za nejhorší místo, které má už jisté. Jeho náhradník dostane jen to, co místo získá navíc.",
+        "Hráč, který odejde, dostane body za nejhorší umístění, které už má jisté. Náhradník dostane ke svým bodům jen to, o co se umístění ještě zlepší.",
       helpLast:
         "Vyřaďte ze hry hráče, který odešel. Další losování už nebude, takže za něj nikdo nenastoupí.",
       stillIn: "Ve hře.",
@@ -260,6 +260,8 @@ export const finals: CsMessages<Messages["finals"]> = {
         semifinal: "Odešel před semifinále, nahradil ho {{name}}",
         final: "Odešel před finále, nahradil ho {{name}}",
       },
+      leftBeforeThirdPlace:
+        "Odešel před zápasem o 3. místo, nahradil ho {{name}}",
       cameInFor: "Nastoupil za hráče {{name}}",
       withPoints: "{{line}} ({{points}})",
       named: "{{name}}: {{reason}}",

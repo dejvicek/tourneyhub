@@ -403,6 +403,63 @@ describe("share-link views", () => {
     expect(second).toHaveTextContent(/: Left before the final, replaced by /);
   });
 
+  it("public places say a semifinal loser left before the third-place match (BR-151)", async () => {
+    const october = db().tournaments.find((t) => t.name === "October Singles");
+    const [a, b, c, d] = october?.entries ?? [];
+    if (
+      a === undefined ||
+      b === undefined ||
+      c === undefined ||
+      d === undefined
+    ) {
+      throw new Error("The seed has four entries");
+    }
+    const row = (
+      entry: { id: string },
+      place: number,
+      kind: string,
+      replacedBy: string | null = null,
+    ) => ({
+      entry_id: entry.id,
+      place,
+      points_per_player: 10 - place,
+      reason: {
+        kind,
+        round: "final",
+        score: null,
+        opponent_entry_id: null,
+        partner_entry_id: null,
+        group_place: null,
+        group_format: null,
+        replaced_by_entry_id: replacedBy,
+        came_in_for_entry_id: null,
+      },
+    });
+    server.use(
+      http.get("*/api/v1/public/:token/tournaments/:id/places", () =>
+        HttpResponse.json({
+          complete: true,
+          rows: [
+            row(a, 1, "won_final"),
+            row(b, 3, "won_third_place"),
+            row(c, 4, "lost_third_place"),
+            row(d, 4, "replaced", c.id),
+          ],
+        }),
+      ),
+    );
+    renderAt(pageOf("October Singles"));
+
+    const section = await screen.findByRole("region", {
+      name: "Final places",
+    });
+    const fourth = within(section).getAllByRole("listitem").at(-1);
+    expect(fourth).toHaveTextContent(
+      /: Left before the third-place match, replaced by /,
+    );
+    expect(fourth).not.toHaveTextContent("Left before the final");
+  });
+
   it("D03: a knockout shows its bracket and byes as byes, not as 0 : 0 matches", async () => {
     stubViewport(1280);
     renderAt(pageOf("Spring Cup"));

@@ -14,6 +14,7 @@ interface PairableRow {
 /** A place row as far as its Lord have mercy lines need it (BR-151). */
 interface StintRow {
   entry_id: string;
+  place: number;
   points_per_player: number;
   reason: {
     kind: string;
@@ -100,6 +101,27 @@ export function useGroupName(
 }
 
 /**
+ * BR-151: why a player who left keeps their place, "Left before the final,
+ * replaced by B". A semifinal loser replaced in the third-place match keeps
+ * 4th; the API names the final's round, so the place tells the two apart.
+ */
+export function useLeftBeforeText(
+  entryName: (entryId: string) => string,
+): (row: StintRow) => string {
+  const { t } = useTranslation();
+  return ({ place, reason }) => {
+    const name =
+      reason.replaced_by_entry_id === null
+        ? ""
+        : entryName(reason.replaced_by_entry_id);
+    const round = reason.round ?? "final";
+    return round === "final" && place === 4
+      ? t("finals.finished.reason.leftBeforeThirdPlace", { name })
+      : t(`finals.finished.reason.leftBefore.${round}`, { name });
+  };
+}
+
+/**
  * The season points a place shows (BR-151): those of a player who neither
  * left nor came in, as a replacement earns their own points plus what the
  * spot gained, not the place's.
@@ -122,6 +144,7 @@ export function useStintLines(
   entryName: (entryId: string) => string,
 ): (row: StintRow, shownPoints: number) => string[] {
   const { t } = useTranslation();
+  const leftBefore = useLeftBeforeText(entryName);
   return (row, shownPoints) => {
     const { reason } = row;
     const name = entryName(row.entry_id);
@@ -130,15 +153,7 @@ export function useStintLines(
       lines.push(
         t("finals.finished.reason.named", {
           name,
-          reason: t(
-            `finals.finished.reason.leftBefore.${reason.round ?? "final"}`,
-            {
-              name:
-                reason.replaced_by_entry_id === null
-                  ? ""
-                  : entryName(reason.replaced_by_entry_id),
-            },
-          ),
+          reason: leftBefore(row),
         }),
       );
     }

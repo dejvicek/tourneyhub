@@ -1149,7 +1149,7 @@ describe("Knockout in Lord have mercy (screen 9, BR-155)", () => {
 
       expect(
         screen.getByText(
-          "Hráč, který odejde, dostane body za nejhorší místo, které má už jisté. Jeho náhradník dostane jen to, co místo získá navíc.",
+          "Hráč, který odejde, dostane body za nejhorší umístění, které už má jisté. Náhradník dostane ke svým bodům jen to, o co se umístění ještě zlepší.",
         ),
       ).toBeInTheDocument();
       expect(
@@ -1470,7 +1470,9 @@ describe("Finished in Lord have mercy (screen 10, BR-145)", () => {
    * keeps 2nd (BR-151); the 2nd came in for them, won the final with the
    * 1st and earns their own 1 plus 10 - 8.
    */
-  function lordHaveMercyPlaces(replaced = false) {
+  function lordHaveMercyPlaces(
+    variant: "plain" | "replaced" | "thirdPlace" = "plain",
+  ) {
     const tournament = db().tournaments.find((t) => t.id === LHM);
     const singles = (tournament?.entries ?? []).filter(
       (e) => e.player_ids.length === 1,
@@ -1519,27 +1521,40 @@ describe("Finished in Lord have mercy (screen 10, BR-145)", () => {
       http.get("*/api/v1/leagues/:league/tournaments/:tournament/places", () =>
         HttpResponse.json({
           complete: true,
-          rows: replaced
-            ? [
-                row(0, 1, 1, "won_final"),
-                row(1, 1, 0, "won_final", { points: 3, cameInFor: 7 }),
-                row(2, 2, 3, "lost_final"),
-                row(3, 2, 2, "lost_final"),
-                row(7, 2, 6, "replaced", { replacedBy: 1 }),
-                row(4, 3, 5, "lost_in_round"),
-                row(5, 3, 4, "lost_in_round"),
-                row(6, 3, 7, "lost_in_round"),
-              ]
-            : [
-                row(0, 1, 1, "won_final"),
-                row(1, 1, 0, "won_final"),
-                row(2, 2, 3, "lost_final"),
-                row(3, 2, 2, "lost_final"),
-                row(4, 3, 5, "lost_in_round"),
-                row(5, 3, 4, "lost_in_round"),
-                row(6, 3, 7, "lost_in_round"),
-                row(7, 3, 6, "lost_in_round"),
-              ],
+          rows:
+            variant === "thirdPlace"
+              ? [
+                  row(0, 1, 1, "won_final"),
+                  row(1, 1, 0, "won_final"),
+                  row(2, 2, 3, "lost_final"),
+                  row(3, 2, 2, "lost_final"),
+                  row(4, 3, 5, "lost_in_round"),
+                  row(5, 3, 4, "lost_in_round"),
+                  row(6, 4, 4, "lost_in_round"),
+                  // A semifinal loser replaced in the third-place match keeps 4th.
+                  row(7, 4, 4, "replaced", { replacedBy: 6 }),
+                ]
+              : variant === "replaced"
+                ? [
+                    row(0, 1, 1, "won_final"),
+                    row(1, 1, 0, "won_final", { points: 3, cameInFor: 7 }),
+                    row(2, 2, 3, "lost_final"),
+                    row(3, 2, 2, "lost_final"),
+                    row(7, 2, 6, "replaced", { replacedBy: 1 }),
+                    row(4, 3, 5, "lost_in_round"),
+                    row(5, 3, 4, "lost_in_round"),
+                    row(6, 3, 7, "lost_in_round"),
+                  ]
+                : [
+                    row(0, 1, 1, "won_final"),
+                    row(1, 1, 0, "won_final"),
+                    row(2, 2, 3, "lost_final"),
+                    row(3, 2, 2, "lost_final"),
+                    row(4, 3, 5, "lost_in_round"),
+                    row(5, 3, 4, "lost_in_round"),
+                    row(6, 3, 7, "lost_in_round"),
+                    row(7, 3, 6, "lost_in_round"),
+                  ],
         }),
       ),
     );
@@ -1575,7 +1590,7 @@ describe("Finished in Lord have mercy (screen 10, BR-145)", () => {
   });
 
   it("shows the place a player who left keeps and who came in for them, with their own points (BR-151)", async () => {
-    const { name } = lordHaveMercyPlaces(true);
+    const { name } = lordHaveMercyPlaces("replaced");
     renderAt(at(paths.finished, LHM));
 
     const places = await screen.findByRole("region", { name: "Final places" });
@@ -1600,9 +1615,33 @@ describe("Finished in Lord have mercy (screen 10, BR-145)", () => {
     );
   });
 
+  it("says a semifinal loser replaced in the third-place match left before it (BR-151)", async () => {
+    const { name } = lordHaveMercyPlaces("thirdPlace");
+    renderAt(at(paths.finished, LHM));
+
+    const places = await screen.findByRole("region", { name: "Final places" });
+    const fourth = within(places).getAllByRole("listitem")[3];
+    expect(fourth).toHaveTextContent(
+      `${name(7)}: Left before the third-place match, replaced by ${name(6)}`,
+    );
+    expect(fourth).not.toHaveTextContent("Left before the final");
+  });
+
+  it("says it in Czech before the third-place match (BR-151)", async () => {
+    await i18n.changeLanguage("cs");
+    const { name } = lordHaveMercyPlaces("thirdPlace");
+    renderAt(at(paths.finished, LHM));
+
+    expect(
+      await screen.findByText(
+        `${name(7)}: Odešel před zápasem o 3. místo, nahradil ho ${name(6)}`,
+      ),
+    ).toBeInTheDocument();
+  });
+
   it("says it in Czech (BR-151)", async () => {
     await i18n.changeLanguage("cs");
-    const { name } = lordHaveMercyPlaces(true);
+    const { name } = lordHaveMercyPlaces("replaced");
     renderAt(at(paths.finished, LHM));
 
     expect(

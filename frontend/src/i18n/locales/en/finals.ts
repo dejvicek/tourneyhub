@@ -232,6 +232,8 @@ export const finals = {
         semifinal: "Left before the semifinals, replaced by {{name}}",
         final: "Left before the final, replaced by {{name}}",
       },
+      leftBeforeThirdPlace:
+        "Left before the third-place match, replaced by {{name}}",
       cameInFor: "Came in for {{name}}",
       withPoints: "{{line}} ({{points}})",
       named: "{{name}}: {{reason}}",

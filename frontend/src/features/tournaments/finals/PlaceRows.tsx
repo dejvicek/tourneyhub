@@ -7,12 +7,12 @@ import {
   pairPlaces,
   placePoints,
   useGroupName,
+  useLeftBeforeText,
   useStintLines,
 } from "./placePairs";
 import { usePlaceLabel } from "./usePlaceLabel";
 
 type PlaceDetail = PlaceData;
-type PlaceReason = PlaceData["reason"];
 
 interface PlaceRowsProps {
   rows: readonly PlaceDetail[];
@@ -25,7 +25,9 @@ interface PlaceRowsProps {
 function useReasonText(entryName: (entryId: string) => string) {
   const { t } = useTranslation();
   const placeLabel = usePlaceLabel();
-  return (reason: PlaceReason, shared: boolean): string => {
+  const leftBefore = useLeftBeforeText(entryName);
+  return (row: PlaceDetail, shared: boolean): string => {
+    const { reason } = row;
     const score =
       reason.score === null
         ? null
@@ -46,15 +48,7 @@ function useReasonText(entryName: (entryId: string) => string) {
           return t(`finals.finished.reason.lostIn.${reason.round ?? "final"}`);
         case "replaced":
           // BR-151: the place kept by a player who left and was replaced.
-          return t(
-            `finals.finished.reason.leftBefore.${reason.round ?? "final"}`,
-            {
-              name:
-                reason.replaced_by_entry_id === null
-                  ? ""
-                  : entryName(reason.replaced_by_entry_id),
-            },
-          );
+          return leftBefore(row);
         case "group_place":
           return reason.group_format === "round_robin"
             ? t("finals.finished.reason.group_round_robin", {
@@ -115,7 +109,7 @@ export function PlaceRows({ rows, entryName, isPair }: PlaceRowsProps) {
               ))}
               {finishing.length > 0 && (
                 <p className="text-body-sm text-muted-foreground">
-                  {reasonText(first.reason, finishing.length > 1)}
+                  {reasonText(first, finishing.length > 1)}
                 </p>
               )}
               {lines.map((line) => (
