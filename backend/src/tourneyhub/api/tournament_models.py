@@ -793,10 +793,17 @@ class PlaceReasonRead(ResponseModel):
     entry (BR-145): `partner_entry_id` is the main entry of the partner of
     the player's last knockout match, null for a player who did not qualify
     and everywhere else; `opponent_entry_id` is null; `group_place` is the
-    player's own. A player who was replaced (BR-151) has `replaced`: placed as
-    if knocked out in `round`, the round of the seat their replacement gave
-    up, with `partner_entry_id` the other player of that pair now and no
-    `score`.
+    player's own. A player who left and was replaced (BR-151) has `replaced`:
+    they keep the worst place their spot could still finish, the place of the
+    pairs losing `round`, the round their replacement was drawn into (the
+    final's round also for a semifinal loser replaced in the third-place
+    match, who keeps 4th), with `partner_entry_id` the partner of their last
+    match, no `score`, and `replaced_by_entry_id` the main entry of the player
+    who came in for them. A kept place does not count as shared. A
+    replacement has `came_in_for_entry_id`, the main entry of the player they
+    came in for, and the reason of their last match; they earn their own
+    points plus what the spot gained (BR-151). A replacement who left in turn
+    has both. Both are null everywhere else.
     """
 
     kind: PlaceReasonKind
@@ -806,6 +813,8 @@ class PlaceReasonRead(ResponseModel):
     group_place: int | None
     group_format: PhaseFormat | None
     partner_entry_id: UUID | None
+    replaced_by_entry_id: UUID | None
+    came_in_for_entry_id: UUID | None
 
 
 class PlaceRead(ResponseModel):

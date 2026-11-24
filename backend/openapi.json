@@ -1969,8 +1969,20 @@
         "type": "string"
       },
       "PlaceReasonRead": {
-        "description": "Why an entry has its place (\u00a77.13).\n\nAn entry that did not go through to the knockout, or every entry of a\ngroup phase without one, has `group_place`: its place in the standings\nand the phase's format (BR-103). A knockout entry has the final, the\nthird-place match or `lost_in_round` with the `round` it went out in, the\n`score` of that match (the entry's first: a BO1 game's goals, else the\ngames won; null for a walkover or a game without a score) and the\nopponent (BR-102); its `group_place` is that of the entry it continues,\nnull for a pair after Monster DYP rounds, which continues no single entry.\n\nAfter a Lord have mercy knockout every row is one player's, by their main\nentry (BR-145): `partner_entry_id` is the main entry of the partner of\nthe player's last knockout match, null for a player who did not qualify\nand everywhere else; `opponent_entry_id` is null; `group_place` is the\nplayer's own. A player who was replaced (BR-151) has `replaced`: placed as\nif knocked out in `round`, the round of the seat their replacement gave\nup, with `partner_entry_id` the other player of that pair now and no\n`score`.",
+        "description": "Why an entry has its place (\u00a77.13).\n\nAn entry that did not go through to the knockout, or every entry of a\ngroup phase without one, has `group_place`: its place in the standings\nand the phase's format (BR-103). A knockout entry has the final, the\nthird-place match or `lost_in_round` with the `round` it went out in, the\n`score` of that match (the entry's first: a BO1 game's goals, else the\ngames won; null for a walkover or a game without a score) and the\nopponent (BR-102); its `group_place` is that of the entry it continues,\nnull for a pair after Monster DYP rounds, which continues no single entry.\n\nAfter a Lord have mercy knockout every row is one player's, by their main\nentry (BR-145): `partner_entry_id` is the main entry of the partner of\nthe player's last knockout match, null for a player who did not qualify\nand everywhere else; `opponent_entry_id` is null; `group_place` is the\nplayer's own. A player who left and was replaced (BR-151) has `replaced`:\nthey keep the worst place their spot could still finish, the place of the\npairs losing `round`, the round their replacement was drawn into (the\nfinal's round also for a semifinal loser replaced in the third-place\nmatch, who keeps 4th), with `partner_entry_id` the partner of their last\nmatch, no `score`, and `replaced_by_entry_id` the main entry of the player\nwho came in for them. A kept place does not count as shared. A\nreplacement has `came_in_for_entry_id`, the main entry of the player they\ncame in for, and the reason of their last match; they earn their own\npoints plus what the spot gained (BR-151). A replacement who left in turn\nhas both. Both are null everywhere else.",
         "properties": {
+          "came_in_for_entry_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Came In For Entry Id"
+          },
           "group_format": {
             "anyOf": [
               {
@@ -2019,6 +2031,18 @@
             ],
             "title": "Partner Entry Id"
           },
+          "replaced_by_entry_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Replaced By Entry Id"
+          },
           "round": {
             "anyOf": [
               {
@@ -2058,7 +2082,9 @@
           "opponent_entry_id",
           "group_place",
           "group_format",
-          "partner_entry_id"
+          "partner_entry_id",
+          "replaced_by_entry_id",
+          "came_in_for_entry_id"
         ],
         "title": "PlaceReasonRead",
         "type": "object"
@@ -2823,6 +2849,18 @@
       "PublicPlaceReasonRead": {
         "description": "Why an entry has its place, for viewers (\u00a77.13): the organizer's reason.",
         "properties": {
+          "came_in_for_entry_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Came In For Entry Id"
+          },
           "group_format": {
             "anyOf": [
               {
@@ -2871,6 +2909,18 @@
             ],
             "title": "Partner Entry Id"
           },
+          "replaced_by_entry_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Replaced By Entry Id"
+          },
           "round": {
             "anyOf": [
               {
@@ -2910,7 +2960,9 @@
           "opponent_entry_id",
           "group_place",
           "group_format",
-          "partner_entry_id"
+          "partner_entry_id",
+          "replaced_by_entry_id",
+          "came_in_for_entry_id"
         ],
         "title": "PublicPlaceReasonRead",
         "type": "object"
