@@ -48,8 +48,8 @@ function FormDots({ form }: { form: readonly FormResult[] }) {
 
 /**
  * Live group-phase standings (FR-060, BR-101): place, the pair, form, the
- * record, game difference in BO3 and BO5, score difference and points. A
- * shared place repeats its number.
+ * record, game difference in BO3 and BO5, sit-outs in Swiss and Monster DYP,
+ * score difference and points. A shared place repeats its number.
  */
 export function StandingsTable({
   model,
@@ -61,7 +61,12 @@ export function StandingsTable({
   const signed = new Intl.NumberFormat(i18n.resolvedLanguage, {
     signDisplay: "exceptZero",
   });
-  const showSatOut = rows.some((row) => row.sat_out > 0);
+  // FR-060: a Swiss or Monster DYP table has a sit-out column (BR-064,
+  // BR-067: sit-outs only, not missed rounds). A round robin has no sit-out
+  // column and notes sit-outs in the record line only when someone has one.
+  const hasSatOutColumn =
+    model.group?.format === "swiss" || model.group?.format === "monster_dyp";
+  const showSatOut = !hasSatOutColumn && rows.some((row) => row.sat_out > 0);
   // BR-101: game difference ranks in a round robin, but in BO1 and BO2 it
   // follows from won and lost, so its column only costs width on a phone.
   // A Swiss or Monster DYP never shows it (#92); the API still carries it.
@@ -69,7 +74,7 @@ export function StandingsTable({
   const showGames =
     model.group?.format === "round_robin" &&
     (format === "bo3" || format === "bo5");
-  const columns = showGames ? 5 : 4;
+  const columns = 4 + (showGames ? 1 : 0) + (hasSatOutColumn ? 1 : 0);
 
   return (
     <table className="w-full border-separate border-spacing-0 text-left">
@@ -80,6 +85,9 @@ export function StandingsTable({
           <th scope="col">{t("roundRobin.standings.entry")}</th>
           {showGames && (
             <th scope="col">{t("roundRobin.standings.gameDifference")}</th>
+          )}
+          {hasSatOutColumn && (
+            <th scope="col">{t("roundRobin.standings.satOutColumn")}</th>
           )}
           <th scope="col">{t("roundRobin.standings.difference")}</th>
           <th scope="col">{t("roundRobin.standings.points")}</th>
@@ -172,9 +180,17 @@ export function StandingsTable({
                     </span>
                   </td>
                 )}
+                {hasSatOutColumn && (
+                  <td className="border-t py-3 pr-2 text-right text-body-sm text-muted-foreground">
+                    {row.sat_out}
+                    <span aria-hidden="true" className="block text-caption">
+                      {t("roundRobin.standings.satOutLabel")}
+                    </span>
+                  </td>
+                )}
                 <td className="border-t py-3 pr-2 text-right text-body-sm text-muted-foreground">
                   {signed.format(row.score_difference)}
-                  {showGames && (
+                  {(showGames || hasSatOutColumn) && (
                     <span aria-hidden="true" className="block text-caption">
                       {t("roundRobin.standings.scoreLabel")}
                     </span>

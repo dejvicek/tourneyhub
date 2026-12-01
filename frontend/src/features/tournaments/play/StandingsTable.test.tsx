@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import type { components } from "@/api/schema";
@@ -66,4 +66,59 @@ describe("StandingsTable game difference (BR-101, #92)", () => {
       ).not.toBeInTheDocument();
     },
   );
+});
+
+describe("StandingsTable sit-out column (FR-060, BR-064, BR-067)", () => {
+  // A player who sat out twice, one who joined late and one who was
+  // disabled: the API counts only real sit-outs, so the last two show 0.
+  const rows: PlayStandingRow[] = [
+    { ...ROW, entry_id: "e1", place: 1, sat_out: 2 },
+    { ...ROW, entry_id: "e2", place: 2, sat_out: 0 },
+    { ...ROW, entry_id: "e3", place: 3, sat_out: 0 },
+  ];
+
+  function renderRows(format: string) {
+    render(
+      <StandingsTable
+        model={modelOf(format, "bo1")}
+        rows={rows}
+        caption="Standings"
+      />,
+    );
+  }
+
+  it.each(["swiss", "monster_dyp"])(
+    "shows each player's sit-outs in a %s, missed rounds not counted",
+    async (format) => {
+      await i18n.changeLanguage("en");
+      renderRows(format);
+
+      expect(
+        screen.getByRole("columnheader", { name: "Rounds sat out" }),
+      ).toBeInTheDocument();
+      const counts = screen
+        .getAllByRole("row")
+        .map((row) => within(row).queryAllByRole("cell")[1]?.textContent);
+      expect(counts.slice(1)).toEqual(["2sat out", "0sat out", "0sat out"]);
+    },
+  );
+
+  it("has no sit-out column in a round robin", async () => {
+    await i18n.changeLanguage("en");
+    renderRows("round_robin");
+
+    expect(
+      screen.queryByRole("columnheader", { name: "Rounds sat out" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("names the column in Czech", async () => {
+    await i18n.changeLanguage("cs");
+    renderRows("swiss");
+
+    expect(
+      screen.getByRole("columnheader", { name: "Kola volna" }),
+    ).toBeInTheDocument();
+    await i18n.changeLanguage("en");
+  });
 });
