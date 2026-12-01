@@ -694,7 +694,7 @@ function scoreFor(
  * the round their replacement was drawn into (4th for the third-place match
  * and, with one, for the semifinals), outside the numbering and the sharing.
  * The players who did not go through follow in their group-phase order, each
- * counting as one. Simplified: a replacement gets their pair's points, not
+ * counting as one, and earn 0 (BR-110). Simplified: a replacement gets their pair's points, not
  * their own plus what the spot gained. Before the tournament is finished
  * there are no rows.
  */
@@ -895,7 +895,8 @@ export function remixPlaces(
   });
 
   // BR-110, BR-111: a pair (or a player who did not go through) is one unit,
-  // and the units sharing a place share the points of the places they cover.
+  // and the units sharing a place share the points of the places they cover;
+  // the players who did not go through, placed after the pairs, earn 0.
   return {
     complete: true,
     rows: decided
@@ -903,11 +904,10 @@ export function remixPlaces(
       .map((row): PlaceDetail => ({
         place: row.place,
         entry_id: row.entry_id,
-        points_per_player: splitPlacementPoints(
-          table,
-          row.place,
-          units.get(row.place) ?? 1,
-        ),
+        points_per_player:
+          row.place > pairs
+            ? 0
+            : splitPlacementPoints(table, row.place, units.get(row.place) ?? 1),
         reason: row.reason,
       })),
   };

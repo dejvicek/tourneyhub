@@ -330,31 +330,45 @@ export function splitPlacementPoints(
   return Math.floor(total / sharing);
 }
 
-/** stand-in, the engine decides: placement points for every place (BR-110, BR-111). */
+/**
+ * A place before its points. `qualified: false` marks an entry that did not
+ * go through to the knockout after the group phase (BR-103, BR-110).
+ */
+export type UnpricedPlace = Omit<PlaceRow, "points_per_player"> & {
+  qualified?: boolean;
+};
+
+/**
+ * stand-in, the engine decides: placement points for every place (BR-110,
+ * BR-111). An entry that did not qualify for the knockout earns 0, whatever
+ * place it shares (BR-110).
+ */
 export function withPoints(
-  places: readonly Omit<PlaceRow, "points_per_player">[],
+  places: readonly UnpricedPlace[],
   table: readonly number[],
 ): PlaceRow[] {
-  return places.map((row) => ({
+  return places.map(({ qualified = true, ...row }) => ({
     ...row,
-    points_per_player: splitPlacementPoints(
-      table,
-      row.place,
-      places.filter((other) => other.place === row.place).length,
-    ),
+    points_per_player: qualified
+      ? splitPlacementPoints(
+          table,
+          row.place,
+          places.filter((other) => other.place === row.place).length,
+        )
+      : 0,
   }));
 }
 
 /**
  * stand-in, the engine decides: places after a 4-entry knockout without a
  * third-place match (BR-102, BR-103): the semifinal losers share 3rd, the
- * others follow in their group-phase order.
+ * others follow in their group-phase order and earn 0 (BR-110).
  */
 export function placesAfterFourKnockout(
   semifinals: readonly MatchRead[],
   final: MatchRead,
   groupOrder: readonly string[],
-): Omit<PlaceRow, "points_per_player">[] {
+): UnpricedPlace[] {
   const winner = (match: MatchRead) =>
     match.outcome === "side_2"
       ? match.sides[1].entry_id
@@ -373,7 +387,11 @@ export function placesAfterFourKnockout(
   const knockoutIds = new Set(top.map((row) => row.entry_id));
   const rest = groupOrder
     .filter((id) => !knockoutIds.has(id))
-    .map((entry_id, index) => ({ place: top.length + index + 1, entry_id }));
+    .map((entry_id, index) => ({
+      place: top.length + index + 1,
+      entry_id,
+      qualified: false,
+    }));
   return [...top, ...rest];
 }
 

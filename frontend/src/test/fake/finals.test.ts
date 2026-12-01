@@ -1012,7 +1012,7 @@ describe("the Lord have mercy knockout in the fake API", () => {
     expect(await state()).toBe("in_progress");
   });
 
-  it("gives places per player with the partner (BR-145)", async () => {
+  it("gives places per player with the partner, 0 points for the non-qualifiers (BR-145, BR-110)", async () => {
     await startRemix();
     await playNewest();
     const drawn = await drawRound(2);
@@ -1052,6 +1052,11 @@ describe("the Lord have mercy knockout in the fake API", () => {
     expect(rest.length).toBeGreaterThan(0);
     expect(rest.every((r) => r.reason.partner_entry_id === null)).toBe(true);
     expect(Math.min(...rest.map((r) => r.place))).toBe(5);
+    // BR-110: they keep their places but earn 0; the knockout's players earn.
+    expect(rest.every((r) => r.points_per_player === 0)).toBe(true);
+    expect(knockout.map((r) => r.points_per_player)).toEqual([
+      10, 10, 8, 8, 6, 6, 4, 4,
+    ]);
   });
 
   it("answers 422 format_not_supported on the bracket", async () => {

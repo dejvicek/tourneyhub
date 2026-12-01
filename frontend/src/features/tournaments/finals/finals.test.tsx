@@ -1680,7 +1680,7 @@ describe("Finished in Lord have mercy (screen 10, BR-145)", () => {
 });
 
 describe("Finished (screen 10)", () => {
-  it("shows shared places and season points rounded down", async () => {
+  it("shows shared places and season points rounded down, 0 for non-qualifiers (BR-110)", async () => {
     await playFinal(DYP_EVENING);
     renderAt(at(paths.finished, DYP_EVENING));
 
@@ -1697,8 +1697,11 @@ describe("Finished (screen 10)", () => {
     // (6 + 4) / 2 = 5 each (BR-111).
     expect(third).toHaveTextContent("+5 each");
     expect(within(third ?? document.body).getAllByText(/ & /)).toHaveLength(2);
-    expect(rows[3]).toHaveTextContent("+2 each");
-    expect(rows[4]).toHaveTextContent("0");
+    // The pairs that did not qualify keep 5th and 6th but earn 0 (BR-110).
+    for (const row of rows.slice(3)) {
+      expect(row).toHaveTextContent(/0$/);
+      expect(row).not.toHaveTextContent("+");
+    }
     expect(screen.getByText(/Both get 10 season points\./)).toBeInTheDocument();
     expect(screen.getByText(/Won the final 2:0 against/)).toBeInTheDocument();
   });
