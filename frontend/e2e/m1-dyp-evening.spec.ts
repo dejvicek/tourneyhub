@@ -623,8 +623,9 @@ test("the knockout of the top 4 decides the places (§5.1.6, §5.1.7)", async ({
     await expect(rows.nth(1)).toContainText("+8 each");
     await expect(rows.nth(2)).toContainText("Shared. Lost in the semifinals.");
     await expect(rows.nth(2)).toContainText("+5 each");
-    await expect(rows.nth(3)).toContainText("5th in the round robin");
-    await expect(rows.nth(3)).toContainText("+2 each");
+    // The two pairs that did not qualify are 5th and 6th and earn 0 (BR-110).
+    await expect(rows.nth(3)).toHaveText(/5th in the round robin0$/);
+    await expect(rows.nth(4)).toHaveText(/6th in the round robin0$/);
   });
 });
 
@@ -649,9 +650,10 @@ test("the season standings add the points of both tournaments (§5.1.7)", async 
     // win it (BR-100).
     expect(rows.every((row) => row.played === 2)).toBe(true);
     expect(rows.reduce((sum, row) => sum + row.wins, 0)).toBe(4);
-    // Each evening pays 10, 8, 6, 4 and 2 to a pair, both its players get it,
-    // and a place shared in the knockout (BR-102) or the table only pays
-    // less: the sum cannot pass 2 evenings * 2 players * 30.
+    // Each evening pays at most 10, 8, 6, 4 and 2 to a pair, both its players
+    // get it, and a place shared in the knockout (BR-102) or the table, or a
+    // pair that did not qualify for the knockout (BR-110), only pays less:
+    // the sum cannot pass 2 evenings * 2 players * 30.
     const points = rows.map((row) => row.points);
     expect(points).toEqual([...points].sort((a, b) => b - a));
     expect(points[0]).toBeGreaterThanOrEqual(10);
