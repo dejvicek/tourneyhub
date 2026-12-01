@@ -197,7 +197,7 @@ export const finals: CsMessages<Messages["finals"]> = {
       "Za hráče {{name}} nemá kdo nastoupit, takže jeho dvojice prohraje kontumačně",
     players: {
       title: "Hráči",
-      help: "Vypněte hráče, který odešel. Pokud je ještě ve hře, můžete mu před dalším losováním vybrat náhradníka. Pokud už vypadl, jako náhradník se přeskočí.",
+      help: "Vypněte hráče, který odešel. Pokud je ještě ve hře, můžete mu před dalším losováním vybrat náhradníka. Pokud už nehraje, jako náhradník se přeskočí.",
       points:
         "Hráč, který odejde a je nahrazen, dostane body za nejhorší umístění, které už má jisté. Náhradník dostane ke svým bodům jen to, o co se umístění ještě zlepší.",
       helpLast:
