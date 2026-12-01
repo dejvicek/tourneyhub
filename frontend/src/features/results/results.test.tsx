@@ -81,6 +81,49 @@ describe("result entry (screens 7 and 7b)", () => {
     });
   });
 
+  it("warns when no side reached goals per game and saves the score in the same taps (BR-123, FR-082)", async () => {
+    const user = userEvent.setup();
+    const { match } = onField(2);
+    renderAt(playPath(paths.scheduleResult, { matchId: match.id }));
+
+    // 1 and 2: the match is open; each pair's goals are typed. 3: save.
+    const sheet = await screen.findByRole("dialog");
+    const [a, b] = await within(sheet).findAllByRole("textbox");
+    expect(
+      within(sheet).queryByText(/Neither pair reached/),
+    ).not.toBeInTheDocument();
+    await user.type(a ?? sheet, "5");
+    await user.type(b ?? sheet, "3");
+
+    expect(
+      within(sheet).getByText(
+        "Neither pair reached 10 goals. The score is saved as entered.",
+      ),
+    ).toBeInTheDocument();
+    await user.click(
+      within(sheet).getByRole("button", { name: "Save result" }),
+    );
+    await waitFor(() => {
+      expect(match.games[0]).toMatchObject({ score_1: 5, score_2: 3 });
+    });
+  });
+
+  it("does not warn when a side reached goals per game (BR-123)", async () => {
+    const user = userEvent.setup();
+    const { match } = onField(2);
+    renderAt(playPath(paths.scheduleResult, { matchId: match.id }));
+
+    const sheet = await screen.findByRole("dialog");
+    const [a, b] = await within(sheet).findAllByRole("textbox");
+    await user.type(a ?? sheet, "10");
+    await user.type(b ?? sheet, "3");
+
+    expect(within(sheet).getByRole("status")).toHaveTextContent(/win 10:3/);
+    expect(
+      within(sheet).queryByText(/Neither pair reached/),
+    ).not.toBeInTheDocument();
+  });
+
   it("rejects a draw in a league without draws (BR-090)", async () => {
     const user = userEvent.setup();
     const { match } = onField(1);

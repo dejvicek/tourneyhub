@@ -52,6 +52,8 @@ export const results: CsMessages<Messages["results"]> = {
     bead_few: "{{count}} góly: {{names}}",
     bead_many: "{{count}} gólů: {{names}}",
   },
+  belowGoals:
+    "Žádná dvojice nedosáhla {{goals}} branek. Skóre se uloží tak, jak je zadané.",
   simple: {
     hint: "Ťukněte na kuličku se skóre každé dvojice.",
     drawsAllowed:

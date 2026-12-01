@@ -8,7 +8,7 @@ import { MATCH_POINTS } from "@/lib/rules";
 
 import type { ResultFormContext } from "./formContext";
 import { Playfield } from "./Playfield";
-import { simpleOutcome, simpleWrite } from "./resultDraft";
+import { belowGoals, simpleOutcome, simpleWrite } from "./resultDraft";
 import { SidePanel } from "./SidePanel";
 
 /** Points after a win, and whether they put the winner alone on top. */
@@ -138,6 +138,12 @@ export function SimpleResultForm({ context }: { context: ResultFormContext }) {
       <p role="status" className="text-body-lg font-bold">
         {sentence}
       </p>
+      {outcome.kind !== "empty" && belowGoals(a, b, goalsPerGame) && (
+        // Not a status: the sentence above is the only one the screen announces.
+        <p aria-live="polite" className="text-body-sm text-muted-foreground">
+          {t("results.belowGoals", { goals: goalsPerGame })}
+        </p>
+      )}
       <StickyActions>
         <Button
           type="submit"

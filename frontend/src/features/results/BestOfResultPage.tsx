@@ -11,6 +11,7 @@ import { cn } from "@/lib/utils";
 import type { ResultFormContext } from "./formContext";
 import { Playfield } from "./Playfield";
 import {
+  belowGoals,
   type EntryMode,
   type GameDraft,
   gameWinner,
@@ -214,6 +215,14 @@ export function BestOfResultPage({ context }: { context: ResultFormContext }) {
                 }}
               />
             </Playfield>
+          )}
+          {current && belowGoals(current.a, current.b, goalsPerGame) && (
+            <p
+              aria-live="polite"
+              className="text-body-sm text-muted-foreground"
+            >
+              {t("results.belowGoals", { goals: goalsPerGame })}
+            </p>
           )}
         </TabsContent>
         <TabsContent value="winners" className="space-y-2">

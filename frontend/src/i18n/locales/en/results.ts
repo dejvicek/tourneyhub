@@ -44,6 +44,8 @@ export const results = {
     bead_one: "{{count}} goal for {{names}}",
     bead_other: "{{count}} goals for {{names}}",
   },
+  belowGoals:
+    "Neither pair reached {{goals}} goals. The score is saved as entered.",
   simple: {
     hint: "Tap the bead for each pair's score.",
     drawsAllowed:
