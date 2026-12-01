@@ -177,9 +177,12 @@ export function useStintLines(
         ? last
         : t("finals.finished.reason.withPoints", {
             line: last,
-            points: t("finals.finished.pointsOwn", {
-              points: row.points_per_player,
-            }),
+            points:
+              row.points_per_player === 0
+                ? t("finals.finished.pointsNone")
+                : t("finals.finished.pointsOwn", {
+                    points: row.points_per_player,
+                  }),
           }),
     ];
   };
