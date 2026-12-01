@@ -823,8 +823,9 @@ class PlaceRead(ResponseModel):
 
     Entries sharing a place get the average of the places they cover,
     rounded down; with the default table, each entry on a shared 5th place
-    gets 1 point instead (#128). Places beyond the season's table earn 0
-    (BR-110, BR-111).
+    gets 1 point instead (#128). Places beyond the season's table earn 0,
+    and so do the entries that did not qualify for a knockout after the
+    group phase, whatever place they share (BR-110, BR-111).
     """
 
     place: int

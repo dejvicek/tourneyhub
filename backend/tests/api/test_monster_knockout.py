@@ -1225,7 +1225,7 @@ def test_br104_players_of_semifinal_losers_are_listed_by_knockout_seed(
     )
 
 
-def test_br111_semifinal_losers_split_3rd_and_4th(
+def test_br111_br110_semifinal_losers_split_3rd_and_4th_non_qualifiers_earn_0(
     client: TestClient, league_id: UUID, headers: dict[str, str], ten: Json
 ) -> None:
     done = _finished(client, league_id, headers, ten, mode="seeded_pairs", qualifiers=8)
@@ -1237,7 +1237,7 @@ def test_br111_semifinal_losers_split_3rd_and_4th(
         (2, 8),
         (3, (6 + 4) // 2),
         (3, (6 + 4) // 2),
-        (5, 2),
+        (5, 0),  # BR-110: did not qualify
         (6, 0),
     ]
 

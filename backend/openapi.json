@@ -1929,7 +1929,7 @@
         "type": "object"
       },
       "PlaceRead": {
-        "description": "An entry's final place and the season points each of its players earns.\n\nEntries sharing a place get the average of the places they cover,\nrounded down; with the default table, each entry on a shared 5th place\ngets 1 point instead (#128). Places beyond the season's table earn 0\n(BR-110, BR-111).",
+        "description": "An entry's final place and the season points each of its players earns.\n\nEntries sharing a place get the average of the places they cover,\nrounded down; with the default table, each entry on a shared 5th place\ngets 1 point instead (#128). Places beyond the season's table earn 0,\nand so do the entries that did not qualify for a knockout after the\ngroup phase, whatever place they share (BR-110, BR-111).",
         "properties": {
           "entry_id": {
             "format": "uuid",

@@ -1429,7 +1429,7 @@ def test_br145_br111_semifinal_losers_share_3rd_without_third_place(
     assert {row["entry_id"] for row in shared} == {entry_of[p] for p in losers}
 
 
-def test_br103_best_non_qualifier_is_5th_after_4_pairs(
+def test_br103_br110_best_non_qualifier_is_5th_after_4_pairs_and_earns_0(
     client: TestClient,
     league: League,
     league_id: UUID,
@@ -1456,15 +1456,13 @@ def test_br103_best_non_qualifier_is_5th_after_4_pairs(
     }
     # Places count pairs: four knockout pairs fill 1st to 4th (BR-103).
     assert min(row["place"] for row in rest) == 5
-    # Players level in the group phase share a place (BR-103, BR-104), and the
-    # 5th of the table earns 2 points where it is not shared (BR-110).
+    # Players level in the group phase share a place (BR-103, BR-104), and
+    # the players who did not qualify earn 0, shared or not (BR-110, BR-111).
     shared: dict[int, set[int]] = {}
     for row in rest:
         shared.setdefault(row["reason"]["group_place"], set()).add(row["place"])
     assert all(len(places) == 1 for places in shared.values())
-    assert rest[0]["points_per_player"] == (
-        2 if rest[0]["place"] != rest[1]["place"] else 1
-    )
+    assert {row["points_per_player"] for row in rest} == {0}
     for row in rest:
         assert row["reason"]["partner_entry_id"] is None
         assert (row["reason"]["round"], row["reason"]["score"]) == (None, None)
