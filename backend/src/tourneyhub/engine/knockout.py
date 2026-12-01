@@ -14,7 +14,7 @@ from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from enum import StrEnum
 
-from tourneyhub.engine.errors import QualifierCountError
+from tourneyhub.engine.errors import NoByeFreeError, QualifierCountError
 from tourneyhub.engine.ids import EntryId, ensure_distinct
 from tourneyhub.engine.lots import order_by_lot
 from tourneyhub.engine.places import KnockoutResult
@@ -474,6 +474,48 @@ def locked_by(
         ValueError: `key` is not a match of the bracket.
     """
     return tuple(later for later in feeds(bracket, key) if later in outcomes)
+
+
+def bye_for_late_entry(bracket: Bracket, outcomes: Mapping[MatchKey, Outcome]) -> int:
+    """The first-round position whose bye a late entry takes (BR-045).
+
+    A late entry takes a bye only until every first-round match has a result,
+    byes aside, and only a bye whose entry has no second-round result yet.
+    Of those, it takes the bye of the lowest-seeded entry that has one: the
+    bracket is then the one a draw with the late entry as the last seed would
+    have given (BR-041, BR-042), so the top seeds keep their byes. The seeds
+    are read from the bracket's slots (`seed_slots`), since every first-round
+    match keeps the better seed on side 1.
+
+    Raises:
+        NoByeFreeError: No bye can be taken.
+    """
+    slots = seed_slots(bracket.size)
+    keys = {
+        match.position: MatchKey(
+            round_no=1, is_third_place=False, position=match.position
+        )
+        for match in bracket.first_round
+    }
+    byes = [
+        match
+        for match in bracket.first_round
+        if match.side_1 is None or match.side_2 is None
+    ]
+    first_round_open = any(
+        keys[match.position] not in outcomes
+        for match in bracket.first_round
+        if match.side_1 is not None and match.side_2 is not None
+    )
+    free = [
+        match
+        for match in byes
+        if not any(later in outcomes for later in feeds(bracket, keys[match.position]))
+    ]
+    if not first_round_open or not free:
+        raise NoByeFreeError
+    # Side 1 holds the better seed, the one with the bye (`draw_bracket`).
+    return max(free, key=lambda match: slots[2 * match.position - 2]).position
 
 
 def is_complete(matches: Iterable[BracketMatch]) -> bool:
