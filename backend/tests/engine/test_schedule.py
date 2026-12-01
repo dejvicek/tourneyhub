@@ -114,9 +114,7 @@ def test_br051_br052_seeds_one_and_two_meet_in_the_last_match_of_the_last_round(
     for leg in range(legs):
         leg_rounds = rounds[leg * per_leg : (leg + 1) * per_leg]
         assert set(pairings(leg_rounds[-1])[-1]) == {1, 2}
-        assert all(
-            {1, 2} != set(pair) for r in leg_rounds[:-1] for pair in pairings(r)
-        )
+        assert all({1, 2} != set(pair) for r in leg_rounds[:-1] for pair in pairings(r))
 
 
 def test_br051_with_an_odd_number_one_entry_sits_out_each_round() -> None:
