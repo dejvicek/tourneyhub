@@ -126,6 +126,28 @@ def create(
 
 
 @pytest.fixture
+def create_doubles(
+    client: TestClient,
+    league_id: UUID,
+    headers: dict[str, str],
+    create: Callable[..., str],
+    players: list[str],
+) -> Callable[..., str]:
+    def create_doubles(**values: object) -> str:
+        """A Doubles Swiss in setup: P1 & P2, P3 & P4, P5 & P6."""
+        tournament_id = create(6, type="doubles", **values)
+        paired = client.put(
+            f"/api/v1/leagues/{league_id}/tournaments/{tournament_id}/setup/pairs",
+            json={"pairs": [[players[n], players[n + 1]] for n in range(0, 6, 2)]},
+            headers=headers,
+        )
+        assert paired.status_code == 200, paired.text
+        return tournament_id
+
+    return create_doubles
+
+
+@pytest.fixture
 def start(
     get: Callable[[str, str], Json], post: Callable[[str, str, Json], Json]
 ) -> Callable[[str], Json]:
@@ -201,11 +223,13 @@ def late(
     client: TestClient, league_id: UUID, headers: dict[str, str]
 ) -> Callable[..., tuple[int, Json]]:
     def late(
-        tournament_id: str, player_id: str | UUID, from_round_no: int
+        tournament_id: str, player: str | UUID | list[str], from_round_no: int
     ) -> tuple[int, Json]:
+        """Add one late player, or the players of a list as one entry."""
+        player_ids = player if isinstance(player, list) else [str(player)]
         response = client.post(
             f"/api/v1/leagues/{league_id}/tournaments/{tournament_id}/entries",
-            json={"player_id": str(player_id), "from_round_no": from_round_no},
+            json={"player_ids": player_ids, "from_round_no": from_round_no},
             headers=headers,
         )
         result: Json = response.json()
@@ -624,6 +648,158 @@ def test_d5_one_participation_row_per_main_entry_per_group_round(
     assert sorted(counts) == [(1, 8), (2, 8), (3, 8)]
 
 
+# ------------------------------------------------------------ a late pair (Doubles)
+
+
+def test_fr047_br067_a_late_pair_joins_a_doubles_swiss_with_the_next_seed(
+    create_doubles: Callable[..., str],
+    start: Callable[[str], Json],
+    play_round: Callable[[str, int], None],
+    add_round: Callable[[str, int], Json],
+    late: Callable[..., tuple[int, Json]],
+    get: Callable[[str, str], Json],
+    players: list[str],
+    session: Session,
+) -> None:
+    tournament_id = create_doubles()
+    start(tournament_id)
+    play_round(tournament_id, 1)
+    add_round(tournament_id, 2)
+    play_round(tournament_id, 2)
+
+    status, body = late(tournament_id, [players[7], players[6]], 3)
+
+    after = get(tournament_id, "")
+    [entry] = [e for e in _entries(after) if players[6] in e["player_ids"]]
+    assert status == 201, body
+    assert body == {
+        "entry_id": entry["id"],
+        "state": "playing",
+        "joined_round": 3,
+        "disabled_since_round": None,
+        "sat_out_round": None,
+    }
+    assert sorted(entry["player_ids"]) == sorted([players[6], players[7]])
+    assert entry["kind"] == "pair"
+    assert entry["seed"] == 4
+    assert sorted(e["seed"] for e in _entries(after)) == [1, 2, 3, 4]
+    assert _statuses(session, tournament_id, entry["id"]) == {
+        1: "not_joined",
+        2: "not_joined",
+    }
+
+
+def test_br067_a_late_pair_is_drawn_next_round_and_its_missed_rounds_earn_0(
+    create_doubles: Callable[..., str],
+    start: Callable[[str], Json],
+    play_round: Callable[[str, int], None],
+    add_round: Callable[[str, int], Json],
+    late: Callable[..., tuple[int, Json]],
+    get: Callable[[str, str], Json],
+    players: list[str],
+    session: Session,
+) -> None:
+    # 3 pairs: one sits out each round and gets 2 points for it.
+    tournament_id = create_doubles(sit_out_points=2)
+    start(tournament_id)
+    play_round(tournament_id, 1)
+    add_round(tournament_id, 2)
+    play_round(tournament_id, 2)
+    _, body = late(tournament_id, [players[6], players[7]], 3)
+
+    row = _standing(get, tournament_id, body["entry_id"])
+    round_3 = add_round(tournament_id, 3)
+
+    # Missed rounds earn nothing, not even sit-out points (BR-067).
+    assert (row["points"], row["played"], row["sat_out"]) == (0, 0, 0)
+    assert {players[6], players[7]} <= _in_play(round_3)
+    assert round_3["sitting_out"] == []
+    assert _statuses(session, tournament_id, body["entry_id"])[3] == "played"
+
+
+def test_adr008_deleting_round_1_keeps_a_late_pair_as_a_pair_of_the_setup(
+    client: TestClient,
+    league_id: UUID,
+    headers: dict[str, str],
+    create_doubles: Callable[..., str],
+    start: Callable[[str], Json],
+    late: Callable[..., tuple[int, Json]],
+    get: Callable[[str, str], Json],
+    players: list[str],
+) -> None:
+    tournament_id = create_doubles()
+    started = start(tournament_id)
+    late(tournament_id, [players[6], players[7]], 2)
+    base = f"/api/v1/leagues/{league_id}/tournaments/{tournament_id}"
+
+    deleted = client.delete(
+        f"{base}/rounds/{_round(started, 1)['id']}", headers=headers
+    )
+
+    assert deleted.status_code == 204
+    setup = get(tournament_id, "/setup")
+    assert sorted([players[6], players[7]]) in [
+        sorted(e["player_ids"]) for e in setup["entries"]
+    ]
+
+
+def test_fr047_br030_a_doubles_swiss_takes_a_pair_and_a_singles_swiss_one_player(
+    create: Callable[..., str],
+    create_doubles: Callable[..., str],
+    start: Callable[[str], Json],
+    late: Callable[..., tuple[int, Json]],
+    players: list[str],
+) -> None:
+    doubles = create_doubles()
+    start(doubles)
+    singles = create(6)
+    start(singles)
+
+    one = late(doubles, players[6], 2)
+    two = late(singles, [players[6], players[7]], 2)
+
+    assert (one[0], one[1]["code"], one[1]["detail"]) == (
+        422,
+        "wrong_entry_size",
+        {"expected": 2},
+    )
+    assert (two[0], two[1]["code"], two[1]["detail"]) == (
+        422,
+        "wrong_entry_size",
+        {"expected": 1},
+    )
+
+
+def test_br030_a_late_pair_with_a_player_already_in_the_doubles_swiss_is_422(
+    create_doubles: Callable[..., str],
+    start: Callable[[str], Json],
+    late: Callable[..., tuple[int, Json]],
+    players: list[str],
+) -> None:
+    tournament_id = create_doubles()
+    start(tournament_id)
+
+    status, body = late(tournament_id, [players[6], players[0]], 2)
+
+    assert (status, body["code"]) == (422, "player_already_in_tournament")
+    assert body["detail"] == {"player_id": players[0]}
+
+
+def test_br030_a_late_pair_of_one_player_twice_is_given_twice(
+    create_doubles: Callable[..., str],
+    start: Callable[[str], Json],
+    late: Callable[..., tuple[int, Json]],
+    players: list[str],
+) -> None:
+    tournament_id = create_doubles()
+    start(tournament_id)
+
+    status, body = late(tournament_id, [players[6], players[6]], 2)
+
+    assert status == 422
+    assert [e["type"] for e in body["detail"]["errors"]] == ["given_twice"]
+
+
 # ------------------------------------------------------------ refusals
 
 
@@ -773,36 +949,20 @@ def test_br086_a_started_knockout_after_the_group_phase_takes_no_late_player(
     assert (status, body["code"]) == (422, "group_phase_locked")
 
 
-@pytest.mark.parametrize(
-    "values",
-    [
-        pytest.param({"type": "doubles"}, id="doubles"),
-        pytest.param({"type": "dyp"}, id="dyp"),
-    ],
-)
-def test_fr047_a_dyp_and_doubles_take_no_late_player(
-    client: TestClient,
-    league_id: UUID,
-    headers: dict[str, str],
+def test_fr047_br067_a_dyp_takes_no_late_player_or_pair(
     create: Callable[..., str],
     start: Callable[[str], Json],
     late: Callable[..., tuple[int, Json]],
     players: list[str],
-    values: Json,
 ) -> None:
-    tournament_id = create(6, **values)
-    if values["type"] == "doubles":
-        paired = client.put(
-            f"/api/v1/leagues/{league_id}/tournaments/{tournament_id}/setup/pairs",
-            json={"pairs": [[players[n], players[n + 1]] for n in range(0, 6, 2)]},
-            headers=headers,
-        )
-        assert paired.status_code == 200, paired.text
+    tournament_id = create(6, type="dyp")
     start(tournament_id)
 
-    status, body = late(tournament_id, players[7], 2)
+    one = late(tournament_id, players[6], 2)
+    pair = late(tournament_id, [players[6], players[7]], 2)
 
-    assert (status, body["code"]) == (422, "late_entry_not_allowed")
+    for status, body in (one, pair):
+        assert (status, body["code"]) == (422, "late_entry_not_allowed")
 
 
 def test_fr047_a_player_who_is_already_picked_is_422(
@@ -859,7 +1019,7 @@ def test_adr008_a_late_player_of_another_organizers_league_is_404(
 
     response = client.post(
         f"/api/v1/leagues/{league_id}/tournaments/{tournament_id}/entries",
-        json={"player_id": players[6], "from_round_no": 2},
+        json={"player_ids": [players[6]], "from_round_no": 2},
         headers=other,
     )
 
