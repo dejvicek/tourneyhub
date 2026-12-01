@@ -257,7 +257,7 @@ function RoundsContent() {
           <p className="text-body-md">
             {t("finals.rounds.decisionBody", {
               count: recommendedRounds(active),
-              active,
+              active: entryCount(data.type, active),
               played: rounds.length,
             })}
           </p>
@@ -425,6 +425,7 @@ function RoundsContent() {
         leagueId={leagueId}
         tournamentId={tournamentId}
         tiebreakers={tiebreakers}
+        locked={hasKnockout}
       />
     </section>
   );

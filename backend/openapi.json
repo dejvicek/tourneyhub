@@ -426,7 +426,7 @@
           "format": "uuid",
           "type": "string"
         },
-        "maxItems": 500,
+        "maxItems": 1000,
         "type": "array"
       },
       "EntryKind": {
@@ -537,6 +537,7 @@
           "tournament_type_changed",
           "season_has_unfinished_tournaments",
           "draws_not_allowed",
+          "draws_needed_by_bo2",
           "player_removed",
           "player_not_picked",
           "too_many_top_players",
@@ -839,7 +840,7 @@
             "items": {
               "$ref": "#/components/schemas/DypHalfWrite"
             },
-            "maxItems": 500,
+            "maxItems": 1000,
             "title": "Halves",
             "type": "array"
           },
@@ -1623,7 +1624,7 @@
               ],
               "type": "array"
             },
-            "maxItems": 250,
+            "maxItems": 500,
             "title": "Pairs",
             "type": "array"
           }
@@ -2349,7 +2350,7 @@
           "format": "uuid",
           "type": "string"
         },
-        "maxItems": 500,
+        "maxItems": 1000,
         "type": "array"
       },
       "PlayerName": {
@@ -6392,7 +6393,7 @@
         ]
       },
       "patch": {
-        "description": "Change the league's settings (FR-011); allowed in any season (BR-011).",
+        "description": "Change the league's settings (FR-011); allowed in any season (BR-011).\n\nTurning draws off while the league has an unfinished tournament, setup\nincluded, whose group phase plays BO2 is 422 `draws_needed_by_bo2` with\nthe tournaments' ids as `tournament_ids` (BR-125).",
         "operationId": "update_league",
         "parameters": [
           {
@@ -6552,7 +6553,7 @@
         ]
       },
       "post": {
-        "description": "Add a player to the league (FR-012).\n\nA name that another player has, in any case, is 422 `player_name_taken`\nwith the holder's `player_id`, `name` and `removed` (BR-001). When the\nholder is removed, the UI asks whether it is the same person and restores\nthem (ADR-002). A parallel add of the same name that wins the race to the\nunique index makes this one 409 `player_name_taken`: reload. A league holds at\nmost 500 players, removed ones included: more is 422 `player_limit_reached`.",
+        "description": "Add a player to the league (FR-012).\n\nA name that another player has, in any case, is 422 `player_name_taken`\nwith the holder's `player_id`, `name` and `removed` (BR-001). When the\nholder is removed, the UI asks whether it is the same person and restores\nthem (ADR-002). A parallel add of the same name that wins the race to the\nunique index makes this one 409 `player_name_taken`: reload. A league holds at\nmost 1000 active players, removed ones not counted: more is 422\n`player_limit_reached`.",
         "operationId": "add_player",
         "parameters": [
           {
@@ -6740,7 +6741,7 @@
     },
     "/api/v1/leagues/{league_id}/players/{player_id}/removed": {
       "put": {
-        "description": "Remove a player from the list, or restore them (FR-012, BR-002).\n\nA removal keeps the player, their name and their history; a restored player\nis the same player. Both are target states, so repeating one changes nothing.",
+        "description": "Remove a player from the list, or restore them (FR-012, BR-002).\n\nA removal keeps the player, their name and their history; a restored player\nis the same player. Both are target states, so repeating one changes nothing.\nA restore counts the player again: with 1000 active players it is 422\n`player_limit_reached` (BR-006).",
         "operationId": "set_player_removed",
         "parameters": [
           {
