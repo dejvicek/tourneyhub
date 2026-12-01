@@ -137,8 +137,12 @@ def places_of(state: RemixState, count: int) -> tuple[RemixPlace, ...]:
     )
 
 
-def units_total(state: RemixState, others: int, table: Sequence[int]) -> int:
-    """The points of every unit, from the round structure alone (BR-102, BR-103)."""
+def units_total(state: RemixState, table: Sequence[int]) -> int:
+    """The points of every unit, from the round structure alone (BR-102, BR-103).
+
+    The players who did not qualify earn 0 (BR-110), so only the knockout's
+    pairs count.
+    """
     counts = [1, 1, 1, 1] if state.third_place_match else [1, 1]
     for round_ in reversed(state.rounds[: -2 if state.third_place_match else -1]):
         played = sum(not m.has_bye for m in round_)
@@ -149,9 +153,6 @@ def units_total(state: RemixState, others: int, table: Sequence[int]) -> int:
             2 * count * shared_place_points(place=place, entry_count=count, table=table)
         )
         place += count
-    for _ in range(others):
-        total += shared_place_points(place=place, entry_count=1, table=table)
-        place += 1
     return total
 
 
@@ -171,7 +172,7 @@ tables = st.one_of(
     table=tables,
     data=st.data(),
 )
-def test_br145_br148_br151_stints_split_each_spot_and_pay_nothing_twice(
+def test_br145_br148_br151_br110_stints_split_each_spot_and_pay_nothing_twice(
     pairs: int,
     third: bool,
     others: int,
@@ -195,7 +196,7 @@ def test_br145_br148_br151_stints_split_each_spot_and_pay_nothing_twice(
     # Points are whole (typed int) and never negative.
     assert all(p >= 0 for p in points.values())
     # Nothing is paid twice and nothing is lost.
-    assert sum(points.values()) == units_total(state, others, table)
+    assert sum(points.values()) == units_total(state, table)
     for row in rows:
         own = terms_points(row.own_terms, table)
         # What a replacement earns on top of their own points: never below 0,
@@ -205,6 +206,10 @@ def test_br145_br148_br151_stints_split_each_spot_and_pay_nothing_twice(
         # A kept place is never 1st (BR-113).
         assert not (row.is_kept and row.place == 1)
         assert row.is_kept == (row.player_id in state.replaced)
+        # BR-110: a player who did not qualify and never came in earns 0.
+        assert row.qualified == (row.player_id in state.knockout_players)
+        if not row.qualified:
+            assert points[row.player_id] == 0
 
 
 # Benchmarks (ADR-011's 1 second budget)

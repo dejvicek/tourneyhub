@@ -707,7 +707,7 @@ def test_br151_a_bye_counts_as_winning_the_round_before() -> None:
 FOUR_PAIRS = [match(1, 1, (1, 2), (3, 4), W1), match(1, 2, (5, 6), (7, 8), W2)]
 
 
-def test_br151_four_pairs_with_third_place_a_non_qualifier_comes_into_the_final() -> (
+def test_br151_br110_a_non_qualifier_comes_into_the_final_with_no_points_of_their_own() -> (
     None
 ):
     final = [
@@ -717,14 +717,16 @@ def test_br151_four_pairs_with_third_place_a_non_qualifier_comes_into_the_final(
 
     rows = places(state_of([*FOUR_PAIRS, *final]), range(1, 11))
 
-    # #9 did not qualify: 5th (2), plus 10 - 8 for the final #1 left.
+    # #9 did not qualify: 5th, but 0 (BR-110), plus 10 - 8 for the final #1
+    # left; #10, 6th, moves up to nothing.
     assert (place_of(rows)[1], points_of(rows)[1]) == (2, 8)
-    assert (place_of(rows)[9], points_of(rows)[9]) == (1, 4)
-    assert own_points(by_player(rows)[9]) == 2
-    assert sum(points_of(rows).values()) == 2 * (10 + 8 + 6 + 4) + 2 + 0
+    assert (place_of(rows)[9], points_of(rows)[9]) == (1, 2)
+    assert own_points(by_player(rows)[9]) == 0
+    assert (place_of(rows)[10], points_of(rows)[10]) == (6, 0)
+    assert sum(points_of(rows).values()) == 2 * (10 + 8 + 6 + 4)
 
 
-def test_br151_four_pairs_with_third_place_a_semifinal_loser_replaced() -> None:
+def test_br151_br110_four_pairs_with_third_place_a_semifinal_loser_replaced() -> None:
     final = [
         match(2, 1, (1, 7), (2, 8), W1),
         match(2, 1, (9, 5), (4, 6), W1, third=True, replacements=[came_in(9, 3)]),
@@ -733,7 +735,7 @@ def test_br151_four_pairs_with_third_place_a_semifinal_loser_replaced() -> None:
     rows = places(state_of([*FOUR_PAIRS, *final]), range(1, 11))
 
     assert (place_of(rows)[3], points_of(rows)[3]) == (4, 4)
-    assert (place_of(rows)[9], points_of(rows)[9]) == (3, 2 + 6 - 4)
+    assert (place_of(rows)[9], points_of(rows)[9]) == (3, 0 + 6 - 4)
 
 
 def test_br151_four_pairs_without_third_place_a_finalist_replaced() -> None:
@@ -767,7 +769,7 @@ def test_terms_hold_places_with_their_units() -> None:
         PointsTerm(place=1, entry_count=1),
         PointsTerm(place=4, entry_count=1, sign=-1),
     )
-    assert rows[17].terms == (PointsTerm(place=9, entry_count=1),)
+    assert rows[17].terms == (PointsTerm(place=9, entry_count=1, qualified=False),)
 
 
 # #129: the two open questions, option A each
@@ -784,7 +786,9 @@ def test_129_a_non_qualifier_who_comes_in_keeps_their_unit_nobody_moves_up() -> 
     rows = places(state_of([*QUARTERFINALS, *semifinals, final, THIRD_PLACE]))
 
     assert (place_of(rows)[17], points_of(rows)[17]) == (1, 0 + 10 - 4)
-    assert by_player(rows)[17].own_terms == (PointsTerm(place=9, entry_count=1),)
+    assert by_player(rows)[17].own_terms == (
+        PointsTerm(place=9, entry_count=1, qualified=False),
+    )
     assert place_of(rows)[18] == 10
 
 

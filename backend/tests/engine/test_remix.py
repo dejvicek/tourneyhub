@@ -491,7 +491,7 @@ def finished(*, third_place_match: bool) -> list[RemixMatch]:
     return [*matches, *(replace(m, outcome=Outcome.SIDE_1) for m in drawn)]
 
 
-def test_br145_four_pairs_with_a_third_place_match() -> None:
+def test_br145_br110_four_pairs_with_a_third_place_match() -> None:
     matches = finished(third_place_match=True)
     final, third_place = matches[2], matches[3]
     state = remix_state(matches, third_place_match=True)
@@ -513,12 +513,13 @@ def test_br145_four_pairs_with_a_third_place_match() -> None:
         row.player_id.int: row.points
         for row in remix_season_points(rows, DEFAULT_TABLE)
     }
+    # BR-110: #9 and #10 did not qualify, so 5th and 6th earn 0.
     assert points == {
-        p: [10, 8, 6, 4, 2, 0][place - 1] for p, place in expected.items()
+        p: [10, 8, 6, 4, 0, 0][place - 1] for p, place in expected.items()
     }
 
 
-def test_br145_br111_without_a_third_place_match_the_semifinal_losers_share_3rd() -> (
+def test_br145_br111_br110_without_a_third_place_match_the_semifinal_losers_share_3rd() -> (
     None
 ):
     matches = finished(third_place_match=False)
@@ -544,7 +545,7 @@ def test_br145_br111_without_a_third_place_match_the_semifinal_losers_share_3rd(
         **dict.fromkeys(winners, 10),
         **dict.fromkeys(losers, 8),
         **dict.fromkeys((3, 4, 5, 6), 5),
-        9: 2,
+        9: 0,  # BR-110: did not qualify
     }
 
 

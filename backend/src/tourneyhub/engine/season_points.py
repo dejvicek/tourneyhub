@@ -31,7 +31,9 @@ class PlayerPoints:
     points: int
 
 
-def shared_place_points(*, place: int, entry_count: int, table: Sequence[int]) -> int:
+def shared_place_points(
+    *, place: int, entry_count: int, table: Sequence[int], qualified: bool = True
+) -> int:
     """Return the points each of `entry_count` entries sharing `place` gets (BR-111).
 
     The entries cover the places `place` to `place + entry_count - 1`. Each
@@ -45,6 +47,10 @@ def shared_place_points(*, place: int, entry_count: int, table: Sequence[int]) -
     unshared 5th gets its 2 points, and any other table uses the plain
     average.
 
+    When a knockout follows the group phase, the entries that did not
+    qualify earn 0 whatever place they share (BR-110, BR-111): pass
+    `qualified=False` for them. This is the one place that rule is applied.
+
     `table` is the season's placement points table: whole numbers, none
     negative, none above the place before it (FR-011).
 
@@ -54,6 +60,8 @@ def shared_place_points(*, place: int, entry_count: int, table: Sequence[int]) -
     if place < 1 or entry_count < 1:
         msg = f"place {place} and entry count {entry_count} must be at least 1"
         raise ValueError(msg)
+    if not qualified:
+        return 0
     is_default = tuple(table) == DEFAULT_PLACEMENT_POINTS
     if place == FIFTH_PLACE and entry_count > 1 and is_default:
         return SHARED_FIFTH_POINTS
@@ -69,7 +77,8 @@ def season_points(
     Every player of an entry gets the entry's points, so a pair's two players
     each get the full amount and nobody splits it (BR-100, BR-111). Entries
     sharing a place get the average of the places they cover, rounded down
-    (`shared_place_points`). The tournament's season standings add these up
+    (`shared_place_points`). An entry that did not qualify for the knockout
+    that followed the group phase earns 0 (BR-110). The tournament's season standings add these up
     (BR-112) and rank players by the total (BR-113); that is not done here.
 
     Returns:
@@ -92,10 +101,6 @@ def season_points(
             raise ValueError(msg)
         expected += sharing[place]
 
-    points = {
-        place: shared_place_points(place=place, entry_count=count, table=table)
-        for place, count in sharing.items()
-    }
     return tuple(
         sorted(
             (
@@ -103,7 +108,12 @@ def season_points(
                     player_id=player_id,
                     entry_id=entry.entry_id,
                     place=entry.place,
-                    points=points[entry.place],
+                    points=shared_place_points(
+                        place=entry.place,
+                        entry_count=sharing[entry.place],
+                        table=table,
+                        qualified=entry.qualified,
+                    ),
                 )
                 for entry in entries
                 for player_id in entry.player_ids
