@@ -1131,7 +1131,7 @@ describe("Knockout in Lord have mercy (screen 9, BR-155)", () => {
 
       expect(
         screen.getByText(
-          "A player who leaves earns the points of the worst place they are already sure of. Their replacement earns only what the spot gains on top.",
+          "A player who leaves and is replaced earns the points of the worst place they are already sure of. Their replacement earns only what the spot gains on top.",
         ),
       ).toBeInTheDocument();
       expect(
@@ -1149,7 +1149,7 @@ describe("Knockout in Lord have mercy (screen 9, BR-155)", () => {
 
       expect(
         screen.getByText(
-          "Hráč, který odejde, dostane body za nejhorší umístění, které už má jisté. Náhradník dostane ke svým bodům jen to, o co se umístění ještě zlepší.",
+          "Hráč, který odejde a je nahrazen, dostane body za nejhorší umístění, které už má jisté. Náhradník dostane ke svým bodům jen to, o co se umístění ještě zlepší.",
         ),
       ).toBeInTheDocument();
       expect(

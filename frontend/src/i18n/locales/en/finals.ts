@@ -175,7 +175,7 @@ export const finals = {
       title: "Players",
       help: "Disable a player who has left. If they are still in, you can pick a replacement for them before the next draw. If they are out, they are skipped as a replacement.",
       points:
-        "A player who leaves earns the points of the worst place they are already sure of. Their replacement earns only what the spot gains on top.",
+        "A player who leaves and is replaced earns the points of the worst place they are already sure of. Their replacement earns only what the spot gains on top.",
       helpLast:
         "Disable a player who has left. No draw follows, so nobody comes in for them.",
       stillIn: "Still in.",
