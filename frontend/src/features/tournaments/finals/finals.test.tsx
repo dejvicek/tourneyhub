@@ -2114,6 +2114,9 @@ describe("Late and disabled players (screen 12)", () => {
         / & .* were added and play from round 4\./,
       );
     });
+    expect(
+      await screen.findByText("Joined late, in round 4."),
+    ).toBeInTheDocument();
     const late = db()
       .tournaments.find((t) => t.id === SWISS)
       ?.entries.find((e) => e.player_ids.length === 2);

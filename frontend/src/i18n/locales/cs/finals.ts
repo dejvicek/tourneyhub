@@ -347,6 +347,7 @@ export const finals: CsMessages<Messages["finals"]> = {
     satOut: "Odpočíval v kole {{round}}.",
     disabledSince: "Mimo hru od kola {{round}}. Do nových kol se nelosuje.",
     joined: "Přišel později, v kole {{round}}.",
+    joinedPair: "Přišli později, v kole {{round}}.",
     disable: "Vypnout",
     enable: "Zapnout",
     disableFor: "Vypnout hráče: {{name}}",

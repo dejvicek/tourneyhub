@@ -315,6 +315,7 @@ export const finals = {
     satOut: "Sat out round {{round}}.",
     disabledSince: "Disabled since round {{round}}. Not drawn into new rounds.",
     joined: "Joined late, in round {{round}}.",
+    joinedPair: "Joined late, in round {{round}}.",
     disable: "Disable",
     enable: "Enable",
     disableFor: "Disable {{name}}",

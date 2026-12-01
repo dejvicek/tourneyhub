@@ -116,7 +116,9 @@ function PlayersContent() {
       });
     }
     if (row.joined_round !== null) {
-      return t("finals.players.joined", { round: row.joined_round });
+      return pair
+        ? t("finals.players.joinedPair", { round: row.joined_round })
+        : t("finals.players.joined", { round: row.joined_round });
     }
     if (row.state === "sat_out") {
       return t("finals.players.satOut", { round: row.sat_out_round ?? 0 });
