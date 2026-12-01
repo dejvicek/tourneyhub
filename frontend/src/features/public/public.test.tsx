@@ -176,7 +176,15 @@ describe("share-link views", () => {
       within(table)
         .getAllByRole("columnheader")
         .map((h) => h.textContent),
-    ).toEqual(["Place", "Player", "Pts", "BH1", "BH2", "Diff"]);
+    ).toEqual([
+      "Place",
+      "Player",
+      "Pts",
+      "BH1",
+      "BH2",
+      "Diff",
+      "OutRounds sat out",
+    ]);
     // Place, player, points and the tie-breakers of each row.
     const rows = within(table)
       .getAllByRole("row")
@@ -189,6 +197,48 @@ describe("share-link views", () => {
     expect(rows.at(0)?.[3]).toHaveTextContent(String(expected[0]?.bh1));
     // Not everyone shares the first place.
     expect(rows.at(-1)?.[0]).not.toHaveTextContent(/^1$/);
+  });
+
+  it("FR-060: a Monster DYP's share-link standings show each player's sit-outs", async () => {
+    const monster = db().tournaments.find((t) => t.name === "Monster DYP");
+    if (monster === undefined) {
+      throw new Error("The seed has a Monster DYP");
+    }
+    const entries = monster.entries.filter((e) => e.stage === "main");
+    server.use(
+      http.get(
+        "*/api/v1/public/:token/tournaments/:tournamentId/standings",
+        () =>
+          HttpResponse.json(
+            entries.map((entry, index) => ({
+              place: index + 1,
+              entry_id: entry.id,
+              played: 2,
+              won: 1,
+              drawn: 0,
+              lost: 1,
+              sat_out: index === 0 ? 2 : 0,
+              points: 3,
+              game_difference: 0,
+              score_difference: 0,
+              bh1: 3,
+              bh2: 6,
+            })),
+          ),
+      ),
+    );
+    renderAt(pageOf("Monster DYP"));
+
+    const table = await screen.findByRole("table", { name: "Standings" });
+    expect(
+      within(table).getByRole("columnheader", { name: "Rounds sat out" }),
+    ).toBeInTheDocument();
+    const counts = within(table)
+      .getAllByRole("row")
+      .slice(1)
+      .map((row) => within(row).getAllByRole("cell").at(-1)?.textContent);
+    expect(counts[0]).toBe("2");
+    expect(counts.slice(1).every((count) => count === "0")).toBe(true);
   });
 
   it("FR-060: a Monster DYP's standings render without form and ahead_by", async () => {

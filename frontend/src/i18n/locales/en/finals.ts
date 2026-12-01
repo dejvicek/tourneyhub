@@ -284,6 +284,8 @@ export const finals = {
       bh1: "BH1",
       bh2: "BH2",
       score_difference: "Diff",
+      satOut: "Out",
+      satOutFull: "Rounds sat out",
     },
     disabledLabel: "Disabled",
     joinedLabel: "Joined round {{round}}",

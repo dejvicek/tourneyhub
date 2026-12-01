@@ -69,8 +69,8 @@ describe("StandingsTable game difference (BR-101, #92)", () => {
 });
 
 describe("StandingsTable sit-out column (FR-060, BR-064, BR-067)", () => {
-  // A player who sat out twice, one who joined late and one who was
-  // disabled: the API counts only real sit-outs, so the last two show 0.
+  // The table shows the API's count as it is; that the API counts only real
+  // sit-outs, not missed rounds, is a backend rule (BR-064, BR-067).
   const rows: PlayStandingRow[] = [
     { ...ROW, entry_id: "e1", place: 1, sat_out: 2 },
     { ...ROW, entry_id: "e2", place: 2, sat_out: 0 },
@@ -88,7 +88,7 @@ describe("StandingsTable sit-out column (FR-060, BR-064, BR-067)", () => {
   }
 
   it.each(["swiss", "monster_dyp"])(
-    "shows each player's sit-outs in a %s, missed rounds not counted",
+    "shows the API's sit-out count of each player in a %s (FR-060)",
     async (format) => {
       await i18n.changeLanguage("en");
       renderRows(format);
@@ -117,7 +117,7 @@ describe("StandingsTable sit-out column (FR-060, BR-064, BR-067)", () => {
     renderRows("swiss");
 
     expect(
-      screen.getByRole("columnheader", { name: "Kola volna" }),
+      screen.getByRole("columnheader", { name: "Volná kola" }),
     ).toBeInTheDocument();
     await i18n.changeLanguage("en");
   });

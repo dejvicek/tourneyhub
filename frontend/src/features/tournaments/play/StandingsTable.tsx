@@ -132,7 +132,7 @@ export function StandingsTable({
                     </span>
                   ))}
                   <span className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-caption text-muted-foreground">
-                    <FormDots form={row.form} />
+                    {!hasSatOutColumn && <FormDots form={row.form} />}
                     <span>
                       {t(
                         showSatOut
@@ -183,7 +183,10 @@ export function StandingsTable({
                 {hasSatOutColumn && (
                   <td className="border-t py-3 pr-2 text-right text-body-sm text-muted-foreground">
                     {row.sat_out}
-                    <span aria-hidden="true" className="block text-caption">
+                    <span
+                      aria-hidden="true"
+                      className="block text-caption whitespace-nowrap"
+                    >
                       {t("roundRobin.standings.satOutLabel")}
                     </span>
                   </td>
