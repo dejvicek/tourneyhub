@@ -502,21 +502,29 @@ describe("the finals in the fake API", () => {
       const tournament = await dataOf(
         api.GET(root, { params: { path: base(id) } }),
       );
-      return {
-        tournament,
-        playerId:
-          players.find(
-            (p) => !tournament.entries.some((e) => e.player_ids.includes(p.id)),
-          )?.id ?? "",
-      };
+      const outside = players
+        .filter(
+          (p) => !tournament.entries.some((e) => e.player_ids.includes(p.id)),
+        )
+        .map((p) => p.id);
+      return { tournament, playerId: outside[0] ?? "", outside };
     };
-    const add = (id: string, playerId: string, fromRound: number) =>
+    const add = (id: string, playerIds: string | string[], fromRound: number) =>
       dataOf(
         api.POST(`${root}/entries`, {
           params: { path: base(id) },
-          body: { player_id: playerId, from_round_no: fromRound },
+          body: {
+            player_ids: typeof playerIds === "string" ? [playerIds] : playerIds,
+            from_round_no: fromRound,
+          },
         }),
       );
+    const makeDoubles = () => {
+      const swiss = db().tournaments.find((t) => t.id === SWISS);
+      if (swiss) {
+        swiss.type = "doubles";
+      }
+    };
     const nextRound = (t: { rounds: unknown[] }) => t.rounds.length + 1;
 
     it("warns nothing and starts a late player with 0 points from the next round", async () => {
@@ -623,19 +631,56 @@ describe("the finals in the fake API", () => {
       });
     });
 
-    it("answers 422 late_entry_not_allowed in a DYP or Doubles Swiss", async () => {
+    it("answers 422 late_entry_not_allowed in a DYP Swiss", async () => {
       const { playerId } = await outsider(SWISS);
       const swiss = db().tournaments.find((t) => t.id === SWISS);
-      for (const type of ["dyp", "doubles"] as const) {
-        if (swiss) {
-          swiss.type = type;
-        }
-        await expect(add(SWISS, playerId, 4)).rejects.toMatchObject({
-          status: 422,
-          code: "late_entry_not_allowed",
-          detail: { type },
-        });
+      if (swiss) {
+        swiss.type = "dyp";
       }
+      await expect(add(SWISS, playerId, 4)).rejects.toMatchObject({
+        status: 422,
+        code: "late_entry_not_allowed",
+        detail: { type: "dyp" },
+      });
+    });
+
+    it("adds a late pair to a Doubles Swiss with the next seed (BR-030)", async () => {
+      makeDoubles();
+      const { tournament, outside } = await outsider(SWISS);
+      const pair = outside.slice(0, 2);
+      const late = await add(SWISS, pair, nextRound(tournament));
+      const after = await dataOf(
+        api.GET(root, { params: { path: base(SWISS) } }),
+      );
+      const entry = after.entries.find((e) => e.id === late.entry_id);
+      expect(entry).toMatchObject({
+        kind: "pair",
+        player_ids: pair.toSorted(),
+        seed: Math.max(...tournament.entries.map((e) => e.seed ?? 0)) + 1,
+      });
+    });
+
+    it("answers 422 wrong_entry_size for one player in a Doubles Swiss", async () => {
+      makeDoubles();
+      const { tournament, playerId } = await outsider(SWISS);
+      await expect(
+        add(SWISS, playerId, nextRound(tournament)),
+      ).rejects.toMatchObject({
+        status: 422,
+        code: "wrong_entry_size",
+        detail: { expected: 2 },
+      });
+    });
+
+    it("answers 422 validation_failed for one player twice in a pair", async () => {
+      makeDoubles();
+      const { tournament, playerId } = await outsider(SWISS);
+      await expect(
+        add(SWISS, [playerId, playerId], nextRound(tournament)),
+      ).rejects.toMatchObject({
+        status: 422,
+        code: "validation_failed",
+      });
     });
 
     it("answers 422 player_already_in_tournament for a player who plays", async () => {

@@ -314,15 +314,23 @@ export const finalsHandlers = [
       if (!t) {
         return notFound(params);
       }
-      // The refusals in the backend's order (FR-047, BR-067).
-      const player = db().players.find(
-        (p) => p.id === body.player_id && p.league_id === t.league_id,
-      );
-      if (!player) {
-        return apiError(404, "player_not_found", { player_id: body.player_id });
+      // The refusals in the backend's order (FR-047, BR-067). One player,
+      // or in Doubles a pair of two different players (BR-030).
+      const playerIds = body.player_ids.toSorted();
+      if (new Set(playerIds).size !== playerIds.length) {
+        return apiError(422, "validation_failed", {
+          errors: [{ loc: ["body", "player_ids"], type: "given_twice" }],
+        });
       }
-      if (player.removed_at !== null) {
-        return apiError(409, "player_removed", { player_id: player.id });
+      const players = db().players.filter(
+        (p) => playerIds.includes(p.id) && p.league_id === t.league_id,
+      );
+      if (players.length !== playerIds.length) {
+        return apiError(404, "player_not_found");
+      }
+      const removed = players.find((p) => p.removed_at !== null);
+      if (removed) {
+        return apiError(409, "player_removed", { player_id: removed.id });
       }
       if (
         db().seasons.some((s) => s.id === t.season_id && s.state === "closed")
@@ -342,12 +350,19 @@ export const finalsHandlers = [
       if (locked) {
         return locked;
       }
-      if (t.type === "dyp" || t.type === "doubles") {
+      if (t.type === "dyp") {
         return apiError(422, "late_entry_not_allowed", { type: t.type });
       }
-      if (t.entries.some((e) => e.player_ids.includes(player.id))) {
+      const size = t.type === "doubles" ? 2 : 1;
+      if (playerIds.length !== size) {
+        return apiError(422, "wrong_entry_size", { expected: size });
+      }
+      const playing = playerIds.find((id) =>
+        t.entries.some((e) => e.player_ids.includes(id)),
+      );
+      if (playing !== undefined) {
         return apiError(422, "player_already_in_tournament", {
-          player_id: player.id,
+          player_id: playing,
         });
       }
       const next = roundsOf(t, group).length + 1;
@@ -360,13 +375,13 @@ export const finalsHandlers = [
       const entry = {
         id: ids(),
         stage: "main" as const,
-        kind: "player" as const,
-        // The next seed in a Singles Swiss; a Monster DYP seeds nobody.
+        kind: size === 2 ? ("pair" as const) : ("player" as const),
+        // The next seed in a Swiss; a Monster DYP seeds nobody.
         seed:
           group.format === "swiss"
             ? Math.max(0, ...t.entries.map((e) => e.seed ?? 0)) + 1
             : null,
-        player_ids: [player.id],
+        player_ids: playerIds,
         is_disabled: false,
         is_top_player: false,
       };
