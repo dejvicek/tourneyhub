@@ -78,8 +78,15 @@ export function roundRobinRounds<T>(
     rounds.push(pairing);
   }
   switch (order) {
-    case "circle":
+    case "circle": {
+      // BR-051: seeds 1 and 2 meet in the last match of the last round.
+      const last = rounds[rounds.length - 1];
+      const first = last?.matches.shift();
+      if (last && first) {
+        last.matches.push(first);
+      }
       return rounds;
+    }
     case "top_seeds_last":
       return rounds.reverse();
   }
