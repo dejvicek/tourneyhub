@@ -717,20 +717,42 @@ def test_br067_a_late_pair_is_drawn_next_round_and_its_missed_rounds_earn_0(
     assert _statuses(session, tournament_id, body["entry_id"])[3] == "played"
 
 
-def test_adr008_deleting_round_1_keeps_a_late_pair_as_a_pair_of_the_setup(
+def test_fr047_br021_deleting_round_1_seeds_a_late_pair_by_the_ranking_again(
     client: TestClient,
     league_id: UUID,
     headers: dict[str, str],
-    create_doubles: Callable[..., str],
+    create: Callable[..., str],
     start: Callable[[str], Json],
     late: Callable[..., tuple[int, Json]],
     get: Callable[[str, str], Json],
     players: list[str],
 ) -> None:
-    tournament_id = create_doubles()
-    started = start(tournament_id)
-    late(tournament_id, [players[6], players[7]], 2)
+    tournament_id = create(6, type="doubles")
     base = f"/api/v1/leagues/{league_id}/tournaments/{tournament_id}"
+    # Nobody has points yet, so the ranking is the tournament's lot (ADR-010).
+    rank = {r["player_id"]: r["rank"] for r in get(tournament_id, "/setup")["ranking"]}
+    by_rank = sorted(players, key=rank.__getitem__)
+    best = by_rank[:2]  # the late pair: ranked #1 and #2
+    rest = by_rank[2:]
+    repicked = client.put(
+        f"{base}/setup/players", json={"player_ids": rest}, headers=headers
+    )
+    assert repicked.status_code == 200, repicked.text
+    paired = client.put(
+        f"{base}/setup/pairs",
+        json={"pairs": [rest[0:2], rest[2:4], rest[4:6]]},
+        headers=headers,
+    )
+    assert paired.status_code == 200, paired.text
+    started = start(tournament_id)
+    status, body = late(tournament_id, best, 2)
+    assert status == 201
+    late_seed = next(
+        e["seed"]
+        for e in _entries(get(tournament_id, ""))
+        if e["id"] == body["entry_id"]
+    )
+    assert late_seed == 4  # the next seed
 
     deleted = client.delete(
         f"{base}/rounds/{_round(started, 1)['id']}", headers=headers
@@ -738,9 +760,13 @@ def test_adr008_deleting_round_1_keeps_a_late_pair_as_a_pair_of_the_setup(
 
     assert deleted.status_code == 204
     setup = get(tournament_id, "/setup")
-    assert sorted([players[6], players[7]]) in [
-        sorted(e["player_ids"]) for e in setup["entries"]
-    ]
+    assert setup["state"] == "setup"
+    entries = _entries(setup)
+    # The pair stays a pair of the setup, seeded by its players' ranks (BR-021).
+    [pair] = [e for e in entries if sorted(e["player_ids"]) == sorted(best)]
+    assert pair["seed"] == 1
+    by_sum = sorted(entries, key=lambda e: sum(rank[p] for p in e["player_ids"]))
+    assert [e["seed"] for e in by_sum] == [1, 2, 3, 4]
 
 
 def test_fr047_br030_a_doubles_swiss_takes_a_pair_and_a_singles_swiss_one_player(
