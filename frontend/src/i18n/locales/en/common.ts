@@ -7,8 +7,6 @@ export const common = {
   },
   language: {
     switchLabel: "Language",
-    en: { short: "EN", name: "English" },
-    cs: { short: "CS", name: "Čeština" },
   },
   home: {
     title: "Welcome to TourneyHub",

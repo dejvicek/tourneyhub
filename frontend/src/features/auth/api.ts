@@ -73,6 +73,13 @@ export const authMutations = {
           }),
         ),
     }),
+  /** FR-081: the organizer's language is saved to their account. */
+  saveLanguage: (queryClient: QueryClient) =>
+    mutationOptions({
+      mutationFn: (language: Language) =>
+        dataOf(api.PATCH("/api/v1/me", { body: { language } })),
+      onSettled: () => queryClient.invalidateQueries({ queryKey: ["me"] }),
+    }),
   logOut: (queryClient: QueryClient) =>
     mutationOptions({
       mutationFn: () =>

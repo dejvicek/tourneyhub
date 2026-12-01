@@ -12,7 +12,8 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { MoreIcon } from "@/components/ui/icons";
 import { AccountMenuItems } from "@/features/auth/AccountMenu";
-import { isLanguage, LANGUAGES, rememberLanguage } from "@/i18n/language";
+import { useChangeLanguage } from "@/features/auth/useChangeLanguage";
+import { isLanguage, LANGUAGE_OPTIONS } from "@/i18n/language";
 
 /**
  * Inside a tournament the phone has no league header, which carries the
@@ -21,6 +22,7 @@ import { isLanguage, LANGUAGES, rememberLanguage } from "@/i18n/language";
  */
 export function TournamentMenu() {
   const { t, i18n } = useTranslation();
+  const changeLanguage = useChangeLanguage();
   const current = isLanguage(i18n.resolvedLanguage)
     ? i18n.resolvedLanguage
     : undefined;
@@ -45,19 +47,18 @@ export function TournamentMenu() {
           value={current}
           onValueChange={(language) => {
             if (isLanguage(language)) {
-              rememberLanguage(language);
-              void i18n.changeLanguage(language);
+              changeLanguage(language);
             }
           }}
         >
-          {LANGUAGES.map((language) => (
+          {LANGUAGE_OPTIONS.map(({ code, label }) => (
             <DropdownMenuRadioItem
-              key={language}
-              value={language}
-              lang={language}
+              key={code}
+              value={code}
+              lang={code}
               className="text-body-md"
             >
-              {t(`language.${language}.name`)}
+              {label}
             </DropdownMenuRadioItem>
           ))}
         </DropdownMenuRadioGroup>

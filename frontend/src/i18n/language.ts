@@ -1,9 +1,20 @@
 // The viewer's language (ADR-003, FR-081): their own choice, kept in
 // localStorage, else the browser's language if it is English or Czech,
-// else English. An organizer's language will come from their account.
+// else English. An organizer's language comes from their account.
 
-export const LANGUAGES = ["en", "cs"] as const;
-export type Language = (typeof LANGUAGES)[number];
+/**
+ * The one list of available languages (FR-081, RM-30): the i18n setup, the
+ * browser-language detection and the language switch all read it. A new
+ * language is one more row here, plus its texts in locales/.
+ */
+export const LANGUAGE_OPTIONS = [
+  { code: "en", short: "EN", label: "English" },
+  { code: "cs", short: "CS", label: "Čeština" },
+] as const;
+export type Language = (typeof LANGUAGE_OPTIONS)[number]["code"];
+export const LANGUAGES: readonly Language[] = LANGUAGE_OPTIONS.map(
+  (option) => option.code,
+);
 
 export const DEFAULT_LANGUAGE: Language = "en";
 export const LANGUAGE_STORAGE_KEY = "tourneyhub.language";

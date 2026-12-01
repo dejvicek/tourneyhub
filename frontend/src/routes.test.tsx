@@ -7,6 +7,7 @@ import { paths } from "@/lib/paths";
 import { TEST_LEAGUE_ID, TEST_SHARE_TOKEN, testId } from "@/test/fake/ids";
 import { createSeed } from "@/test/fake/seed";
 import { outsideDb } from "@/test/fake/store";
+import { inLanguage } from "@/test/inLanguage";
 import { renderAt } from "@/test/renderApp";
 
 const seed = createSeed();
@@ -180,7 +181,7 @@ describe("the route table", () => {
   it.each(SCREENS)(
     "renders %s with its Czech title",
     async (name, _, cs, options) => {
-      await i18n.changeLanguage("cs");
+      await inLanguage("cs");
       signOutForLogin(name);
       renderAt(generatePath(paths[name], { ...params, ...options?.params }));
 

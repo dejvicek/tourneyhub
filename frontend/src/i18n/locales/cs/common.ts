@@ -8,8 +8,6 @@ export const common: CsMessages<typeof reference> = {
   },
   language: {
     switchLabel: "Jazyk",
-    en: { short: "EN", name: "English" },
-    cs: { short: "CS", name: "Čeština" },
   },
   home: {
     title: "Vítejte v aplikaci TourneyHub",

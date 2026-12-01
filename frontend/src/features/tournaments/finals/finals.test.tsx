@@ -14,6 +14,7 @@ import { i18n } from "@/i18n";
 import { paths } from "@/lib/paths";
 import { TEST_LEAGUE_ID, testId } from "@/test/fake/ids";
 import { db, tournamentRead } from "@/test/fake/store";
+import { inLanguage } from "@/test/inLanguage";
 import { stubViewport } from "@/test/media";
 import { renderAt } from "@/test/renderApp";
 import { server } from "@/test/server";
@@ -1770,7 +1771,7 @@ describe("Between rounds (screen 11)", () => {
   });
 
   it("is written in Czech with Czech plurals", async () => {
-    await i18n.changeLanguage("cs");
+    await inLanguage("cs");
     renderAt(at(paths.betweenRounds, MONSTER));
 
     expect(await screen.findByText(/15 hráčů/)).toBeInTheDocument();
@@ -2474,7 +2475,7 @@ describe("Season standings", () => {
   });
 
   it("is written in Czech with Czech plurals", async () => {
-    await i18n.changeLanguage("cs");
+    await inLanguage("cs");
     renderAt(generatePath(paths.seasonStandings, { leagueId: TEST_LEAGUE_ID }));
 
     expect(
