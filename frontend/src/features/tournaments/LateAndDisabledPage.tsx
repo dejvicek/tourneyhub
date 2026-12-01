@@ -109,21 +109,54 @@ function PlayersContent() {
   const usesBuchholz =
     group?.tiebreakers?.some((key) => key === "bh1" || key === "bh2") ?? false;
 
-  const statusLine = (row: (typeof rows)[number]): string => {
+  // Doubles and DYP rows are pairs: Czech says "they", not "he" (FR-044).
+  const pairIds = new Set(
+    data.entries.filter((e) => e.player_ids.length === 2).map((e) => e.id),
+  );
+
+  const statusLine = (row: (typeof rows)[number], isPair: boolean): string => {
     if (row.state === "disabled") {
       return t("finals.players.disabledSince", {
         round: row.disabled_since_round ?? 0,
       });
     }
     if (row.joined_round !== null) {
-      return pair
-        ? t("finals.players.joinedPair", { round: row.joined_round })
-        : t("finals.players.joined", { round: row.joined_round });
+      const round = row.joined_round;
+      return isPair
+        ? t("finals.players.joinedPair", { round })
+        : t("finals.players.joined", { round });
     }
     if (row.state === "sat_out") {
-      return t("finals.players.satOut", { round: row.sat_out_round ?? 0 });
+      const round = row.sat_out_round ?? 0;
+      return isPair
+        ? t("finals.players.satOutPair", { round })
+        : t("finals.players.satOut", { round });
     }
-    return t("finals.players.playing");
+    return isPair
+      ? t("finals.players.playingPair")
+      : t("finals.players.playing");
+  };
+
+  const disableLabel = (name: string, isPair: boolean, disabled: boolean) => {
+    if (disabled) {
+      return isPair
+        ? t("finals.players.enableForPair", { name })
+        : t("finals.players.enableFor", { name });
+    }
+    return isPair
+      ? t("finals.players.disableForPair", { name })
+      : t("finals.players.disableFor", { name });
+  };
+
+  const doneText = (name: string, isPair: boolean, enabled: boolean) => {
+    if (enabled) {
+      return isPair
+        ? t("finals.players.enabledDonePair", { name })
+        : t("finals.players.enabledDone", { name });
+    }
+    return isPair
+      ? t("finals.players.disabledDonePair", { name })
+      : t("finals.players.disabledDone", { name });
   };
 
   return (
@@ -176,6 +209,7 @@ function PlayersContent() {
           {rows.map((row) => {
             const name = roster.entry(row.entry_id);
             const disabled = row.state === "disabled";
+            const isPair = pairIds.has(row.entry_id);
             const pending =
               setDisabled.isPending &&
               setDisabled.variables.entryId === row.entry_id;
@@ -193,7 +227,7 @@ function PlayersContent() {
                         : "text-body-sm text-muted-foreground"
                     }
                   >
-                    {statusLine(row)}
+                    {statusLine(row, isPair)}
                   </p>
                 </div>
                 {takesRounds && (
@@ -202,22 +236,14 @@ function PlayersContent() {
                     variant="outline"
 
                     disabled={pending}
-                    aria-label={
-                      disabled
-                        ? t("finals.players.enableFor", { name })
-                        : t("finals.players.disableFor", { name })
-                    }
+                    aria-label={disableLabel(name, isPair, disabled)}
                     onClick={() => {
                       // The target state (ADR-008): disabled or not, never a toggle.
                       setDisabled.mutate(
                         { entryId: row.entry_id, disabled: !disabled },
                         {
                           onSuccess: () => {
-                            setAnnouncement(
-                              disabled
-                                ? t("finals.players.enabledDone", { name })
-                                : t("finals.players.disabledDone", { name }),
-                            );
+                            setAnnouncement(doneText(name, isPair, disabled));
                           },
                         },
                       );

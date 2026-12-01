@@ -2130,6 +2130,34 @@ describe("Late and disabled players (screen 12)", () => {
     expect(late).toMatchObject({ kind: "pair", seed: 10 });
   });
 
+  it("speaks of a pair in Czech when disabling one (FR-044)", async () => {
+    await i18n.changeLanguage("cs");
+    const swiss = db().tournaments.find((t) => t.id === SWISS);
+    const outsider = db().players.find(
+      (p) => !swiss?.entries.some((e) => e.player_ids.includes(p.id)),
+    );
+    const first = swiss?.entries[0];
+    if (swiss && first && outsider) {
+      swiss.type = "doubles";
+      first.kind = "pair";
+      first.player_ids = [...first.player_ids, outsider.id];
+    }
+    const user = userEvent.setup();
+    renderAt(at(paths.lateAndDisabled, SWISS));
+
+    const disable = await screen.findByRole("button", {
+      name: /^Vypnout dvojici: .* & .*$/,
+    });
+    await user.click(disable);
+
+    expect(await screen.findByRole("status")).toHaveTextContent(
+      / & .* jsou mimo hru\./,
+    );
+    expect(
+      await screen.findByRole("button", { name: /^Zapnout dvojici: / }),
+    ).toBeInTheDocument();
+  });
+
   it("has no axe violations", async () => {
     renderAt(at(paths.lateAndDisabled, MONSTER));
     await screen.findByRole("heading", { name: "15 players, 14 active" });
