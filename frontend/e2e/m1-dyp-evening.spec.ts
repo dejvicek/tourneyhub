@@ -624,8 +624,15 @@ test("the knockout of the top 4 decides the places (§5.1.6, §5.1.7)", async ({
     await expect(rows.nth(2)).toContainText("Shared. Lost in the semifinals.");
     await expect(rows.nth(2)).toContainText("+5 each");
     // The two pairs that did not qualify are 5th and 6th and earn 0 (BR-110).
-    await expect(rows.nth(3)).toHaveText(/5th in the round robin0$/);
-    await expect(rows.nth(4)).toHaveText(/6th in the round robin0$/);
+    for (const [index, reason] of [
+      [3, "5th in the round robin"],
+      [4, "6th in the round robin"],
+    ] as const) {
+      const row = rows.nth(index);
+      await expect(row).toContainText(reason);
+      await expect(row.getByText("0", { exact: true })).toBeVisible();
+      await expect(row).not.toContainText("+");
+    }
   });
 });
 
