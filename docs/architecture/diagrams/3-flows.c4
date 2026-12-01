@@ -303,7 +303,7 @@ views "III. Flows" {
     tourneyhub.api.tournamentsApi -> tourneyhub.api.engine "bracket 1st v 4th and 2nd v 3rd, progression derived by itself"
     organizer -> tourneyhub.spa.organizerUi "enters the semifinals and the final"
     tourneyhub.spa.organizerUi -> tourneyhub.api.tournamentsApi "final's result, tournament finishes"
-    tourneyhub.api.tournamentsApi -> tourneyhub.api.engine "places and season points per player: 10, 8, 5, 2, 0"
+    tourneyhub.api.tournamentsApi -> tourneyhub.api.engine "places and season points per player: 10, 8, 5, 0, 0"
     viewer -> tourneyhub.spa.publicUi "opens the league's share link"
     tourneyhub.spa.publicUi -> tourneyhub.api.publicApi "GET by share token" {
       navigateTo shareLink
