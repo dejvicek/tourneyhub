@@ -75,10 +75,11 @@ function PlayersContent() {
   const takesRounds =
     (group?.format === "swiss" || group?.format === "monster_dyp") &&
     !data.phases.some((phase) => phase.kind === "knockout");
-  // FR-047, BR-067: a Singles Swiss or a Monster DYP takes late players; a DYP
-  // or Doubles Swiss does not, though its players can still be disabled.
-  const takesLate =
-    takesRounds && (group.format === "monster_dyp" || data.type === "singles");
+  // FR-047, BR-067: a Singles Swiss or a Monster DYP takes late players, a
+  // Doubles Swiss late pairs; a DYP takes none, though its pairs can still be
+  // disabled.
+  const takesLate = takesRounds && data.type !== "dyp";
+  const pair = data.type === "doubles";
   const activeCount = rows.filter((row) => row.state !== "disabled").length;
   const inTournament = new Set(data.entries.flatMap((e) => e.player_ids));
   const points = new Map(
@@ -138,9 +139,13 @@ function PlayersContent() {
           candidates={candidates}
           fromRound={roundsPlayed + 1}
           warn={usesBuchholz}
+          pair={pair}
           onAdded={(name) => {
+            const round = roundsPlayed + 1;
             setAnnouncement(
-              t("finals.players.lateDone", { name, round: roundsPlayed + 1 }),
+              pair
+                ? t("finals.players.lateDonePair", { name, round })
+                : t("finals.players.lateDone", { name, round }),
             );
           }}
         />

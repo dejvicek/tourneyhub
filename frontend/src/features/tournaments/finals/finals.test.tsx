@@ -2051,26 +2051,74 @@ describe("Late and disabled players (screen 12)", () => {
     expect(shown.map((name) => name.textContent)).toEqual(czechOrder);
   });
 
-  it.each(["dyp", "doubles"] as const)(
-    "offers no late player in a %s Swiss, but still disabling (BR-067)",
-    async (type) => {
-      const swiss = db().tournaments.find((t) => t.id === SWISS);
-      if (swiss) {
-        swiss.type = type;
-      }
-      renderAt(at(paths.lateAndDisabled, SWISS));
+  it("offers no late player in a DYP Swiss, but still disabling (BR-067)", async () => {
+    const swiss = db().tournaments.find((t) => t.id === SWISS);
+    if (swiss) {
+      swiss.type = "dyp";
+    }
+    renderAt(at(paths.lateAndDisabled, SWISS));
 
-      expect(
-        await screen.findByText("This tournament takes no late players."),
-      ).toBeInTheDocument();
-      expect(
-        screen.queryByRole("button", { name: "Add a late player" }),
-      ).not.toBeInTheDocument();
-      expect(
-        (await screen.findAllByRole("button", { name: /^Disable / })).length,
-      ).toBeGreaterThan(0);
-    },
-  );
+    expect(
+      await screen.findByText("This tournament takes no late players."),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /^Add a late/ }),
+    ).not.toBeInTheDocument();
+    expect(
+      (await screen.findAllByRole("button", { name: /^Disable / })).length,
+    ).toBeGreaterThan(0);
+  });
+
+  it("adds a late pair to a Doubles Swiss after the BH warning (FR-047, FR-048, BR-030)", async () => {
+    const swiss = db().tournaments.find((t) => t.id === SWISS);
+    if (swiss) {
+      swiss.type = "doubles";
+    }
+    const user = userEvent.setup();
+    renderAt(at(paths.lateAndDisabled, SWISS));
+
+    await user.click(
+      await screen.findByRole("button", { name: "Add a late pair" }),
+    );
+    const sheet = await screen.findByRole("dialog", {
+      name: "Add a late pair",
+    });
+    expect(within(sheet).getByText(/plays from round 4/)).toBeInTheDocument();
+    const boxes = within(
+      within(sheet).getByRole("group", { name: "Players of the late pair" }),
+    ).getAllByRole("checkbox");
+    const [first, second, third] = boxes;
+    await user.click(first ?? document.body);
+    // One player is not a pair yet.
+    expect(
+      within(sheet).getByRole("button", { name: "Add a late pair" }),
+    ).toBeDisabled();
+    expect(
+      within(sheet).queryByText("This may be unfair to others"),
+    ).not.toBeInTheDocument();
+
+    await user.click(second ?? document.body);
+    expect(third).toBeDisabled();
+    expect(
+      within(sheet).getByText("This may be unfair to others"),
+    ).toBeInTheDocument();
+    expect(
+      within(sheet).getByText(/ & .* missed 3 rounds, which earn nothing/),
+    ).toBeInTheDocument();
+
+    await user.click(
+      within(sheet).getByRole("button", { name: /^Add .* & .* from round 4$/ }),
+    );
+    await waitFor(() => {
+      expect(screen.getByRole("status")).toHaveTextContent(
+        / & .* were added and play from round 4\./,
+      );
+    });
+    const late = db()
+      .tournaments.find((t) => t.id === SWISS)
+      ?.entries.find((e) => e.player_ids.length === 2);
+    expect(late).toMatchObject({ kind: "pair", seed: 10 });
+  });
 
   it("has no axe violations", async () => {
     renderAt(at(paths.lateAndDisabled, MONSTER));

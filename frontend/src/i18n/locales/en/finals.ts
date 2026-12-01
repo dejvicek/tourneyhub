@@ -336,6 +336,18 @@ export const finals = {
       "{{name}} missed {{count}} rounds, which earn nothing. Players who meet them later get a lower BH1 and BH2. You can add them anyway.",
     addConfirm: "Add {{name}} from round {{round}}",
     lateDone: "{{name}} was added and plays from round {{round}}.",
+    addLatePair: "Add a late pair",
+    latePairTitle: "Add a late pair",
+    latePairLead:
+      "Pick two players from the league's player list. The pair starts on 0 points and plays from round {{round}}.",
+    latePairNone:
+      "A late pair needs two players of the league who are not in this tournament yet.",
+    latePickPair: "Players of the late pair",
+    warnBodyPair_one:
+      "{{name}} missed {{count}} round, which earns nothing. Pairs who meet them later get a lower BH1 and BH2. You can add them anyway.",
+    warnBodyPair_other:
+      "{{name}} missed {{count}} rounds, which earn nothing. Pairs who meet them later get a lower BH1 and BH2. You can add them anyway.",
+    lateDonePair: "{{name}} were added and play from round {{round}}.",
     notAllowed: "This tournament takes no late players.",
   },
   start: {
