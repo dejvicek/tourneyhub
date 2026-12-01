@@ -79,7 +79,8 @@ class Replacement:
     """A player who came into a draw in place of a player who left (BR-148).
 
     Attributes:
-        player_id: The replacement, a player who was knocked out.
+        player_id: The replacement, a player who was knocked out or did not
+            qualify for the knockout.
         replaced_player_id: The player who left and was replaced.
     """
 
