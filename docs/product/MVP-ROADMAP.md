@@ -48,7 +48,7 @@ The MVP is split into 16 packages, P1 to P16. The critical path is P1 → P5 →
 - [ ] **P14 Late players and disabling** (FR-044, FR-047, FR-048; BR-045, BR-054, BR-064, BR-067)
   - [x] Disable and enable a participant (written as a target state, ADR-008). ([#113](https://github.com/dejvicek/tourneyhub/pull/113))
   - [x] Late entries in Swiss and Monster DYP. ([#115](https://github.com/dejvicek/tourneyhub/pull/115))
-  - [x] A late pair in Doubles (FR-047). ([#PR_NUMBER](https://github.com/dejvicek/tourneyhub/pull/PR_NUMBER))
+  - [x] A late pair in Doubles (FR-047). ([#147](https://github.com/dejvicek/tourneyhub/pull/147))
   - [ ] Several late entries in one step (FR-047) ([#142](https://github.com/dejvicek/tourneyhub/issues/142)).
   - [x] Round robin with late entries: decided, none in the MVP (FR-047); BR-054 moves to the roadmap (RM-35), since an exact search of it is too slow for 16 entries ([#62](https://github.com/dejvicek/tourneyhub/issues/62)) ([#130](https://github.com/dejvicek/tourneyhub/pull/130)).
   - [ ] Round robin: seeds 1 and 2 as the last match of the last round (BR-051) ([#116](https://github.com/dejvicek/tourneyhub/issues/116)).
