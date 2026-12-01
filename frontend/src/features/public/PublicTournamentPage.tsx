@@ -197,6 +197,16 @@ function Places({
           // BR-151: "each" only when every player listed here earns it; a
           // replacement's own points are on their line.
           const each = rows.every((row) => row.points_per_player === points);
+          // "each" says something only when several players share the line.
+          const shared = inPlace.some(
+            (group) =>
+              group.entryIds.length > 1 ||
+              group.entryIds.some(
+                (id) =>
+                  (tournament.entries.find((e) => e.id === id)?.player_ids
+                    .length ?? 1) > 1,
+              ),
+          );
           return (
             <li
               key={place}
@@ -233,9 +243,11 @@ function Places({
                   ))}
               </div>
               <span className="text-body-sm font-bold text-primary">
-                {each
-                  ? t("publicView.tournament.pointsEach", { count: points })
-                  : t("finals.finished.pointsOwn", { points })}
+                {points === 0
+                  ? t("finals.finished.pointsNone")
+                  : each && shared
+                    ? t("publicView.tournament.pointsEach", { count: points })
+                    : t("finals.finished.pointsOwn", { points })}
               </span>
             </li>
           );

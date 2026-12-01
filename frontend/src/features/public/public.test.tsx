@@ -338,6 +338,44 @@ describe("share-link views", () => {
     expect(lines[1]).toHaveTextContent(" / ");
   });
 
+  it("a place with one player shows its points without each (BR-151)", async () => {
+    const october = db().tournaments.find((t) => t.name === "October Singles");
+    const a = october?.entries[0];
+    if (a === undefined) {
+      throw new Error("The seed has entries");
+    }
+    server.use(
+      http.get("*/api/v1/public/:token/tournaments/:id/places", () =>
+        HttpResponse.json({
+          complete: true,
+          rows: [
+            {
+              entry_id: a.id,
+              place: 1,
+              points_per_player: 2,
+              reason: {
+                kind: "won_final",
+                round: "final",
+                score: null,
+                opponent_entry_id: null,
+                partner_entry_id: null,
+                replaced_by_entry_id: null,
+                came_in_for_entry_id: null,
+              },
+            },
+          ],
+        }),
+      ),
+    );
+    renderAt(pageOf("October Singles"));
+
+    const section = await screen.findByRole("region", {
+      name: "Final places",
+    });
+    expect(within(section).getByText("+2")).toBeInTheDocument();
+    expect(section).not.toHaveTextContent("each");
+  });
+
   it("public places say who left and who came in for them (BR-151)", async () => {
     const october = db().tournaments.find((t) => t.name === "October Singles");
     const [a, b, c, d] = october?.entries ?? [];
