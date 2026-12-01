@@ -1184,6 +1184,8 @@ def test_fr045_a_knockout_follows_a_swiss_and_locks_it(
         "group_place",
         "group_place",
     ]
+    # BR-110: the entries that did not qualify earn 0.
+    assert [row["points_per_player"] for row in places["rows"][4:]] == [0, 0]
 
 
 def test_br087_deleting_the_knockout_unlocks_the_newest_swiss_round(

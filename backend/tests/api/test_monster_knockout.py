@@ -1268,7 +1268,7 @@ def test_br112_season_standings_count_a_monster_knockout(
     assert sum(r["tournament_wins"] for r in response.json()) == 2  # the winning pair
 
 
-def test_br082_places_after_a_singles_knockout_have_group_places(
+def test_br082_br110_places_after_a_singles_knockout_have_group_places(
     client: TestClient, league_id: UUID, headers: dict[str, str], ten: Json
 ) -> None:
     done = _finished(client, league_id, headers, ten, mode="singles", qualifiers=4)
@@ -1285,6 +1285,22 @@ def test_br082_places_after_a_singles_knockout_have_group_places(
     assert [r["reason"]["group_place"] for r in rows if r["place"] >= 5] == sorted(
         group_place.values()
     )[4:]
+    assert {r["points_per_player"] for r in rows if r["place"] >= 5} == {0}  # BR-110
+
+
+def test_br083_br110_after_a_little_mercy_knockout_non_qualifiers_earn_0(
+    client: TestClient, league_id: UUID, headers: dict[str, str], ten: Json
+) -> None:
+    done = _finished(
+        client, league_id, headers, ten, mode="a_little_mercy", qualifiers=8
+    )
+
+    rows = _places(client, league_id, headers, done)
+
+    rest = [r for r in rows if r["place"] >= 5]
+    assert [r["reason"]["kind"] for r in rest] == ["group_place", "group_place"]
+    assert {r["points_per_player"] for r in rest} == {0}
+    assert [r["points_per_player"] for r in rows if r["place"] < 5] == [10, 8, 5, 5]
 
 
 def test_br087_deleting_the_knockout_unlocks_the_newest_round(

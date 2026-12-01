@@ -78,8 +78,9 @@ def season_points(
     each get the full amount and nobody splits it (BR-100, BR-111). Entries
     sharing a place get the average of the places they cover, rounded down
     (`shared_place_points`). An entry that did not qualify for the knockout
-    that followed the group phase earns 0 (BR-110). The tournament's season standings add these up
-    (BR-112) and rank players by the total (BR-113); that is not done here.
+    that followed the group phase earns 0 (BR-110). The tournament's season
+    standings add these up (BR-112) and rank players by the total (BR-113);
+    that is not done here.
 
     Returns:
         One `PlayerPoints` per player, best place first and by player id

@@ -320,12 +320,12 @@ def _placed(tournament: Tournament, placement_points: Sequence[int]) -> _Placed:
     BR-102 alone (FR-031). Each player earns the placement points of their
     place, entries sharing a place the average of the places they cover,
     rounded down (BR-110, BR-111); after a group phase and a knockout, the
-    entries that did not qualify earn 0 (BR-110). A Monster DYP's places are one player's
-    each, by their main entry (BR-100, BR-103). So is a Lord have mercy
-    knockout's: its pairs change every round, so the players are placed one by
-    one with the partner of their last match (BR-145); a player who left and
-    was replaced keeps a place, and their replacement earns their own points
-    plus what the spot gained (BR-151).
+    entries that did not qualify earn 0 (BR-110). A Monster DYP's places are
+    one player's each, by their main entry (BR-100, BR-103). So is a Lord
+    have mercy knockout's: its pairs change every round, so the players are
+    placed one by one with the partner of their last match (BR-145); a player
+    who left and was replaced keeps a place, and their replacement earns their
+    own points plus what the spot gained (BR-151).
     """
     remix = remix_knockout(tournament)
     if remix is not None:
