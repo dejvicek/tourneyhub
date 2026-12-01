@@ -3828,7 +3828,7 @@
             "items": {
               "$ref": "#/components/schemas/ReplacementWrite"
             },
-            "maxItems": 500,
+            "maxItems": 1000,
             "title": "Replacements",
             "type": "array"
           }
