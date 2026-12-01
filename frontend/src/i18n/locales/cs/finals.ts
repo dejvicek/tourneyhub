@@ -272,7 +272,7 @@ export const finals: CsMessages<Messages["finals"]> = {
     pointsNote:
       "Body jsou z tabulky ligy: {{points}}. Kdo sdílí místo, dělí se o body za místa, která zabírá, zaokrouhleno dolů. S výchozí tabulkou dostane každý na sdíleném 5. místě 1 bod.",
     pointsNoteNonQualifiers:
-      "Po vyřazovací části dostanou hráči, kteří nepostoupili, 0 bodů.",
+      "Po vyřazovací části dostanou hráči, kteří do ní nepostoupili, 0 bodů.",
     seasonTitle: "Pořadí: {{season}}",
     seasonLead:
       "Doplněno o body z tohoto turnaje. Prvních {{shown}} z {{total}}.",
