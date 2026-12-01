@@ -106,6 +106,7 @@ class ErrorCode(StrEnum):
     LATE_ENTRY_NOT_ALLOWED = "late_entry_not_allowed"  # the type takes no late player
     WRONG_ENTRY_SIZE = "wrong_entry_size"  # a late pair in Doubles, else one player
     PLAYER_ALREADY_IN_TOURNAMENT = "player_already_in_tournament"
+    NO_BYE_FREE = "no_bye_free"  # a knockout without a group phase (BR-045)
     # Fields (FR-090 to FR-094)
     FIELD_NOT_FOUND = "field_not_found"
     FIELD_NUMBER_CHANGED = "field_number_changed"  # the expected new number is stale

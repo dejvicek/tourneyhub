@@ -936,7 +936,7 @@ def test_fr047_a_round_robin_takes_no_late_player(
     assert (status, body["code"]) == (422, "format_not_supported")
 
 
-def test_br086_a_started_knockout_after_the_group_phase_takes_no_late_player(
+def test_br045_br086_a_started_knockout_after_the_group_phase_takes_no_late_player(
     client: TestClient,
     league_id: UUID,
     headers: dict[str, str],
