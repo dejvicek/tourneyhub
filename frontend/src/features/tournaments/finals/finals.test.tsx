@@ -1155,6 +1155,9 @@ describe("Knockout in Lord have mercy (screen 9, BR-155)", () => {
       expect(
         screen.getByText(/můžete mu před dalším losováním vybrat náhradníka/),
       ).toBeInTheDocument();
+      expect(
+        screen.getByText(/Pokud už nehraje, jako náhradník/),
+      ).toBeInTheDocument();
     });
 
     it("lists the players who did not qualify, who can come in (FR-044, BR-148)", async () => {
@@ -1210,6 +1213,11 @@ describe("Knockout in Lord have mercy (screen 9, BR-155)", () => {
       expect(screen.getByText("Not here.")).toBeInTheDocument();
       expect(screen.queryByText(/as a replacement/)).toBeNull();
       expect(screen.queryByText(/next draw/)).toBeNull();
+      // FR-049: the line stays next to the disable buttons, as BR-152 lets the
+      // organizer delete the drawn round and draw it again with a replacement.
+      expect(
+        screen.getByText(/^A player who leaves and is replaced earns/),
+      ).toBeInTheDocument();
     });
 
     it("says a final winner who left has left, with no next draw (BR-147)", async () => {
@@ -1472,6 +1480,7 @@ describe("Finished in Lord have mercy (screen 10, BR-145)", () => {
    */
   function lordHaveMercyPlaces(
     variant: "plain" | "replaced" | "thirdPlace" = "plain",
+    cameInPoints = 3,
   ) {
     const tournament = db().tournaments.find((t) => t.id === LHM);
     const singles = (tournament?.entries ?? []).filter(
@@ -1537,7 +1546,10 @@ describe("Finished in Lord have mercy (screen 10, BR-145)", () => {
               : variant === "replaced"
                 ? [
                     row(0, 1, 1, "won_final"),
-                    row(1, 1, 0, "won_final", { points: 3, cameInFor: 7 }),
+                    row(1, 1, 0, "won_final", {
+                      points: cameInPoints,
+                      cameInFor: 7,
+                    }),
                     row(2, 2, 3, "lost_final"),
                     row(3, 2, 2, "lost_final"),
                     row(7, 2, 6, "replaced", { replacedBy: 1 }),
@@ -1615,6 +1627,16 @@ describe("Finished in Lord have mercy (screen 10, BR-145)", () => {
     expect(winners).toHaveTextContent(
       `${name(0)}: Gets 9 season points. ${name(1)}: Gets 3 season points.`,
     );
+  });
+
+  it("shows 0, not (+0), for a replacement who earns nothing on top (BR-151)", async () => {
+    const { name } = lordHaveMercyPlaces("replaced", 0);
+    renderAt(at(paths.finished, LHM));
+
+    const places = await screen.findByRole("region", { name: "Final places" });
+    const [first] = within(places).getAllByRole("listitem");
+    expect(first).toHaveTextContent(`${name(1)}: Came in for ${name(7)} (0)`);
+    expect(first).not.toHaveTextContent("+0");
   });
 
   it("says a semifinal loser replaced in the third-place match left before it (BR-151)", async () => {

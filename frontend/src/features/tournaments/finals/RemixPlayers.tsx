@@ -123,13 +123,11 @@ export function RemixPlayers({
             ? t("finals.remix.players.helpLast")
             : t("finals.remix.players.help")}
         </p>
-        {!lastDrawn && (
-          // FR-049, BR-151: no draw follows the final's round, so nobody
-          // comes in and the line would not apply.
-          <p className="text-body-sm text-muted-foreground">
-            {t("finals.remix.players.points")}
-          </p>
-        )}
+        {/* FR-049: shown next to the disable button, also once the final's
+            round is drawn (BR-152 lets the organizer delete it and redraw). */}
+        <p className="text-body-sm text-muted-foreground">
+          {t("finals.remix.players.points")}
+        </p>
         <ul className="border-t border-border">
           {knockout.players.map((player) => {
             const name = playerName(player.player_id);
