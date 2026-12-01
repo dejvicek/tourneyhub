@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { StickyActions } from "@/components/StickyActions";
@@ -89,6 +89,8 @@ function LateForm({
     name = first?.name;
   }
   const missed = fromRound - 1;
+  const warningId = useId();
+  const warns = warn && missed > 0 && name !== undefined;
 
   if (candidates.length < size) {
     return (
@@ -157,22 +159,26 @@ function LateForm({
           ))}
         </RadioGroup>
       )}
-      {warn && missed > 0 && name !== undefined && (
-        <Notice tone="warning" title={t("finals.players.warnTitle")}>
-          {pair
-            ? t("finals.players.warnBodyPair", { name, count: missed })
-            : t("finals.players.warnBody", { name, count: missed })}
-        </Notice>
-      )}
       {add.isError && (
         <p role="alert" className="text-body-sm">
           {errorText(t, add.error)}
         </p>
       )}
       <StickyActions>
+        {/* FR-048: next to the button, so a phone never confirms without it. */}
+        {warns && (
+          <div id={warningId}>
+            <Notice tone="warning" title={t("finals.players.warnTitle")}>
+              {pair
+                ? t("finals.players.warnBodyPair", { name, count: missed })
+                : t("finals.players.warnBody", { name, count: missed })}
+            </Notice>
+          </div>
+        )}
         <Button
           type="button"
           size="lg"
+          aria-describedby={warns ? warningId : undefined}
           disabled={name === undefined || add.isPending}
           onClick={() => {
             if (name === undefined) {

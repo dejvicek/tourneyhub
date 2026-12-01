@@ -1994,13 +1994,17 @@ describe("Late and disabled players (screen 12)", () => {
     expect(
       within(sheet).getByText("This may be unfair to others"),
     ).toBeInTheDocument();
-    expect(
-      within(sheet).getByText(/missed 5 rounds, which earn nothing/),
-    ).toBeInTheDocument();
-
-    await user.click(
-      within(sheet).getByRole("button", { name: /^Add .* from round 6$/ }),
+    const warning = within(sheet).getByText(
+      /missed 5 rounds, which earn nothing/,
     );
+    const confirm = within(sheet).getByRole("button", {
+      name: /^Add .* from round 6$/,
+    });
+    // FR-048: the warning goes with the sticky button, never scrolled away.
+    expect(warning).toBeVisible();
+    expect(confirm).toHaveAccessibleDescription(/missed 5 rounds/);
+
+    await user.click(confirm);
     await waitFor(() => {
       expect(
         screen.getByRole("heading", { name: "16 players, 15 active" }),
@@ -2102,13 +2106,16 @@ describe("Late and disabled players (screen 12)", () => {
     expect(
       within(sheet).getByText("This may be unfair to others"),
     ).toBeInTheDocument();
-    expect(
-      within(sheet).getByText(/ & .* missed 3 rounds, which earn nothing/),
-    ).toBeInTheDocument();
-
-    await user.click(
-      within(sheet).getByRole("button", { name: /^Add .* & .* from round 4$/ }),
+    const warning = within(sheet).getByText(
+      / & .* missed 3 rounds, which earn nothing/,
     );
+    const confirm = within(sheet).getByRole("button", {
+      name: /^Add .* & .* from round 4$/,
+    });
+    expect(warning).toBeVisible();
+    expect(confirm).toHaveAccessibleDescription(/missed 3 rounds/);
+
+    await user.click(confirm);
     await waitFor(() => {
       expect(screen.getByRole("status")).toHaveTextContent(
         / & .* were added and play from round 4\./,
