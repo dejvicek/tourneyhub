@@ -1702,6 +1702,11 @@ describe("Finished (screen 10)", () => {
       expect(row).toHaveTextContent(/0$/);
       expect(row).not.toHaveTextContent("+");
     }
+    expect(
+      screen.getByText(
+        /After a knockout, players who did not qualify earn 0\./,
+      ),
+    ).toBeInTheDocument();
     expect(screen.getByText(/Both get 10 season points\./)).toBeInTheDocument();
     expect(screen.getByText(/Won the final 2:0 against/)).toBeInTheDocument();
   });
