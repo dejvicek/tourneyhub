@@ -13,7 +13,7 @@ test("the app loads over HTTPS and shows the shell in English", async ({
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
     "Welcome to TourneyHub",
   );
-  await expect(page.getByRole("combobox", { name: "Language" })).toHaveText(
+  await expect(page.getByRole("combobox", { name: /Language/ })).toHaveText(
     "EN",
   );
 });
@@ -38,14 +38,14 @@ test("switching to Czech changes the text and survives a reload", async ({
   page,
 }) => {
   await page.goto("/");
-  await page.getByRole("combobox", { name: "Language" }).click();
+  await page.getByRole("combobox", { name: /Language/ }).click();
   await page.getByRole("option", { name: "Čeština" }).click();
 
   await expect(page.locator("html")).toHaveAttribute("lang", "cs");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
     "Vítejte v aplikaci TourneyHub",
   );
-  await expect(page.getByRole("combobox", { name: "Jazyk" })).toHaveText("CS");
+  await expect(page.getByRole("combobox", { name: /Jazyk/ })).toHaveText("CS");
 
   await page.reload();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(

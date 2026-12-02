@@ -18,7 +18,8 @@ import {
  * The language dropdown in the header (FR-081): it lists every language in
  * LANGUAGES, so a new one needs no change here. Without `onChange` it
  * only switches this device (a share-link viewer); the organizer's version
- * passes one that also saves the choice to the account.
+ * passes one that also saves the choice to the account. The accessible name
+ * starts with the visible text ("EN, Language"), as WCAG 2.5.3 asks.
  */
 export function LanguageSwitch({
   onChange,
@@ -46,7 +47,11 @@ export function LanguageSwitch({
       }}
     >
       <SelectTrigger
-        aria-label={t("language.switchLabel")}
+        aria-label={
+          current === undefined
+            ? t("language.switchLabel")
+            : `${t(`language.${current}.short`)}, ${t("language.switchLabel")}`
+        }
         className="h-11 w-auto min-w-11 px-3 text-body-md"
       >
         <SelectValue>

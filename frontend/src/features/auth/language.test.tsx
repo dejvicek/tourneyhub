@@ -50,7 +50,7 @@ describe("FR-081: the language is saved to the organizer's account", () => {
     const user = userEvent.setup();
     renderAt(paths.myLeagues);
 
-    await user.click(await screen.findByRole("combobox", { name: "Language" }));
+    await user.click(await screen.findByRole("combobox", { name: /Language/ }));
 
     const options = within(await screen.findByRole("listbox")).getAllByRole(
       "option",
@@ -66,11 +66,11 @@ describe("FR-081: the language is saved to the organizer's account", () => {
     const user = userEvent.setup();
     renderAt(paths.myLeagues);
 
-    await user.click(await screen.findByRole("combobox", { name: "Language" }));
+    await user.click(await screen.findByRole("combobox", { name: /Language/ }));
     await user.click(await screen.findByRole("option", { name: "Čeština" }));
 
     expect(
-      await screen.findByRole("combobox", { name: "Jazyk" }),
+      await screen.findByRole("combobox", { name: /Jazyk/ }),
     ).toHaveTextContent("CS");
     await waitFor(() => {
       expect(patchedMe).toHaveLength(1);
@@ -99,7 +99,7 @@ describe("FR-081: the language is saved to the organizer's account", () => {
     await user.click(screen.getByRole("button", { name: "Log in" }));
 
     expect(
-      await screen.findByRole("combobox", { name: "Jazyk" }),
+      await screen.findByRole("combobox", { name: /Jazyk/ }),
     ).toBeInTheDocument();
     expect(i18n.resolvedLanguage).toBe("cs");
     expect(patchedMe).toHaveLength(0);
@@ -111,11 +111,11 @@ describe("FR-081: the language is saved to the organizer's account", () => {
       generatePath(paths.publicLeague, { shareToken: TEST_SHARE_TOKEN }),
     );
 
-    await user.click(await screen.findByRole("combobox", { name: "Language" }));
+    await user.click(await screen.findByRole("combobox", { name: /Language/ }));
     await user.click(await screen.findByRole("option", { name: "Čeština" }));
 
     expect(
-      await screen.findByRole("combobox", { name: "Jazyk" }),
+      await screen.findByRole("combobox", { name: /Jazyk/ }),
     ).toBeInTheDocument();
     expect(i18n.resolvedLanguage).toBe("cs");
     expect(patchedMe).toHaveLength(0);
@@ -136,7 +136,7 @@ describe("FR-081: the language is saved to the organizer's account", () => {
     const user = userEvent.setup();
     renderAt(paths.myLeagues);
 
-    await user.click(await screen.findByRole("combobox", { name: "Language" }));
+    await user.click(await screen.findByRole("combobox", { name: /Language/ }));
     await user.click(await screen.findByRole("option", { name: "Čeština" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
@@ -145,7 +145,7 @@ describe("FR-081: the language is saved to the organizer's account", () => {
     expect(i18n.resolvedLanguage).toBe("en");
     expect(localStorage.getItem(LANGUAGE_STORAGE_KEY)).not.toBe("cs");
     expect(
-      screen.getByRole("combobox", { name: "Language" }),
+      screen.getByRole("combobox", { name: /Language/ }),
     ).toHaveTextContent("EN");
   });
 
@@ -155,7 +155,7 @@ describe("FR-081: the language is saved to the organizer's account", () => {
     renderAt(paths.myLeagues);
 
     expect(
-      await screen.findByRole("combobox", { name: "Jazyk" }),
+      await screen.findByRole("combobox", { name: /Jazyk/ }),
     ).toHaveTextContent("CS");
     expect(i18n.resolvedLanguage).toBe("cs");
     expect(patchedMe).toHaveLength(0);

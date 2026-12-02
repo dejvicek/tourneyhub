@@ -34,7 +34,7 @@ describe("App", () => {
     const user = userEvent.setup();
     renderAt("/");
 
-    await user.click(screen.getByRole("combobox", { name: "Language" }));
+    await user.click(screen.getByRole("combobox", { name: /Language/ }));
     await user.click(await screen.findByRole("option", { name: "Čeština" }));
 
     expect(
@@ -42,7 +42,7 @@ describe("App", () => {
         name: "Vítejte v aplikaci TourneyHub",
       }),
     ).toBeInTheDocument();
-    expect(screen.getByRole("combobox", { name: "Jazyk" })).toHaveTextContent(
+    expect(screen.getByRole("combobox", { name: /Jazyk/ })).toHaveTextContent(
       "CS",
     );
     expect(localStorage.getItem(LANGUAGE_STORAGE_KEY)).toBe("cs");
