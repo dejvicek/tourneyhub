@@ -155,3 +155,11 @@ class NotAReplacementCandidateError(EngineError):
     def __init__(self, *, player_ids: tuple[UUID, ...]) -> None:
         super().__init__(player_ids)
         self.player_ids = player_ids
+
+
+class NoByeFreeError(EngineError):
+    """A late entry finds no bye it may take in a knockout (BR-045).
+
+    Every first-round match has a result, or every entry with a bye already
+    has a second-round result, or the bracket has no bye left.
+    """

@@ -7,6 +7,7 @@ from tourneyhub.engine.errors import (
     DypHalvesUnequalError,
     EngineError,
     GameScoreMismatchError,
+    NoByeFreeError,
     NotAReplacementCandidateError,
     NotEnoughEntriesError,
     NotEnoughPlayersError,
@@ -89,6 +90,7 @@ _B = UUID(int=2)
             {"player_ids": [str(_B)]},
             id="BR-153-not-a-candidate",
         ),
+        pytest.param(NoByeFreeError(), ErrorCode.NO_BYE_FREE, {}, id="BR-045"),
     ],
 )
 def test_an_engine_refusal_becomes_a_rule_violation_with_its_fields(
