@@ -148,6 +148,21 @@ def test_fr070_the_share_link_shows_closed_seasons_with_their_tournaments_and_st
 ) -> None:
     started = make_started(league, headers, name="Started")
     make_started(league, headers, start=False, name="In setup")
+    base = f"/api/v1/leagues/{league.id}/tournaments/{started['id']}"
+    for match in [m for r in started["rounds"] for m in r["matches"]]:
+        played = client.put(
+            f"{base}/matches/{match['id']}/result",
+            json={
+                "walkover_winner": None,
+                "games": [{"winner": "side_1", "score_1": 10, "score_2": 7}],
+            },
+            headers=headers,
+        )
+        assert played.status_code == 200, played.text
+    finished = client.post(
+        f"{base}/finish", json={"expected_state": "in_progress"}, headers=headers
+    )
+    assert finished.status_code == 200, finished.text
     season = session.get_one(Season, UUID(season_id))
     season.state, season.closed_at = SeasonState.CLOSED, league.created_at
     session.flush()  # season 1 closes before season 2 becomes the active one
@@ -174,7 +189,16 @@ def test_fr070_the_share_link_shows_closed_seasons_with_their_tournaments_and_st
     ]
     assert body["seasons"][0]["closed_at"] is not None
     assert [t["id"] for t in tournaments.json()] == [started["id"]]
+    organizer = client.get(
+        f"/api/v1/leagues/{league.id}/seasons/{season_id}/standings",
+        headers=headers,
+    ).json()
     assert standings.status_code == 200
+    assert len(standings.json()) == 5
+    assert standings.json()[0]["place"] == 1
+    assert [(r["place"], r["player_id"], r["points"]) for r in standings.json()] == [
+        (r["place"], r["player_id"], r["points"]) for r in organizer
+    ]
 
 
 @pytest.mark.parametrize(
