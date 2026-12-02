@@ -225,6 +225,16 @@ jobs:
         run: docker compose up --no-build --detach --wait --wait-timeout 300
       - run: pnpm e2e
         working-directory: frontend
+      # The axe report does not fail the build until RM-11 (ADR-013); the job's
+      # summary shows it on every run.
+      - name: Add the accessibility report to the summary
+        if: always()
+        run: |
+          shopt -s nullglob
+          reports=(frontend/e2e/test-results/axe-report/*.md)
+          if [ ${#reports[@]} -gt 0 ]; then
+            { echo "## Accessibility report (axe)"; echo; cat "${reports[@]}"; } >> "$GITHUB_STEP_SUMMARY"
+          fi
       - name: Logs of the stack
         if: failure()
         run: docker compose logs --no-color
