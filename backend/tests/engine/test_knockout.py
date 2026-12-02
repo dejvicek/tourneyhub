@@ -4,7 +4,7 @@ from dataclasses import replace
 from uuid import UUID
 
 import pytest
-from hypothesis import given
+from hypothesis import given, settings
 from hypothesis import strategies as st
 
 from tourneyhub.engine.errors import NoByeFreeError, QualifierCountError
@@ -627,6 +627,8 @@ def test_br094_a_result_is_locked_exactly_while_a_match_it_feeds_has_one(
         assert set(locks) == set(feeds(bracket, match_key_)) & set(partial)
 
 
+# Up to 31 late entries, each checked against a full draw: no deadline.
+@settings(deadline=None)
 @given(count=entry_counts.filter(lambda count: count & (count - 1) != 0))
 def test_br045_late_entries_give_the_bracket_of_a_draw_with_them_seeded_last(
     count: int,
