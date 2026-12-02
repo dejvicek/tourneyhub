@@ -1,7 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { generatePath, Link } from "react-router";
+import { generatePath, Link, useSearchParams } from "react-router";
 
 import type { components } from "@/api/schema";
 import { DocumentTitle } from "@/components/DocumentTitle";
@@ -71,7 +70,10 @@ function LeagueView({
 }) {
   const { t } = useTranslation();
   const seasonName = useSeasonName();
-  const [picked, setPicked] = useState<string>();
+  // The picked season is in the URL, so a link, a reload and the tournament
+  // page's back link keep it; an unknown id shows the active season.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const picked = searchParams.get("season");
   const active = league.seasons.find((season) => season.state === "active");
   const shown =
     league.seasons.find((season) => season.id === picked) ??
@@ -103,7 +105,12 @@ function LeagueView({
           <label htmlFor="season-pick" className="text-caption font-bold">
             {t("publicView.league.pickSeason")}
           </label>
-          <Select value={shown.id} onValueChange={setPicked}>
+          <Select
+            value={shown.id}
+            onValueChange={(id) => {
+              setSearchParams({ season: id }, { replace: true });
+            }}
+          >
             <SelectTrigger id="season-pick">
               <SelectValue />
             </SelectTrigger>
@@ -196,7 +203,13 @@ function SeasonView({
             {t("publicView.tournament.loadFailed")}
           </p>
         ) : standings.data.length === 0 ? (
-          <EmptyState title={t("publicView.league.noStandings")} />
+          <EmptyState
+            title={t(
+              season.state === "closed"
+                ? "publicView.league.noStandingsClosed"
+                : "publicView.league.noStandings",
+            )}
+          />
         ) : (
           <SeasonStandings rows={standings.data} players={players} />
         )}
@@ -208,7 +221,11 @@ function SeasonView({
         </h2>
         {finished.length === 0 ? (
           <p className="text-body-md text-muted-foreground">
-            {t("publicView.league.noFinished")}
+            {t(
+              season.state === "closed"
+                ? "publicView.league.noFinishedClosed"
+                : "publicView.league.noFinished",
+            )}
           </p>
         ) : (
           <ul className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">

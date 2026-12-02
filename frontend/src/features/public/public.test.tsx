@@ -3,7 +3,7 @@ import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { generatePath } from "react-router";
-import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { api } from "@/api/client";
 import { axeViolations } from "@/features/auth/axeCheck";
@@ -77,14 +77,6 @@ function qualifiersOnTheKnockout(tournamentId: string, qualifiers: number) {
 }
 
 describe("share-link views", () => {
-  // jsdom lacks the pointer-capture and scrolling methods Radix calls.
-  beforeAll(() => {
-    Element.prototype.hasPointerCapture = () => false;
-    Element.prototype.setPointerCapture = () => undefined;
-    Element.prototype.releasePointerCapture = () => undefined;
-    Element.prototype.scrollIntoView = () => undefined;
-  });
-
   beforeEach(async () => {
     await i18n.changeLanguage("en");
   });
@@ -182,9 +174,7 @@ describe("share-link views", () => {
     renderAt(league);
 
     // The new, active season is shown first and is still empty.
-    const picker = await screen.findByRole("combobox", {
-      name: "Pick a season",
-    });
+    const picker = await screen.findByRole("combobox", { name: "Season" });
     expect(picker).toHaveTextContent("Season 2");
     await user.click(picker);
     await user.click(

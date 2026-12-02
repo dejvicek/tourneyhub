@@ -4,6 +4,7 @@ import { Badge } from "@/components/ui/badge";
 
 import type { PublicMatch, PublicPlayer, PublicTournament } from "./api";
 import { useNames } from "./useNames";
+import { useRoundLabel } from "./useRoundLabel";
 
 /**
  * FR-070: which match is on which field and which wait, in the order they
@@ -25,9 +26,10 @@ export function LiveFields({
       round.matches.map((match) => [match.id, match]),
     ),
   );
-  const roundOf = new Map<string, number>(
+  const labelOf = useRoundLabel(tournament);
+  const roundOf = new Map<string, string>(
     tournament.rounds.flatMap((round) =>
-      round.matches.map((match) => [match.id, round.round_no]),
+      round.matches.map((match) => [match.id, labelOf(round)]),
     ),
   );
   const Heading = headingLevel === 2 ? "h2" : "h3";
@@ -89,9 +91,7 @@ export function LiveFields({
                 <span className="text-body-md">
                   {names.ofMatch(match)}
                   <span className="block text-caption text-muted-foreground">
-                    {t("publicView.tournament.round", {
-                      number: roundOf.get(match.id),
-                    })}
+                    {roundOf.get(match.id)}
                   </span>
                 </span>
               </li>
