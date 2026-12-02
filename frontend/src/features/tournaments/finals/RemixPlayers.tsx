@@ -15,12 +15,14 @@ interface RemixPlayersProps {
 }
 
 /**
- * The knockout's players with a disable button each (FR-044, BR-147): a
- * player still in who is disabled has left and is replaced at the next draw
- * (BR-148) or stays in it (BR-149); a knocked-out player who is disabled is
- * skipped as a replacement; a replaced player cannot come back unless the
- * round is deleted (BR-153, BR-154). Collapsed by default: the list holds
- * every player of the knockout, up to 32 or more on a phone.
+ * The tournament's players with a disable button each (FR-044, BR-147): a
+ * player still in who is disabled has left, and the organizer can pick a
+ * replacement for them before the next draw (BR-148) or leave them in it
+ * (BR-149); a knocked-out player or one who did not qualify is skipped as a
+ * replacement while disabled; a replaced player cannot come back unless the
+ * round is deleted (BR-153, BR-154). Next to the buttons, what a player who
+ * leaves and their replacement earn (FR-049, BR-151). Collapsed by default:
+ * the list holds every player of the tournament, 32 or more on a phone.
  */
 export function RemixPlayers({
   knockout,
@@ -81,14 +83,19 @@ export function RemixPlayers({
         ? t("finals.remix.players.leftLast")
         : t("finals.remix.players.leftNext");
     }
+    const notQualified = player.status === "not_qualified";
     if (lastDrawn) {
       return player.is_disabled
         ? t("finals.remix.players.notHereLast")
-        : t("finals.remix.players.knockedOutLast");
+        : notQualified
+          ? t("finals.remix.players.notQualifiedLast")
+          : t("finals.remix.players.knockedOutLast");
     }
     return player.is_disabled
       ? t("finals.remix.players.notHere")
-      : t("finals.remix.players.knockedOut");
+      : notQualified
+        ? t("finals.remix.players.notQualified")
+        : t("finals.remix.players.knockedOut");
   };
 
   return (
@@ -115,6 +122,11 @@ export function RemixPlayers({
           {lastDrawn
             ? t("finals.remix.players.helpLast")
             : t("finals.remix.players.help")}
+        </p>
+        {/* FR-049: shown next to the disable button, also once the final's
+            round is drawn (BR-152 lets the organizer delete it and redraw). */}
+        <p className="text-body-sm text-muted-foreground">
+          {t("finals.remix.players.points")}
         </p>
         <ul className="border-t border-border">
           {knockout.players.map((player) => {

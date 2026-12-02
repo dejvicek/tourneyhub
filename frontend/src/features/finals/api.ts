@@ -21,6 +21,7 @@ type KnockoutDrawWrite = components["schemas"]["KnockoutDrawWrite"];
 type FinalFormatWrite = components["schemas"]["FinalFormatWrite"];
 
 type RoundCreate = components["schemas"]["RoundCreate"];
+type RemixRoundCreate = components["schemas"]["RemixRoundCreate"];
 
 type TiebreakersWrite = components["schemas"]["TiebreakersWrite"];
 
@@ -335,7 +336,11 @@ export const finalsMutations = {
         ),
       onSettled: () => settle(queryClient, leagueId),
     }),
-  /** Draws the next Lord have mercy round (BR-140); carries the round number it expects (ADR-008). */
+  /**
+   * Draws the next Lord have mercy round (BR-140) with the organizer's
+   * replacement picks (FR-049, BR-148); carries the round number it expects
+   * (ADR-008).
+   */
   drawKnockoutRound: (
     queryClient: QueryClient,
     leagueId: string,
@@ -343,7 +348,7 @@ export const finalsMutations = {
   ) =>
     mutationOptions({
       scope: scope(leagueId),
-      mutationFn: (body: RoundCreate) =>
+      mutationFn: (body: RemixRoundCreate) =>
         dataOf(
           api.POST(
             "/api/v1/leagues/{league_id}/tournaments/{tournament_id}/knockout/rounds",

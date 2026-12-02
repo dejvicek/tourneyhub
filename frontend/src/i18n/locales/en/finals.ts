@@ -52,6 +52,20 @@ export const finals = {
       "The knockout is drawn, so the rounds and the tie-breakers are fixed. Delete the knockout first.",
     lateEntryNotAllowed: "This tournament takes no late players.",
     playerAlreadyInTournament: "This player is already in the tournament.",
+    replacementGivenTwice_one:
+      "{{names}} is picked or replaced more than once. Check the picks and draw again.",
+    replacementGivenTwice_other:
+      "{{names}} are picked or replaced more than once. Check the picks and draw again.",
+    replacedPlayerNotLeft_one:
+      "{{names}} can't be replaced: they are no longer disabled or don't play the next round. Check the picks and draw again.",
+    replacedPlayerNotLeft_other:
+      "{{names}} can't be replaced: they are no longer disabled or don't play the next round. Check the picks and draw again.",
+    notAReplacementCandidate_one:
+      "{{names}} can't come in: they are still in, disabled or already replaced. Check the picks and draw again.",
+    notAReplacementCandidate_other:
+      "{{names}} can't come in: they are still in, disabled or already replaced. Check the picks and draw again.",
+    noByeFree:
+      "No bye is free. A late player plays in place of a bye only until every first-round match has a result.",
   },
   place: {
     label: "{{place}}{{suffix}}",
@@ -152,24 +166,27 @@ export const finals = {
     drawnAfter: "Drawn after the {{previous}}",
     drawnLater: "Drawn later",
     cameIn: "{{in}} in for {{out}}",
-    nextDrawLead: "At this draw:",
-    comesIn: "{{in}} comes in for {{out}}",
+    nextDrawLead: "Pick who comes in for each player who left.",
+    replacementFor: "Replacement for {{name}}",
+    noReplacement: "No replacement",
+    staysWithout:
+      "{{name}} stays in the draw, and their pair loses by walkover.",
     staysIn:
       "{{name}} has left and nobody can come in, so their pair loses by walkover",
-    notHere: "Not here",
-    notHereFor: "{{name}} is not here",
-    skipped: "{{name}} is skipped as a replacement.",
     players: {
-      title: "Players in the knockout",
-      help: "Disable a player who has left. If they are still in, a replacement comes in at the next draw. If they are knocked out, they are skipped as a replacement.",
+      title: "Players",
+      help: "Disable a player who has left. If they are still in, you can pick a replacement for them before the next draw. If they are out, they are skipped as a replacement.",
+      points:
+        "A player who leaves and is replaced earns the points of the worst place they are already sure of. Their replacement earns only what the spot gains on top.",
       helpLast:
         "Disable a player who has left. No draw follows, so nobody comes in for them.",
       stillIn: "Still in.",
       knockedOut: "Knocked out. Can come in as a replacement.",
       leftOpen: "Has left. Their pair loses this round's match by walkover.",
-      leftNext:
-        "Has left. A replacement comes in at the next draw if anyone can.",
+      leftNext: "Has left. You can pick a replacement before the next draw.",
       notHere: "Not here. Skipped as a replacement.",
+      notQualified: "Did not qualify. Can come in as a replacement.",
+      notQualifiedLast: "Did not qualify.",
       knockedOutLast: "Knocked out.",
       notHereLast: "Not here.",
       leftLast: "Has left.",
@@ -207,16 +224,20 @@ export const finals = {
       group_round_robin: "{{place}} in the round robin",
       group_standings: "{{place}} in the standings",
       shared: "Shared. {{reason}}.",
-      replacedIn: {
-        round_of_256: "Replaced, placed as knocked out in the round of 256",
-        round_of_128: "Replaced, placed as knocked out in the round of 128",
-        round_of_64: "Replaced, placed as knocked out in the round of 64",
-        round_of_32: "Replaced, placed as knocked out in the round of 32",
-        round_of_16: "Replaced, placed as knocked out in the round of 16",
-        quarterfinal: "Replaced, placed as knocked out in the quarterfinals",
-        semifinal: "Replaced, placed as knocked out in the semifinals",
-        final: "Replaced, placed as knocked out in the final",
+      leftBefore: {
+        round_of_256: "Left before the round of 256, replaced by {{name}}",
+        round_of_128: "Left before the round of 128, replaced by {{name}}",
+        round_of_64: "Left before the round of 64, replaced by {{name}}",
+        round_of_32: "Left before the round of 32, replaced by {{name}}",
+        round_of_16: "Left before the round of 16, replaced by {{name}}",
+        quarterfinal: "Left before the quarterfinals, replaced by {{name}}",
+        semifinal: "Left before the semifinals, replaced by {{name}}",
+        final: "Left before the final, replaced by {{name}}",
       },
+      leftBeforeThirdPlace:
+        "Left before the third-place match, replaced by {{name}}",
+      cameInFor: "Came in for {{name}}",
+      withPoints: "{{line}} ({{points}})",
       named: "{{name}}: {{reason}}",
     },
     pointsEach: "+{{points}} each",
@@ -284,6 +305,8 @@ export const finals = {
       bh1: "BH1",
       bh2: "BH2",
       score_difference: "Diff",
+      satOut: "Out",
+      satOutFull: "Rounds sat out",
     },
     disabledLabel: "Disabled",
     joinedLabel: "Joined round {{round}}",
@@ -312,15 +335,22 @@ export const finals = {
     summary_other: "{{count}} players, {{active}} active",
     help: "Disable someone who has to leave for a while. Their points stay, and they play again from the next round once enabled.",
     playing: "Playing.",
+    playingPair: "Playing.",
     satOut: "Sat out round {{round}}.",
+    satOutPair: "Sat out round {{round}}.",
     disabledSince: "Disabled since round {{round}}. Not drawn into new rounds.",
     joined: "Joined late, in round {{round}}.",
+    joinedPair: "Joined late, in round {{round}}.",
     disable: "Disable",
     enable: "Enable",
     disableFor: "Disable {{name}}",
+    disableForPair: "Disable {{name}}",
     enableFor: "Enable {{name}}",
+    enableForPair: "Enable {{name}}",
     disabledDone: "{{name}} is disabled.",
+    disabledDonePair: "{{name}} are disabled.",
     enabledDone: "{{name}} is enabled.",
+    enabledDonePair: "{{name}} are enabled.",
     lateTitle: "Add a late player",
     lateLead:
       "From the league's player list. They start on 0 points and play from round {{round}}.",
@@ -336,7 +366,39 @@ export const finals = {
       "{{name}} missed {{count}} rounds, which earn nothing. Players who meet them later get a lower BH1 and BH2. You can add them anyway.",
     addConfirm: "Add {{name}} from round {{round}}",
     lateDone: "{{name}} was added and plays from round {{round}}.",
+    addLatePair: "Add a late pair",
+    latePairTitle: "Add a late pair",
+    latePairLead:
+      "Pick two players from the league's player list. The pair starts on 0 points and plays from round {{round}}.",
+    latePairNone:
+      "A late pair needs two players of the league who are not in this tournament yet.",
+    latePickPair: "Players of the late pair",
+    warnBodyPair_one:
+      "{{name}} missed {{count}} round, which earns nothing. Pairs who meet them later get a lower BH1 and BH2. You can add them anyway.",
+    warnBodyPair_other:
+      "{{name}} missed {{count}} rounds, which earn nothing. Pairs who meet them later get a lower BH1 and BH2. You can add them anyway.",
+    lateDonePair: "{{name}} were added and play from round {{round}}.",
     notAllowed: "This tournament takes no late players.",
+    noByeTitle: "No bye is free",
+    noByeBody:
+      "A late player plays in place of a bye only until every first-round match has a result, and only while the player with the bye has not played round 2.",
+    noByeBodyPair:
+      "A late pair plays in place of a bye only until every first-round match has a result, and only while the pair with the bye has not played round 2.",
+    noByeLeft:
+      "A late player can only play in place of a bye, and this bracket has none.",
+    noByeLeftPair:
+      "A late pair can only play in place of a bye, and this bracket has none.",
+    stillIn: "Still in.",
+    stillInPair: "Still in.",
+    knockedOut: "Knocked out.",
+    knockedOutPair: "Knocked out.",
+    lateByeLead:
+      "From the league's player list. They play in place of the bye of {{opponent}}, the lowest seed with one, and meet {{opponent}} in round 1. If the round 2 match of {{opponent}} is on a field, it leaves the field and waits.",
+    latePairByeLead:
+      "Pick two players from the league's player list. The pair plays in place of the bye of {{opponent}}, the lowest seed with one, and meets {{opponent}} in round 1. If the round 2 match of {{opponent}} is on a field, it leaves the field and waits.",
+    addConfirmBye: "Add {{name}} in place of a bye",
+    lateByeDone: "{{name}} was added and plays {{opponent}} in round 1.",
+    lateByeDonePair: "{{name}} were added and play {{opponent}} in round 1.",
   },
   start: {
     title: "Start the knockout",

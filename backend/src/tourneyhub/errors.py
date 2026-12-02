@@ -104,7 +104,9 @@ class ErrorCode(StrEnum):
     )
     # Late players (FR-047, BR-067)
     LATE_ENTRY_NOT_ALLOWED = "late_entry_not_allowed"  # the type takes no late player
+    WRONG_ENTRY_SIZE = "wrong_entry_size"  # a late pair in Doubles, else one player
     PLAYER_ALREADY_IN_TOURNAMENT = "player_already_in_tournament"
+    NO_BYE_FREE = "no_bye_free"  # a knockout without a group phase (BR-045)
     # Fields (FR-090 to FR-094)
     FIELD_NOT_FOUND = "field_not_found"
     FIELD_NUMBER_CHANGED = "field_number_changed"  # the expected new number is stale
@@ -116,6 +118,10 @@ class ErrorCode(StrEnum):
     PLACEMENT_NOT_ALLOWED = "placement_not_allowed"  # not one of the FR-093 operations
     LAST_FIELD = "last_field"  # the last field cannot be removed (BR-132)
     PLAYER_ON_ANOTHER_FIELD = "player_on_another_field"  # BR-131
+    # Lord have mercy picks (FR-049, BR-148, BR-153)
+    REPLACEMENT_GIVEN_TWICE = "replacement_given_twice"
+    REPLACED_PLAYER_NOT_LEFT = "replaced_player_not_left"
+    NOT_A_REPLACEMENT_CANDIDATE = "not_a_replacement_candidate"
     # Engine rules (engine/errors.py)
     NOT_ENOUGH_PLAYERS = "not_enough_players"
     NOT_ENOUGH_ENTRIES = "not_enough_entries"  # FR-032

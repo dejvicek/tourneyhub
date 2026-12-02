@@ -1,3 +1,5 @@
+from uuid import UUID
+
 import pytest
 
 from tourneyhub.engine.errors import (
@@ -5,14 +7,21 @@ from tourneyhub.engine.errors import (
     DypHalvesUnequalError,
     EngineError,
     GameScoreMismatchError,
+    NoByeFreeError,
+    NotAReplacementCandidateError,
     NotEnoughEntriesError,
     NotEnoughPlayersError,
+    ReplacedPlayerNotLeftError,
+    ReplacementGivenTwiceError,
     ResultDoesNotFitFormatError,
     ScoresRequiredError,
     TooManyLeftOutError,
 )
 from tourneyhub.errors import ErrorCode
 from tourneyhub.services.engine_errors import to_app_error
+
+_A = UUID(int=1)
+_B = UUID(int=2)
 
 
 @pytest.mark.parametrize(
@@ -63,10 +72,29 @@ from tourneyhub.services.engine_errors import to_app_error
             {"format": "bo3", "games": 1},
             id="BR-121",
         ),
+        pytest.param(
+            ReplacementGivenTwiceError(player_ids=(_A, _B)),
+            ErrorCode.REPLACEMENT_GIVEN_TWICE,
+            {"player_ids": [str(_A), str(_B)]},
+            id="BR-148-twice",
+        ),
+        pytest.param(
+            ReplacedPlayerNotLeftError(player_ids=(_A,)),
+            ErrorCode.REPLACED_PLAYER_NOT_LEFT,
+            {"player_ids": [str(_A)]},
+            id="BR-148-not-left",
+        ),
+        pytest.param(
+            NotAReplacementCandidateError(player_ids=(_B,)),
+            ErrorCode.NOT_A_REPLACEMENT_CANDIDATE,
+            {"player_ids": [str(_B)]},
+            id="BR-153-not-a-candidate",
+        ),
+        pytest.param(NoByeFreeError(), ErrorCode.NO_BYE_FREE, {}, id="BR-045"),
     ],
 )
 def test_an_engine_refusal_becomes_a_rule_violation_with_its_fields(
-    error: EngineError, code: ErrorCode, detail: dict[str, int | str]
+    error: EngineError, code: ErrorCode, detail: dict[str, int | str | list[str]]
 ) -> None:
     translated = to_app_error(error)
 

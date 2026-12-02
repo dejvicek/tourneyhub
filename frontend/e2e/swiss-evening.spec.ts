@@ -11,6 +11,7 @@ import {
   signUp,
   startSinglesSwiss,
 } from "./support/api";
+import { copiedText, recordCopies } from "./support/clipboard";
 import { setSignupCode } from "./support/stack";
 
 // A Swiss evening (P12) on screen 11, between rounds, driven through the real
@@ -36,7 +37,8 @@ const PLAYERS = [
 const MATCHES_PER_ROUND = Math.floor(PLAYERS.length / 2);
 const NAME = "Swiss evening";
 
-const run = Date.now().toString(36);
+// The projects load this file in parallel workers: the time alone could repeat.
+const run = `${Date.now().toString(36)}-${crypto.randomUUID().slice(0, 8)}`;
 const organizer: Organizer = {
   email: `swiss-${run}@example.test`,
   password: `pw-${crypto.randomUUID()}`,
@@ -48,8 +50,24 @@ const n = (value: number) => String(value);
 const evening = { leagueId: "", tournamentId: "", shareLink: "" };
 
 /** The columns the standings show, in order: the tie-breakers follow the points. */
-const DEFAULT_COLUMNS = ["Place", "Player", "Pts", "BH1", "BH2", "Diff"];
-const REORDERED_COLUMNS = ["Place", "Player", "Pts", "BH1", "Diff", "BH2"];
+const DEFAULT_COLUMNS = [
+  "Place",
+  "Player",
+  "Pts",
+  "BH1",
+  "BH2",
+  "Diff",
+  "Rounds sat out",
+];
+const REORDERED_COLUMNS = [
+  "Place",
+  "Player",
+  "Pts",
+  "BH1",
+  "Diff",
+  "BH2",
+  "Rounds sat out",
+];
 
 async function logIn(page: Page) {
   await page.goto("/login");
@@ -64,7 +82,17 @@ const betweenRounds = () =>
 
 /** The header cells of a standings table, the visually hidden "Place" too. */
 async function columnsOf(table: Locator): Promise<string[]> {
-  return table.getByRole("columnheader").allTextContents();
+  // A header with a short visible label hidden from screen readers counts by
+  // its screen-reader text, e.g. "Out" is "Rounds sat out" (FR-060).
+  return table
+    .getByRole("columnheader")
+    .evaluateAll((ths) =>
+      ths.map((th) =>
+        th.querySelector('[aria-hidden="true"]')
+          ? (th.querySelector(".sr-only")?.textContent ?? "")
+          : th.textContent,
+      ),
+    );
 }
 
 /** Each body row's cells: place, player, points and the tie-breakers. */
@@ -233,23 +261,26 @@ test("the tie-breakers change order and the standings show BH1 and BH2 (FR-043)"
 });
 
 test.describe("the share link (FR-070)", () => {
-  test.use({ permissions: ["clipboard-read", "clipboard-write"] });
-
   test("viewers see the Swiss standings in the organizer's order, without a session", async ({
     page,
     browser,
+    browserName,
   }) => {
+    await recordCopies(page, browserName);
     await logIn(page);
     await page.goto(betweenRounds());
+    // FR-102: the first tap asks for the confirmation, which then copies.
     await page
       .getByRole("button", { name: "Copy this tournament's share link" })
       .click();
+    await page
+      .getByRole("alertdialog", { name: "Before you share the link" })
+      .getByRole("button", { name: "Confirm" })
+      .click();
     await expect
-      .poll(() => page.evaluate(() => navigator.clipboard.readText()))
+      .poll(() => copiedText(page, browserName))
       .toMatch(/\/public\/[^/]+\/tournaments\/[0-9a-f-]{36}$/);
-    evening.shareLink = await page.evaluate(() =>
-      navigator.clipboard.readText(),
-    );
+    evening.shareLink = await copiedText(page, browserName);
 
     // A fresh context: no cookie, no token in memory.
     const viewer = await browser.newContext({

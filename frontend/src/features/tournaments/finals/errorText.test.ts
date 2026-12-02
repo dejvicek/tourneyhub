@@ -21,7 +21,20 @@ describe("errorText", () => {
       "Do tohoto turnaje se hráči přihlásit později nemohou.",
     ],
     ["cs", "player_already_in_tournament", "Tento hráč už v turnaji je."],
-  ])("shows its own text in %s for %s (FR-047)", (language, code, text) => {
-    expect(errorText(i18n.getFixedT(language), refused(code))).toBe(text);
-  });
+    [
+      "en",
+      "no_bye_free",
+      "No bye is free. A late player plays in place of a bye only until every first-round match has a result.",
+    ],
+    [
+      "cs",
+      "no_bye_free",
+      "Žádný volný los není k dispozici. Pozdní hráč může nastoupit místo volného losu, jen dokud nemají výsledek všechny zápasy 1. kola.",
+    ],
+  ])(
+    "shows its own text in %s for %s (FR-047, BR-045)",
+    (language, code, text) => {
+      expect(errorText(i18n.getFixedT(language), refused(code))).toBe(text);
+    },
+  );
 });

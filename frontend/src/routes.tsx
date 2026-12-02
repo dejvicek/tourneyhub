@@ -67,6 +67,12 @@ export const routes: RouteObject[] = [
                 }),
               },
               {
+                path: paths.privacy, // FR-101: no account needed
+                lazy: async () => ({
+                  Component: (await import("@/pages/PrivacyPage")).PrivacyPage,
+                }),
+              },
+              {
                 path: paths.changePassword,
                 middleware: [requireSession],
                 lazy: async () => ({

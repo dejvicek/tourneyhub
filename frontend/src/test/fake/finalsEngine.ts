@@ -249,6 +249,33 @@ function clearResult(match: MatchRead): void {
 }
 
 /**
+ * stand-in, the engine decides: the first-round match whose bye a late entry
+ * takes (BR-045). Only while a first-round match has no result, and only a
+ * bye whose entry has no second-round result; of those, the bye of the
+ * lowest seed. Null when no bye is free.
+ */
+export function freeBye(t: StoredTournament): MatchRead | null {
+  const phase = knockoutPhase(t);
+  const [first, second] = phase ? roundsOf(t, phase) : [];
+  if (!first || !second) {
+    return null;
+  }
+  const isBye = (match: MatchRead) => match.sides.some((side) => side.is_bye);
+  const open = first.matches.some((m) => !isBye(m) && m.outcome === null);
+  const slots = seedSlots(first.matches.length * 2);
+  const holderSeed = (match: MatchRead) => slots[2 * match.position - 2] ?? 0;
+  const free = first.matches.filter(
+    (match) =>
+      isBye(match) &&
+      second.matches[Math.ceil(match.position / 2) - 1]?.outcome === null,
+  );
+  if (!open) {
+    return null;
+  }
+  return free.toSorted((a, b) => holderSeed(b) - holderSeed(a))[0] ?? null;
+}
+
+/**
  * Puts the winners of finished matches into the sides of the matches they
  * feed (BR-094: changing a winner updates the sides of later matches), and
  * finishes the tournament once every knockout match has a result (FR-037) or
@@ -668,6 +695,8 @@ export function reasonOf(
     partner_entry_id: null,
     group_place: null,
     group_format: null,
+    replaced_by_entry_id: null,
+    came_in_for_entry_id: null,
     ...extra,
   };
 }

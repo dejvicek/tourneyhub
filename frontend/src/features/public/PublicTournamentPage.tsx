@@ -7,7 +7,9 @@ import { PageFallback } from "@/components/PageFallback";
 import { Badge } from "@/components/ui/badge";
 import {
   pairPlaces,
+  placePoints,
   useGroupName,
+  useStintLines,
 } from "@/features/tournaments/finals/placePairs";
 import { qualifiersOf } from "@/features/tournaments/finals/qualifiers";
 import { RankingTable } from "@/features/tournaments/finals/RankingTable";
@@ -18,6 +20,7 @@ import { type PublicPlayer, publicQueries, type PublicTournament } from "./api";
 import { LiveFields } from "./LiveFields";
 import { PublicKnockout } from "./PublicKnockout";
 import { useNames } from "./useNames";
+import { useRoundLabel } from "./useRoundLabel";
 
 /**
  * The share link's view of one tournament (FR-070): while it runs, the
@@ -66,14 +69,19 @@ export function PublicTournamentPage() {
 function BackLink({
   shareToken,
   league,
+  seasonId,
 }: {
   shareToken: string;
   league: string | undefined;
+  seasonId?: string;
 }) {
   const { t } = useTranslation();
   return (
     <Link
-      to={generatePath(paths.publicLeague, { shareToken })}
+      to={{
+        pathname: generatePath(paths.publicLeague, { shareToken }),
+        search: seasonId === undefined ? "" : `?season=${seasonId}`,
+      }}
       className="inline-flex min-h-11 items-center text-body-md font-bold text-primary underline underline-offset-4"
     >
       {t("publicView.tournament.back", {
@@ -104,7 +112,11 @@ function TournamentView({
     <section className="space-y-8">
       <DocumentTitle screen={tournament.name} />
       <header className="space-y-2">
-        <BackLink shareToken={shareToken} league={leagueName} />
+        <BackLink
+          shareToken={shareToken}
+          league={leagueName}
+          seasonId={tournament.season_id}
+        />
         <p className="flex flex-wrap items-center gap-2 text-body-sm text-muted-foreground">
           <Badge variant={running ? "warning" : "secondary"}>
             {tournament.state === "setup"
@@ -171,6 +183,7 @@ function Places({
   const { t } = useTranslation();
   const names = useNames(players, tournament);
   const groupName = useGroupName(names.ofEntry);
+  const stintLines = useStintLines(names.ofEntry);
   const places = useQuery(
     publicQueries.places(shareToken, tournament.id, true),
   );
@@ -186,10 +199,24 @@ function Places({
       <ol className="rounded-lg border border-border-surface bg-card px-4 text-card-foreground">
         {[...new Set(groups.map((group) => group.place))].map((place) => {
           const inPlace = groups.filter((group) => group.place === place);
-          const first = inPlace[0]?.first;
-          if (first === undefined) {
+          const rows = inPlace.flatMap((group) => group.rows);
+          if (rows.length === 0) {
             return null;
           }
+          const points = placePoints(rows);
+          // BR-151: "each" only when every player listed here earns it; a
+          // replacement's own points are on their line.
+          const each = rows.every((row) => row.points_per_player === points);
+          // "each" says something only when several players share the line.
+          const shared = inPlace.some(
+            (group) =>
+              group.entryIds.length > 1 ||
+              group.entryIds.some(
+                (id) =>
+                  (tournament.entries.find((e) => e.id === id)?.player_ids
+                    .length ?? 1) > 1,
+              ),
+          );
           return (
             <li
               key={place}
@@ -213,11 +240,24 @@ function Places({
                     {groupName(group.entryIds)}
                   </p>
                 ))}
+                {/* BR-151: who left and who came in for them. */}
+                {rows
+                  .flatMap((row) => stintLines(row, points))
+                  .map((line) => (
+                    <p
+                      key={line}
+                      className="text-body-sm text-muted-foreground"
+                    >
+                      {line}
+                    </p>
+                  ))}
               </div>
               <span className="text-body-sm font-bold text-primary">
-                {t("publicView.tournament.pointsEach", {
-                  count: first.points_per_player,
-                })}
+                {points === 0
+                  ? t("finals.finished.pointsNone")
+                  : each && shared
+                    ? t("publicView.tournament.pointsEach", { count: points })
+                    : t("finals.finished.pointsOwn", { points })}
               </span>
             </li>
           );
@@ -422,20 +462,7 @@ function Results({
 }) {
   const { t } = useTranslation();
   const names = useNames(players, tournament);
-  // Both phases count rounds from 1, so with a knockout each label names its
-  // phase.
-  const hasKnockout = tournament.phases.some(
-    (phase) => phase.kind === "knockout",
-  );
-  const labelOf = (round: PublicTournament["rounds"][number]): string => {
-    const kind = tournament.phases.find((p) => p.id === round.phase_id)?.kind;
-    if (!hasKnockout || kind === undefined) {
-      return t("publicView.tournament.round", { number: round.round_no });
-    }
-    return kind === "knockout"
-      ? t("publicView.tournament.knockoutRound", { number: round.round_no })
-      : t("publicView.tournament.groupRound", { number: round.round_no });
-  };
+  const labelOf = useRoundLabel(tournament);
   const rounds = tournament.rounds
     .map((round) => ({
       ...round,

@@ -4,11 +4,12 @@ import { useTranslation } from "react-i18next";
 import { StickyActions } from "@/components/StickyActions";
 import { Button } from "@/components/ui/button";
 import { sidesOf } from "@/features/tournaments/play/model";
+import { Notice } from "@/features/tournaments/play/Notice";
 import { MATCH_POINTS } from "@/lib/rules";
 
 import type { ResultFormContext } from "./formContext";
 import { Playfield } from "./Playfield";
-import { simpleOutcome, simpleWrite } from "./resultDraft";
+import { belowGoals, simpleOutcome, simpleWrite } from "./resultDraft";
 import { SidePanel } from "./SidePanel";
 
 /** Points after a win, and whether they put the winner alone on top. */
@@ -135,9 +136,15 @@ export function SimpleResultForm({ context }: { context: ResultFormContext }) {
           disabled={context.locked}
         />
       </Playfield>
-      <p role="status" className="text-body-lg font-bold">
-        {sentence}
-      </p>
+      {/* One live region, so a warning that appears is announced (BR-123). */}
+      <div role="status" className="space-y-2">
+        <p className="text-body-lg font-bold">{sentence}</p>
+        {belowGoals(a, b, goalsPerGame) && (
+          <Notice variant="warning">
+            {t("results.belowGoals", { goals: goalsPerGame })}
+          </Notice>
+        )}
+      </div>
       <StickyActions>
         <Button
           type="submit"

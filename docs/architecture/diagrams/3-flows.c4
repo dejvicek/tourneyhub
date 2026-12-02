@@ -152,11 +152,18 @@ views "III. Flows" {
       tourneyhub.api.tournamentsApi -> tourneyhub.db.play "frees its fields, deletes the round with its matches and participation; round 1: back to setup"
       tourneyhub.spa.organizerUi <- tourneyhub.api.tournamentsApi "204"
     }
-    opt "the organizer adds a late player (FR-047, BR-067)" {
-      tourneyhub.spa.organizerUi -> tourneyhub.api.tournamentsApi "POST …/entries with the player and the expected next round_no"
-      tourneyhub.api.tournamentsApi -> tourneyhub.db.tournaments "locks the league and the tournament: a removed player 409, not in progress 409, not a Singles Swiss or Monster DYP 422, already picked 422, another round_no 409 round_number_changed"
+    opt "the organizer adds a late player or pair (FR-047, BR-067)" {
+      tourneyhub.spa.organizerUi -> tourneyhub.api.tournamentsApi "POST …/entries with player_ids (one player, or a pair in a Doubles Swiss) and the expected next round_no"
+      tourneyhub.api.tournamentsApi -> tourneyhub.db.tournaments "locks the league and the tournament: a removed player 409, not in progress 409, not a Swiss or Monster DYP 422, a DYP 422 late_entry_not_allowed, a wrong number of players 422 wrong_entry_size, already picked 422, another round_no 409 round_number_changed"
       tourneyhub.api.tournamentsApi -> tourneyhub.db.play "stores the pick, the entry (next seed in a Swiss) and not_joined participation for every round so far, also while a round is in play"
       tourneyhub.spa.organizerUi <- tourneyhub.api.tournamentsApi "201: the participant; the next round draws them on 0 points, missed rounds count as sit-outs for the order only"
+    }
+    opt "a Singles or Doubles knockout without a group phase: the late entry takes a bye (FR-047, BR-045)" {
+      tourneyhub.spa.organizerUi -> tourneyhub.api.tournamentsApi "POST …/entries with player_ids (one player, or a pair in Doubles) and round_no 1"
+      tourneyhub.api.tournamentsApi -> tourneyhub.db.tournaments "locks the league and the tournament: not Singles or Doubles 422 late_entry_not_allowed, another round_no 409 round_number_changed"
+      tourneyhub.api.tournamentsApi -> tourneyhub.api.engine "the bye of the lowest seed that has one and no second-round result; once every first-round match has a result, or no such bye is left, 422 no_bye_free"
+      tourneyhub.api.tournamentsApi -> tourneyhub.db.play "stores the pick, the entry with the next seed, and the entry and its players on the bye side; a second-round match whose side waits again leaves its field, and free fields take the new match"
+      tourneyhub.spa.organizerUi <- tourneyhub.api.tournamentsApi "201: the participant; the bracket shows a normal first-round match"
     }
     opt "the organizer disables or re-enables an entry (FR-044)" {
       tourneyhub.spa.organizerUi -> tourneyhub.api.tournamentsApi "PUT …/entries/{entry_id}/disabled with the target state"
@@ -168,13 +175,24 @@ views "III. Flows" {
       tourneyhub.api.tournamentsApi -> tourneyhub.db.tournaments "stores the phase's tiebreakers; a finished tournament 409, a knockout drawn 422"
       tourneyhub.spa.organizerUi <- tourneyhub.api.tournamentsApi "200: the tournament; GET …/play shows the new order"
     }
+    opt "the organizer changes goals per game (BR-123)" {
+      tourneyhub.spa.organizerUi -> tourneyhub.api.tournamentsApi "PUT …/goals-per-game with the new number, from the tournament menu"
+      tourneyhub.api.tournamentsApi -> tourneyhub.db.tournaments "sets tournaments.goals_per_game, in setup or while running; a finished tournament 409; no stored score is checked"
+      tourneyhub.spa.organizerUi <- tourneyhub.api.tournamentsApi "200: the tournament; the score counter uses the new number"
+    }
   }
 
   dynamic view shareLink {
     variant sequence
     title "12. Viewer through the share link"
     order 14
-    description "FR-070 to FR-072: no account, read-only. The league, a season's tournaments and a tournament (P11); the season standings, a round robin's or a Swiss's standings and the places (P10a, P12) and the bracket (P10b), computed on every read (ADR-009). Every answer carries Cache-Control: no-store and Referrer-Policy: no-referrer, and the api logs the path as /public/***."
+    description "FR-070 to FR-072: no account, read-only. The league, a season's tournaments and a tournament (P11); the season standings, a round robin's or a Swiss's standings and the places (P10a, P12) and the bracket (P10b), computed on every read (ADR-009). Every answer carries Cache-Control: no-store and Referrer-Policy: no-referrer, and the api logs the path as /public/***. FR-102: the app shows the link only after the organizer's confirmation; the public routes do not depend on it."
+    opt "the organizer's first copy of the link (FR-102)" {
+      organizer -> tourneyhub.spa.organizerUi "confirms that the players know the link makes their names and results public"
+      tourneyhub.spa.organizerUi -> tourneyhub.api.leaguesApi "POST /api/v1/leagues/{league_id}/share-link/confirm"
+      tourneyhub.api.leaguesApi -> tourneyhub.db.leagues "locks the league, sets share_link_confirmed_at once; a repeat keeps it"
+      organizer -> tourneyhub.spa.organizerUi "copies the link and passes it on"
+    }
     viewer -> tourneyhub.spa.publicUi "opens the link from the organizer"
     tourneyhub.spa.publicUi -> tourneyhub.api.publicApi "GET /api/v1/public/{share_token}, …/seasons/{season_id}/tournaments, …/seasons/{season_id}/standings, …/tournaments/{tournament_id}, …/tournaments/{tournament_id}/standings, …/tournaments/{tournament_id}/places, …/tournaments/{tournament_id}/bracket, …/tournaments/{tournament_id}/knockout/rounds"
     tourneyhub.api.publicApi -> tourneyhub.db.leagues "finds the league by share token: one lookup on the unique index"
@@ -303,7 +321,7 @@ views "III. Flows" {
     tourneyhub.api.tournamentsApi -> tourneyhub.api.engine "bracket 1st v 4th and 2nd v 3rd, progression derived by itself"
     organizer -> tourneyhub.spa.organizerUi "enters the semifinals and the final"
     tourneyhub.spa.organizerUi -> tourneyhub.api.tournamentsApi "final's result, tournament finishes"
-    tourneyhub.api.tournamentsApi -> tourneyhub.api.engine "places and season points per player: 10, 8, 5, 2, 0"
+    tourneyhub.api.tournamentsApi -> tourneyhub.api.engine "places and season points per player: 10, 8, 5, 0, 0"
     viewer -> tourneyhub.spa.publicUi "opens the league's share link"
     tourneyhub.spa.publicUi -> tourneyhub.api.publicApi "GET by share token" {
       navigateTo shareLink
@@ -525,7 +543,7 @@ views "III. Flows" {
     variant sequence
     title "22. Knockout after a round robin, a Swiss or Monster DYP rounds"
     order 26
-    description "FR-037, FR-045, FR-046, FR-054, BR-040 to BR-044, BR-053, BR-074, BR-080, BR-085, BR-087, BR-094, BR-102, BR-103, BR-120, ADR-008 and DATA-MODEL D4: the preview shows the cut, the seeds and the byes; the start carries the phase the screen saw as current. Knockout entries continue the qualifiers or are pairs of two qualifying players after Monster DYP rounds, every bracket match of a fixed-pair knockout is created, and only the first round stores its sides; later sides are derived from the winners on every read. A Lord have mercy knockout stores round 1 and each later round when it is drawn, with a replacement for each disabled player still in when one is available (BR-140 to BR-149, BR-153 to BR-155). After Monster DYP rounds the organizer picks a mode and in the lot modes (A little mercy, Lord have mercy) the pairs are drawn by lot with the draw counter (ADR-010); the start carries the expected counter. The final's own format can change while the final has no result. A result is locked while a later match it feeds has one; the last result finishes the tournament. Deleting the knockout by its phase id unlocks the round robin, or the newest round of a Swiss or Monster DYP (BR-087)."
+    description "FR-037, FR-045, FR-046, FR-054, BR-040 to BR-044, BR-053, BR-074, BR-080, BR-085, BR-087, BR-094, BR-102, BR-103, BR-120, ADR-008 and DATA-MODEL D4: the preview shows the cut, the seeds and the byes; the start carries the phase the screen saw as current. Knockout entries continue the qualifiers or are pairs of two qualifying players after Monster DYP rounds, every bracket match of a fixed-pair knockout is created, and only the first round stores its sides; later sides are derived from the winners on every read. A Lord have mercy knockout stores round 1 and each later round when it is drawn, with the replacement the organizer picked for each disabled player still in (BR-140 to BR-149, BR-153 to BR-155). After Monster DYP rounds the organizer picks a mode and in the lot modes (A little mercy, Lord have mercy) the pairs are drawn by lot with the draw counter (ADR-010); the start carries the expected counter. The final's own format can change while the final has no result. A result is locked while a later match it feeds has one; the last result finishes the tournament. Deleting the knockout by its phase id unlocks the round robin, or the newest round of a Swiss or Monster DYP (BR-087)."
     organizer -> tourneyhub.spa.organizerUi "group phase done: Draw the knockout, picks the number, the third-place match and the formats"
     tourneyhub.spa.organizerUi -> tourneyhub.api.tournamentsApi "GET …/knockout/preview"
     tourneyhub.api.tournamentsApi -> tourneyhub.api.engine "standings, the cut with the lot knockout-seeding for a tie, byes for the top seeds"
@@ -558,10 +576,10 @@ views "III. Flows" {
       tourneyhub.spa.organizerUi <- tourneyhub.api.tournamentsApi "204"
     }
     opt "Lord have mercy" {
-      tourneyhub.spa.organizerUi -> tourneyhub.api.tournamentsApi "GET …/knockout/rounds instead of …/bracket (that answers 422 format_not_supported): the rounds, the players and next_draw, the replacements the draw would make"
-      tourneyhub.spa.organizerUi -> tourneyhub.api.tournamentsApi "POST …/knockout/rounds expecting the round number"
-      tourneyhub.api.tournamentsApi -> tourneyhub.db.tournaments "locks the league, then the tournament: a stale number 409; a match without a result 422 round_not_complete"
-      tourneyhub.api.tournamentsApi -> tourneyhub.api.engine "plans the replacements from the disabled players and the group standing, then draws by lot"
+      tourneyhub.spa.organizerUi -> tourneyhub.api.tournamentsApi "GET …/knockout/rounds instead of …/bracket (that answers 422 format_not_supported): the rounds, the players and next_draw: the players who left and the players who can come in"
+      tourneyhub.spa.organizerUi -> tourneyhub.api.tournamentsApi "POST …/knockout/rounds expecting the round number, with the organizer's replacement picks"
+      tourneyhub.api.tournamentsApi -> tourneyhub.db.tournaments "locks the league, then the tournament: a stale number 409; a match without a result 422 round_not_complete; a refused pick 422 replacement_given_twice, replaced_player_not_left or not_a_replacement_candidate"
+      tourneyhub.api.tournamentsApi -> tourneyhub.api.engine "checks the picks against the disabled players and the candidates, then draws by lot; a player who left without a pick stays in the draw"
       tourneyhub.api.tournamentsApi -> tourneyhub.db.play "stores the round with each replacement on their side-player row; the winners of the round before are locked (422 round_locked)"
       tourneyhub.spa.organizerUi -> tourneyhub.api.tournamentsApi "DELETE …/knockout/rounds/{round_id}; only the newest, round 1 deletes the knockout; its replacements are undone"
       tourneyhub.spa.organizerUi <- tourneyhub.api.tournamentsApi "201 for the draw, 200 for the read: the knockout round by round; 204 for the delete"

@@ -5,10 +5,14 @@ export const tournaments: CsMessages<Messages["tournaments"]> = {
   // Screens 1-5: the list and the setup steps (src/features/tournaments/setup).
   ...tournamentsSetup,
   header: {
-    menu: "Nabídka: jazyk a účet",
+    menu: "Nabídka turnaje",
     shareLink: "Zkopírovat odkaz na tento turnaj",
     back: "Zpět na turnaje",
     tabs: "Pohledy na turnaj",
+    goals: "Branek ve hře: {{count}}",
+    goalsTitle: "Branek ve hře",
+    goalsLead: "Už odehrané hry si skóre ponechají.",
+    goalsSave: "Uložit",
   },
   tabs: {
     places: "Pořadí",

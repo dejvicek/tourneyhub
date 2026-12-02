@@ -235,13 +235,18 @@ class DisabledWrite(RequestModel):
 
 
 class LateEntryWrite(RequestModel):
-    """Add a late player to a running Swiss or Monster DYP (FR-047, BR-067).
+    """Add a late entry to a running Swiss or Monster DYP, or into a bye (FR-047).
 
-    `from_round_no` is the round the player is expected to start in: the
-    newest group round's number plus one (ADR-008).
+    BR-045, BR-067. `player_ids` is the entry: one player, or in Doubles a
+    pair of two different players (BR-030); no player twice (`given_twice`).
+    `from_round_no` is the round the entry is expected to start in: the newest
+    group round's number plus one, or 1 in a knockout without a group phase
+    (ADR-008).
     """
 
-    player_id: UUID
+    player_ids: Annotated[
+        list[UUID], Field(min_length=1, max_length=2), AfterValidator(_distinct)
+    ]
     from_round_no: Annotated[int, Field(ge=1)]
 
 
@@ -761,6 +766,16 @@ class TiebreakersWrite(RequestModel):
     ]
 
 
+class GoalsPerGameWrite(RequestModel):
+    """The goals per game of a tournament (BR-123).
+
+    A guide for the score counter, not a rule: scores of other values stay
+    valid. The organizer can set it in setup and while the tournament runs.
+    """
+
+    goals_per_game: GoalsPerGame
+
+
 class FinishWrite(RequestModel):
     """Finish the tournament, from the state the screen showed (FR-040, ADR-008)."""
 
@@ -794,10 +809,17 @@ class PlaceReasonRead(ResponseModel):
     entry (BR-145): `partner_entry_id` is the main entry of the partner of
     the player's last knockout match, null for a player who did not qualify
     and everywhere else; `opponent_entry_id` is null; `group_place` is the
-    player's own. A player who was replaced (BR-151) has `replaced`: placed as
-    if knocked out in `round`, the round of the seat their replacement gave
-    up, with `partner_entry_id` the other player of that pair now and no
-    `score`.
+    player's own. A player who left and was replaced (BR-151) has `replaced`:
+    they keep the worst place their spot could still finish, the place of the
+    pairs losing `round`, the round their replacement was drawn into (the
+    final's round also for a semifinal loser replaced in the third-place
+    match, who keeps 4th), with `partner_entry_id` the partner of their last
+    match, no `score`, and `replaced_by_entry_id` the main entry of the player
+    who came in for them. A kept place does not count as shared. A
+    replacement has `came_in_for_entry_id`, the main entry of the player they
+    came in for, and the reason of their last match; they earn their own
+    points plus what the spot gained (BR-151). A replacement who left in turn
+    has both. Both are null everywhere else.
     """
 
     kind: PlaceReasonKind
@@ -807,6 +829,8 @@ class PlaceReasonRead(ResponseModel):
     group_place: int | None
     group_format: PhaseFormat | None
     partner_entry_id: UUID | None
+    replaced_by_entry_id: UUID | None
+    came_in_for_entry_id: UUID | None
 
 
 class PlaceRead(ResponseModel):

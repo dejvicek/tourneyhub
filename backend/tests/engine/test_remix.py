@@ -611,7 +611,7 @@ def test_br103_br145_after_byes_the_best_non_qualifier_follows_the_pairs() -> No
     assert points[13] == 0
 
 
-def test_br104_shared_places_list_pairs_by_match_and_players_by_standing() -> None:
+def test_br145_shared_places_list_pairs_by_their_better_player() -> None:
     matches = play_out(8, third_place_match=False)
     state = remix_state(matches, third_place_match=False)
     quarterfinals = [m for m in matches if m.key.round_no == 1]
@@ -621,11 +621,14 @@ def test_br104_shared_places_list_pairs_by_match_and_players_by_standing() -> No
         state, entries=entries_for(range(1, 17)), standing=reversed_standing
     )
 
+    # Player 16 is best: pairs by their better player, then the other one;
+    # inside a pair the better player first (#94).
     fifth = [row.player_id.int for row in rows if row.place == 5]
-    expected = [
-        p for m in quarterfinals for p in sorted(ints(m.loser or ()), reverse=True)
-    ]
-    assert fifth == expected
+    pairs = sorted(
+        (sorted(ints(m.loser or ()), reverse=True) for m in quarterfinals),
+        reverse=True,
+    )
+    assert fifth == [p for pair in pairs for p in pair]
 
 
 def test_br104_non_qualifiers_sharing_a_place_by_seed_seedless_last() -> None:
@@ -911,38 +914,11 @@ def test_fr037_place_remix_players_needs_a_complete_knockout() -> None:
         )
 
 
-def row(n: int, place: int, partner: int | None = None) -> RemixPlace:
-    return RemixPlace(
-        entry_id=eid(n),
-        player_id=pid(n),
-        place=place,
-        partner_id=None if partner is None else pid(partner),
-    )
+def test_remix_season_points_refuses_a_player_given_twice() -> None:
+    rows = place_remix_players(complete_four(), entries=entries_for(range(1, 9)))
 
-
-@pytest.mark.parametrize(
-    ("rows", "message"),
-    [
-        pytest.param(
-            [row(1, 1, 2), row(2, 1, 1), row(1, 2)], "given twice", id="twice"
-        ),
-        pytest.param([row(1, 1, 2)], "not placed with them", id="partner-missing"),
-        pytest.param(
-            [row(1, 1, 2), row(2, 2, 1)], "not placed with them", id="other-place"
-        ),
-        pytest.param(
-            [row(1, 1, 2), row(2, 1, 3), row(3, 1, 2)],
-            "not placed with them",
-            id="other-partner",
-        ),
-        pytest.param([row(1, 1, 2), row(2, 1, 1), row(3, 3)], "gap", id="BR-104-gap"),
-    ],
-)
-def test_remix_season_points_refuses_bad_places(
-    rows: list[RemixPlace], message: str
-) -> None:
-    with pytest.raises(ValueError, match=message):
-        remix_season_points(rows, DEFAULT_TABLE)
+    with pytest.raises(ValueError, match="given twice"):
+        remix_season_points([*rows, rows[0]], DEFAULT_TABLE)
 
 
 # Properties

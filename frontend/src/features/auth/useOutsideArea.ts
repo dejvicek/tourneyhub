@@ -4,7 +4,7 @@ import { paths } from "@/lib/paths";
 
 /**
  * True on the screens that have no session to watch: share-link views, the
- * login, the sign-up and the home page.
+ * login, the sign-up, the Privacy page (FR-101) and the home page.
  */
 export function useOutsideArea(): boolean {
   const location = useLocation();
@@ -15,6 +15,7 @@ export function useOutsideArea(): boolean {
     publicTournament !== null ||
     location.pathname === paths.login ||
     location.pathname === paths.signUp ||
+    location.pathname === paths.privacy ||
     location.pathname === paths.home
   );
 }

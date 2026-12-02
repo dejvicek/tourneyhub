@@ -1,5 +1,6 @@
 import { QueryClient } from "@tanstack/react-query";
 import { screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { generatePath } from "react-router";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -144,6 +145,53 @@ describe("share-link views", () => {
     expect(screen.queryByRole("button", { name: /Account/ })).toBeNull();
   });
 
+  it("FR-070: each waiting match shows its round", async () => {
+    renderAt(running);
+
+    await screen.findByRole("heading", { name: "Waiting for a field" });
+    // A queue item starts with its position, then the players, then the round.
+    const items = (await screen.findAllByRole("listitem")).filter((item) =>
+      /^\d+\D.*Round \d+$/.test(item.textContent),
+    );
+    expect(items.length).toBeGreaterThan(0);
+  });
+
+  it("FR-070: closed seasons are listed in the picker, with their standings and tournaments", async () => {
+    const [season] = db().seasons;
+    if (season === undefined) {
+      throw new Error("The seed has a season");
+    }
+    season.state = "closed";
+    season.closed_at = "2026-10-01T18:00:00Z";
+    db().seasons.push({
+      ...season,
+      id: testId(4502, "outside"),
+      number: 2,
+      state: "active",
+      closed_at: null,
+    });
+    const user = userEvent.setup();
+    renderAt(league);
+
+    // The new, active season is shown first and is still empty.
+    const picker = await screen.findByRole("combobox", { name: "Season" });
+    expect(picker).toHaveTextContent("Season 2");
+    await user.click(picker);
+    await user.click(
+      await screen.findByRole("option", { name: "Season 1 (closed)" }),
+    );
+
+    expect(
+      await screen.findByRole("link", { name: /October Singles/ }),
+    ).toBeVisible();
+    expect(
+      within(await screen.findByRole("table")).getAllByRole("row").length,
+    ).toBeGreaterThan(1);
+    expect(
+      screen.queryByRole("heading", { name: "Running now" }),
+    ).not.toBeInTheDocument();
+  });
+
   it.each([
     ["league", league, "Thursday Foosball"],
     ["tournament", running, "Thursday DYP"],
@@ -176,7 +224,15 @@ describe("share-link views", () => {
       within(table)
         .getAllByRole("columnheader")
         .map((h) => h.textContent),
-    ).toEqual(["Place", "Player", "Pts", "BH1", "BH2", "Diff"]);
+    ).toEqual([
+      "Place",
+      "Player",
+      "Pts",
+      "BH1",
+      "BH2",
+      "Diff",
+      "OutRounds sat out",
+    ]);
     // Place, player, points and the tie-breakers of each row.
     const rows = within(table)
       .getAllByRole("row")
@@ -189,6 +245,48 @@ describe("share-link views", () => {
     expect(rows.at(0)?.[3]).toHaveTextContent(String(expected[0]?.bh1));
     // Not everyone shares the first place.
     expect(rows.at(-1)?.[0]).not.toHaveTextContent(/^1$/);
+  });
+
+  it("FR-060: a Monster DYP's share-link standings show each player's sit-outs", async () => {
+    const monster = db().tournaments.find((t) => t.name === "Monster DYP");
+    if (monster === undefined) {
+      throw new Error("The seed has a Monster DYP");
+    }
+    const entries = monster.entries.filter((e) => e.stage === "main");
+    server.use(
+      http.get(
+        "*/api/v1/public/:token/tournaments/:tournamentId/standings",
+        () =>
+          HttpResponse.json(
+            entries.map((entry, index) => ({
+              place: index + 1,
+              entry_id: entry.id,
+              played: 2,
+              won: 1,
+              drawn: 0,
+              lost: 1,
+              sat_out: index === 0 ? 2 : 0,
+              points: 3,
+              game_difference: 0,
+              score_difference: 0,
+              bh1: 3,
+              bh2: 6,
+            })),
+          ),
+      ),
+    );
+    renderAt(pageOf("Monster DYP"));
+
+    const table = await screen.findByRole("table", { name: "Standings" });
+    expect(
+      within(table).getByRole("columnheader", { name: "Rounds sat out" }),
+    ).toBeInTheDocument();
+    const counts = within(table)
+      .getAllByRole("row")
+      .slice(1)
+      .map((row) => within(row).getAllByRole("cell").at(-1)?.textContent);
+    expect(counts[0]).toBe("2");
+    expect(counts.slice(1).every((count) => count === "0")).toBe(true);
   });
 
   it("FR-060: a Monster DYP's standings render without form and ahead_by", async () => {
@@ -257,7 +355,13 @@ describe("share-link views", () => {
     ) {
       throw new Error("The seed has four entries");
     }
-    const reason = { kind: "lost_in_round", round: "semifinal", score: null };
+    const reason = {
+      kind: "lost_in_round",
+      round: "semifinal",
+      score: null,
+      replaced_by_entry_id: null,
+      came_in_for_entry_id: null,
+    };
     const row = (entry: { id: string }, place: number, points: number) => ({
       entry_id: entry.id,
       place,
@@ -304,6 +408,8 @@ describe("share-link views", () => {
       score: null,
       opponent_entry_id: null,
       partner_entry_id: partner,
+      replaced_by_entry_id: null,
+      came_in_for_entry_id: null,
     });
     const row = (entry: { id: string }, partner: { id: string }) => ({
       entry_id: entry.id,
@@ -328,6 +434,168 @@ describe("share-link views", () => {
     expect(lines).toHaveLength(2);
     expect(lines[0]).toHaveTextContent(" / ");
     expect(lines[1]).toHaveTextContent(" / ");
+  });
+
+  it("a place with one player shows its points without each (BR-151)", async () => {
+    const october = db().tournaments.find((t) => t.name === "October Singles");
+    const a = october?.entries[0];
+    if (a === undefined) {
+      throw new Error("The seed has entries");
+    }
+    server.use(
+      http.get("*/api/v1/public/:token/tournaments/:id/places", () =>
+        HttpResponse.json({
+          complete: true,
+          rows: [
+            {
+              entry_id: a.id,
+              place: 1,
+              points_per_player: 2,
+              reason: {
+                kind: "won_final",
+                round: "final",
+                score: null,
+                opponent_entry_id: null,
+                partner_entry_id: null,
+                replaced_by_entry_id: null,
+                came_in_for_entry_id: null,
+              },
+            },
+          ],
+        }),
+      ),
+    );
+    renderAt(pageOf("October Singles"));
+
+    const section = await screen.findByRole("region", {
+      name: "Final places",
+    });
+    expect(within(section).getByText("+2")).toBeInTheDocument();
+    expect(section).not.toHaveTextContent("each");
+  });
+
+  it("public places say who left and who came in for them (BR-151)", async () => {
+    const october = db().tournaments.find((t) => t.name === "October Singles");
+    const [a, b, c, d] = october?.entries ?? [];
+    if (
+      a === undefined ||
+      b === undefined ||
+      c === undefined ||
+      d === undefined
+    ) {
+      throw new Error("The seed has four entries");
+    }
+    const row = (
+      entry: { id: string },
+      place: number,
+      points: number,
+      reason: {
+        kind: string;
+        partner?: string;
+        replacedBy?: string;
+        cameInFor?: string;
+      },
+    ) => ({
+      entry_id: entry.id,
+      place,
+      points_per_player: points,
+      reason: {
+        kind: reason.kind,
+        round: "final",
+        score: null,
+        opponent_entry_id: null,
+        partner_entry_id: reason.partner ?? null,
+        group_place: null,
+        group_format: null,
+        replaced_by_entry_id: reason.replacedBy ?? null,
+        came_in_for_entry_id: reason.cameInFor ?? null,
+      },
+    });
+    server.use(
+      http.get("*/api/v1/public/:token/tournaments/:id/places", () =>
+        HttpResponse.json({
+          complete: true,
+          rows: [
+            row(a, 1, 10, { kind: "won_final", partner: b.id }),
+            row(b, 1, 3, {
+              kind: "won_final",
+              partner: a.id,
+              cameInFor: d.id,
+            }),
+            row(c, 2, 8, { kind: "lost_final" }),
+            row(d, 2, 8, { kind: "replaced", replacedBy: b.id }),
+          ],
+        }),
+      ),
+    );
+    renderAt(pageOf("October Singles"));
+
+    const section = await screen.findByRole("region", {
+      name: "Final places",
+    });
+    const [first, second] = within(section).getAllByRole("listitem");
+    expect(first).toHaveTextContent(/: Came in for .+ \(\+3\)/);
+    // The replacement earns less, so the place's points are not "each".
+    expect(first).not.toHaveTextContent("each");
+    expect(first).toHaveTextContent(/\+10$/);
+    expect(second).toHaveTextContent(/: Left before the final, replaced by /);
+  });
+
+  it("public places say a semifinal loser left before the third-place match (BR-151)", async () => {
+    const october = db().tournaments.find((t) => t.name === "October Singles");
+    const [a, b, c, d] = october?.entries ?? [];
+    if (
+      a === undefined ||
+      b === undefined ||
+      c === undefined ||
+      d === undefined
+    ) {
+      throw new Error("The seed has four entries");
+    }
+    const row = (
+      entry: { id: string },
+      place: number,
+      kind: string,
+      replacedBy: string | null = null,
+    ) => ({
+      entry_id: entry.id,
+      place,
+      points_per_player: 10 - place,
+      reason: {
+        kind,
+        round: "final",
+        score: null,
+        opponent_entry_id: null,
+        partner_entry_id: null,
+        group_place: null,
+        group_format: null,
+        replaced_by_entry_id: replacedBy,
+        came_in_for_entry_id: null,
+      },
+    });
+    server.use(
+      http.get("*/api/v1/public/:token/tournaments/:id/places", () =>
+        HttpResponse.json({
+          complete: true,
+          rows: [
+            row(a, 1, "won_final"),
+            row(b, 3, "won_third_place"),
+            row(c, 4, "lost_third_place"),
+            row(d, 4, "replaced", c.id),
+          ],
+        }),
+      ),
+    );
+    renderAt(pageOf("October Singles"));
+
+    const section = await screen.findByRole("region", {
+      name: "Final places",
+    });
+    const fourth = within(section).getAllByRole("listitem").at(-1);
+    expect(fourth).toHaveTextContent(
+      /: Left before the third-place match, replaced by /,
+    );
+    expect(fourth).not.toHaveTextContent("Left before the final");
   });
 
   it("D03: a knockout shows its bracket and byes as byes, not as 0 : 0 matches", async () => {

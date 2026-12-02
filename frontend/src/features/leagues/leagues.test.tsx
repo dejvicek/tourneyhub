@@ -38,8 +38,10 @@ describe("leagues", () => {
   it("FR-007: lists the organizer's leagues with their season", async () => {
     renderAt(paths.myLeagues);
 
+    // The card is named by the text it shows, the league's name first
+    // (WCAG 2.5.3).
     const card = await screen.findByRole("link", {
-      name: "Open Thursday Foosball",
+      name: /^Thursday Foosball/,
     });
     expect(card).toHaveAttribute(
       "href",

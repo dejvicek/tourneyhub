@@ -34,4 +34,13 @@ describe("pairPlaces", () => {
     const groups = pairPlaces([row("a", 1), row("b", 2, "x")]);
     expect(groups.map((g) => g.entryIds)).toEqual([["a"], ["b"]]);
   });
+
+  it("does not join a player who left with a partner who went on with someone else (BR-151)", () => {
+    const groups = pairPlaces([
+      row("kept", 2, "b"),
+      row("b", 2, "c"),
+      row("c", 2, "b"),
+    ]);
+    expect(groups.map((g) => g.entryIds)).toEqual([["kept"], ["b", "c"]]);
+  });
 });

@@ -8,6 +8,7 @@ locks the league row, then the tournament row (ADR-008). A drawn round stores
 no participation (D5) and takes the free fields (BR-130).
 """
 
+from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Literal
@@ -18,6 +19,7 @@ from sqlalchemy.orm import Session
 from tourneyhub.db.models.leagues import League
 from tourneyhub.db.models.matches import Match, MatchSide, MatchSidePlayer, Round
 from tourneyhub.db.models.tournaments import Tournament
+from tourneyhub.engine.errors import EngineError
 from tourneyhub.engine.ids import PlayerId
 from tourneyhub.engine.knockout import RoundName, round_name
 from tourneyhub.engine.monster_dyp import Team
@@ -25,6 +27,7 @@ from tourneyhub.engine.remix import (
     RemixMatch,
     Replacement,
     allows_result,
+    check_picks,
     draw_next_round,
 )
 from tourneyhub.engine.tournaments import (
@@ -40,6 +43,7 @@ from tourneyhub.errors import (
     NotFoundError,
     RuleViolationError,
 )
+from tourneyhub.services.engine_errors import to_app_error
 from tourneyhub.services.knockout import _remove_knockout
 from tourneyhub.services.leagues import get_league
 from tourneyhub.services.public import _shared_league
@@ -49,9 +53,10 @@ from tourneyhub.services.tournaments.remix import (
     RemixKnockout,
     disabled_players,
     left_player_ids,
-    next_draw_plan,
     remix_knockout,
+    replacement_options,
     standing_players,
+    tournament_players,
 )
 from tourneyhub.services.tournaments.shared import (
     _load_tournament,
@@ -66,7 +71,7 @@ from tourneyhub.services.tournaments.shared import (
 )
 
 type RemixMatchState = Literal["bye", "played", "on_field", "ready"]
-type RemixPlayerStatus = Literal["still_in", "knocked_out", "replaced"]
+type RemixPlayerStatus = Literal["still_in", "knocked_out", "replaced", "not_qualified"]
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -125,24 +130,26 @@ class RemixRoundView:
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class RemixNextDrawView:
-    """What the next draw would do now (FR-049, BR-148, BR-149).
+    """The organizer's choices for the next draw (FR-049, BR-148, BR-149).
 
-    `replacements` come in for players who left, the replaced player with the
-    best group-phase standing first; `staying_player_ids` have left but stay in
-    the draw without a replacement, since nobody is available.
+    `players_to_replace` have left and can be replaced, best group-phase
+    standing first; each one without a pick stays in the draw and their pair
+    loses by walkover (BR-149). `candidate_ids` can come in for them, in the
+    order of the organizer's list (`replacement_candidates`).
     """
 
-    replacements: tuple[Replacement, ...]
-    staying_player_ids: tuple[UUID, ...]
+    players_to_replace: tuple[UUID, ...]
+    candidate_ids: tuple[UUID, ...]
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class RemixPlayerView:
-    """A knockout player, for the organizer's disable switch (FR-044, BR-147).
+    """A player of the tournament, for the organizer's disable switch (FR-044, BR-147).
 
     `entry_id` is the player's main entry, which the disable route takes.
-    `status`: `still_in`, `knocked_out`, or `replaced` once a replacement came
-    in for them (BR-153).
+    `status`: `still_in`, `knocked_out`, `replaced` once a replacement came
+    in for them (BR-153), or `not_qualified` for a player who never played in
+    the knockout; they can still be picked as a replacement (BR-148).
     """
 
     player_id: UUID
@@ -159,9 +166,10 @@ class RemixKnockoutView:
     knockout will have, of which only `rounds` are drawn so far.
     `can_draw_next` says the organizer can draw the next round (BR-140), and
     `left_player_ids` are all the players who have left but stay in (FR-049).
-    The organizer's view also has `next_draw`, the replacements the next draw
-    would make, while it can be drawn, and `players`, the knockout's players
-    by group-phase standing; the share link's has neither (None and empty).
+    The organizer's view also has `next_draw`, whom the next draw can replace
+    and by whom, while it can be drawn, and `players`, every player of the
+    tournament by group-phase standing; the share link's has neither (None
+    and empty).
     """
 
     phase_id: UUID
@@ -184,6 +192,7 @@ def draw_knockout_round(
     tournament_id: UUID,
     user_id: UUID,
     expected_round_no: int,
+    replacements: Iterable[Replacement],
     clock: Clock,
 ) -> RemixKnockoutView:
     """Draw the next round of a Lord have mercy knockout (BR-140 to BR-149, BR-156).
@@ -193,12 +202,12 @@ def draw_knockout_round(
     round with the third-place match among the semifinal losers (BR-141,
     BR-142, BR-144); the lots hold no draw counter, so the same players always
     give the same pairs (ADR-010, BR-156). A player whose main entry is
-    disabled now has left: the best-placed player who is knocked out comes in
-    for them, or with nobody available they are drawn like everyone else
-    (BR-147 to BR-149). The plan is the one `GET …/knockout/rounds` shows in
-    `next_draw`, and each replacement is stored on their side-player row. The
-    round takes the free fields, the third-place match after the final
-    (BR-130), and locks the winners of the round before (BR-146).
+    disabled now has left: each of `replacements`, the organizer's picks,
+    comes in for one of them, and one without a pick is drawn like everyone
+    else (BR-147 to BR-149). Each replacement is stored on their side-player
+    row (BR-155). The round takes the free fields, the third-place match
+    after the final (BR-130), and locks the winners of the round before
+    (BR-146).
 
     A closed season is 409 `season_closed`, a tournament not in progress 409
     `tournament_not_in_progress` (detail `state`), no knockout 404
@@ -207,7 +216,12 @@ def draw_knockout_round(
     drawn plus one 409 `round_number_changed` (detail `current_round_no`, the
     newest round's), so a repeat draws nothing (ADR-008), and a match of the
     newest round without a result 422 `round_not_complete` (detail
-    `matches_left`).
+    `matches_left`). Picks are checked under the lock (`check_picks`), each
+    refusal a 422 with detail `player_ids`: a player picked or replaced twice
+    `replacement_given_twice`, a replaced player who has not left or is not
+    in the next draw `replaced_player_not_left`, and a picked player who is
+    still in, disabled, replaced or not in the tournament
+    `not_a_replacement_candidate` (FR-049, BR-148, BR-153).
     """
     league, tournament = _lock_tournament(
         session,
@@ -232,13 +246,18 @@ def draw_knockout_round(
             not match.has_bye and match.outcome is None for match in state.newest_round
         )
         raise RuleViolationError(ErrorCode.ROUND_NOT_COMPLETE, matches_left=left)
+    picks = tuple(replacements)
+    try:
+        check_picks(
+            state,
+            picks,
+            players=tournament_players(tournament),
+            disabled=disabled_players(tournament),
+        )
+    except EngineError as err:
+        raise to_app_error(err) from err
     now = clock()
-    drawn = draw_next_round(
-        state,
-        rng_seed=tournament.rng_seed,
-        disabled=disabled_players(tournament),
-        standing=standing_players(tournament),
-    )
+    drawn = draw_next_round(state, rng_seed=tournament.rng_seed, replacements=picks)
     remix.phase.rounds.append(_stored_round(expected_round_no, drawn, now))
     tournament.updated_at = now
     session.flush()  # the matches exist before a field references one
@@ -341,8 +360,8 @@ def view_knockout_rounds(
     knockout is 422 `format_not_supported` (detail `format`, `mode`), and its
     rounds are read with `…/bracket`. An unknown tournament, one of another
     league and, with `past_setup`, one in setup are 404 `tournament_not_found`
-    (FR-070). With `organizer`, the view also has the next draw's plan and the
-    players (FR-049).
+    (FR-070). With `organizer`, the view also has the next draw's choices and
+    the players (FR-049).
     """
     tournament = _load_tournament(
         session, league=league, tournament_id=tournament_id, past_setup=past_setup
@@ -512,10 +531,11 @@ def _remix_view(
     next_draw: RemixNextDrawView | None = None
     players: tuple[RemixPlayerView, ...] = ()
     if organizer:
-        plan = next_draw_plan(tournament, remix)
-        if plan is not None:
+        options = replacement_options(tournament, remix)
+        if options is not None:
             next_draw = RemixNextDrawView(
-                replacements=plan.replacements, staying_player_ids=plan.staying
+                players_to_replace=options.players_to_replace,
+                candidate_ids=options.candidates,
             )
         players = _player_views(tournament, remix)
     return RemixKnockoutView(
@@ -545,7 +565,11 @@ def _remix_view(
 def _player_views(
     tournament: Tournament, remix: RemixKnockout
 ) -> tuple[RemixPlayerView, ...]:
-    """The knockout's players by group-phase standing (FR-044, BR-147, BR-153)."""
+    """Every player of the tournament by group-phase standing (FR-044, BR-147, BR-153).
+
+    The players who did not qualify are listed too, so the organizer can
+    name them as candidates and skip one who went home (BR-148).
+    """
     state = remix.state
     entry_of = {
         PlayerId(member.player_id): entry
@@ -559,6 +583,8 @@ def _player_views(
     }
 
     def status(player_id: PlayerId) -> RemixPlayerStatus:
+        if player_id not in state.knockout_players:
+            return "not_qualified"
         if player_id in state.replaced:
             return "replaced"
         return "still_in" if player_id in state.still_in else "knocked_out"
@@ -570,7 +596,5 @@ def _player_views(
             status=status(player_id),
             is_disabled=entry_of[player_id].is_disabled,
         )
-        for player_id in sorted(
-            state.players, key=lambda p: (order.get(p, len(order)), p)
-        )
+        for player_id in sorted(entry_of, key=lambda p: (order.get(p, len(order)), p))
     )

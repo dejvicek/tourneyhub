@@ -120,3 +120,46 @@ class PlayerOnAnotherFieldError(EngineError):
         super().__init__(player_ids, field_ids)
         self.player_ids = player_ids
         self.field_ids = field_ids
+
+
+class ReplacementGivenTwiceError(EngineError):
+    """A player is picked, or replaced, twice in one draw (BR-148, FR-049).
+
+    `player_ids` are the players given twice, lowest id first.
+    """
+
+    def __init__(self, *, player_ids: tuple[UUID, ...]) -> None:
+        super().__init__(player_ids)
+        self.player_ids = player_ids
+
+
+class ReplacedPlayerNotLeftError(EngineError):
+    """A pick replaces a player who has not left (BR-147, BR-148, FR-049).
+
+    The player is not in the next draw, or is not disabled. `player_ids` are
+    those players, lowest id first.
+    """
+
+    def __init__(self, *, player_ids: tuple[UUID, ...]) -> None:
+        super().__init__(player_ids)
+        self.player_ids = player_ids
+
+
+class NotAReplacementCandidateError(EngineError):
+    """A picked player cannot come in as a replacement (BR-148, BR-153, FR-049).
+
+    The player is still in, disabled, was replaced, or is not a player of
+    the tournament. `player_ids` are those players, lowest id first.
+    """
+
+    def __init__(self, *, player_ids: tuple[UUID, ...]) -> None:
+        super().__init__(player_ids)
+        self.player_ids = player_ids
+
+
+class NoByeFreeError(EngineError):
+    """A late entry finds no bye it may take in a knockout (BR-045).
+
+    Every first-round match has a result, or every entry with a bye already
+    has a second-round result, or the bracket has no bye left.
+    """

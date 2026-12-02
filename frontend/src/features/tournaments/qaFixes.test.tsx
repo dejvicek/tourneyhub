@@ -69,6 +69,21 @@ describe("wording and numbers", () => {
     expect(within(rows[4] ?? table).getByText("Disabled")).toBeInTheDocument();
   });
 
+  it("FR-060: the between-rounds standings show each player's sit-outs", async () => {
+    renderAt(at(paths.betweenRounds, "Monster DYP"));
+    const table = await screen.findByRole("table");
+
+    expect(
+      within(table).getByRole("columnheader", { name: "Rounds sat out" }),
+    ).toBeInTheDocument();
+    const rows = within(table).getAllByRole("row").slice(1);
+    for (const row of rows) {
+      expect(within(row).getAllByRole("cell").at(-1)?.textContent).toMatch(
+        /^\d+$/,
+      );
+    }
+  });
+
   it("D22: Czech counts wins and losses with the right plural", async () => {
     await inLanguage("cs");
     renderAt(at(paths.groupPhaseDone, "Round robin night"));
@@ -123,9 +138,7 @@ describe("D24, D25: the tournament header", () => {
         }),
       ).toBeEnabled();
     });
-    await user.click(
-      screen.getByRole("button", { name: "Menu: language and account" }),
-    );
+    await user.click(screen.getByRole("button", { name: "Tournament menu" }));
     const menu = await screen.findByRole("menu");
     expect(
       within(menu).getByRole("menuitemradio", { name: "English" }),
@@ -134,7 +147,7 @@ describe("D24, D25: the tournament header", () => {
       within(menu).getByRole("menuitemradio", { name: "Čeština" }),
     );
     expect(
-      await screen.findByRole("button", { name: "Nabídka: jazyk a účet" }),
+      await screen.findByRole("button", { name: "Nabídka turnaje" }),
     ).toBeInTheDocument();
     expect(i18n.resolvedLanguage).toBe("cs");
     // FR-081: the choice is saved to the account (PATCH /me) first.
@@ -155,7 +168,7 @@ describe("D24, D25: the tournament header", () => {
       }),
     ).toBeInTheDocument();
     expect(
-      screen.queryByRole("button", { name: "Menu: language and account" }),
+      screen.queryByRole("button", { name: "Tournament menu" }),
     ).not.toBeInTheDocument();
   });
 });

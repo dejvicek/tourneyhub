@@ -12,6 +12,7 @@ from tourneyhub.api.tournament_models import (
     FieldCreate,
     FieldRead,
     FinishWrite,
+    GoalsPerGameWrite,
     HalvesWrite,
     LateEntryWrite,
     MatchRead,
@@ -180,11 +181,6 @@ def start_tournament(
     return TournamentRead.model_validate(tournament)
 
 
-# The summary below is API text (openapi.json) and was left as it is: "until the
-# first result". FR-036 and BR-096 say "while no match in the tournament has a
-# result", which is also true again once every result is cleared (FR-053). The
-# service already refuses on any result, so only the text changes, in the #48
-# follow-up (issue to open after approval).
 @router.post("/tournaments/{tournament_id}/back-to-setup", responses=_WRITE_ERRORS)
 def back_to_setup(
     league_id: UUID,
@@ -194,11 +190,13 @@ def back_to_setup(
     user: CurrentUserDep,
     clock: ClockDep,
 ) -> TournamentRead:
-    """Take a started tournament back to setup until the first result (FR-036).
+    """Take a started tournament back to setup while no match has a result (FR-036).
 
-    A tournament that is not in progress is 409 `tournament_not_in_progress`;
-    one with a result is 422 `tournament_has_results`. The schedule goes; the
-    entries, seeds and draws stay.
+    Allowed only while no match in the tournament has a result (BR-096), which
+    is also true again once every result is cleared. A tournament that is not in
+    progress is 409 `tournament_not_in_progress`; one with a result is 422
+    `tournament_has_results`. The schedule goes; the entries, seeds and draws
+    stay.
     """
     tournament = tournament_service.back_to_setup(
         session,
@@ -656,6 +654,34 @@ def set_tiebreakers(
     return TournamentRead.model_validate(tournament)
 
 
+@router.put("/tournaments/{tournament_id}/goals-per-game", responses=_WRITE_ERRORS)
+def set_goals_per_game(
+    league_id: UUID,
+    tournament_id: UUID,
+    body: GoalsPerGameWrite,
+    session: SessionDep,
+    user: CurrentUserDep,
+    clock: ClockDep,
+) -> TournamentRead:
+    """Set the goals per game, in setup or while the tournament runs (BR-123).
+
+    The number is a guide for the score counter, so no entered score is
+    checked against it. Returns the whole tournament.
+
+    409: `tournament_not_in_progress` (the tournament is finished; detail
+    `state`) or `season_closed`.
+    """
+    tournament = tournament_service.set_goals_per_game(
+        session,
+        league_id=league_id,
+        tournament_id=tournament_id,
+        user_id=user.id,
+        goals_per_game=body.goals_per_game,
+        clock=clock,
+    )
+    return TournamentRead.model_validate(tournament)
+
+
 @router.post(
     "/tournaments/{tournament_id}/fields",
     status_code=HTTPStatus.CREATED,
@@ -840,6 +866,8 @@ def places_read(places: PlacesView) -> PlacesRead:
                     group_place=row.group_place,
                     group_format=places.group_format,
                     partner_entry_id=row.partner_entry_id,
+                    replaced_by_entry_id=row.replaced_by_entry_id,
+                    came_in_for_entry_id=row.came_in_for_entry_id,
                 ),
             )
             for row in places.rows
@@ -926,9 +954,10 @@ def add_late_entry(
     user: CurrentUserDep,
     clock: ClockDep,
 ) -> ParticipantRead:
-    """Add a late player to a running Swiss or Monster DYP (FR-047, BR-067).
+    """Add a late player or pair to a Swiss or Monster DYP, or into a bye (FR-047).
 
-    The player comes from the league's list and starts on 0 points; they are
+    BR-045, BR-067. `player_ids` is one player, or in Doubles a pair of two. The
+    players come from the league's list; the entry starts on 0 points and is
     drawn from the next round on, also while a round is in play. Missed rounds
     earn nothing and count as sit-outs for the sit-out order only.
     `from_round_no` must be the newest group round's number plus one, else 409
@@ -937,15 +966,24 @@ def add_late_entry(
     409 `season_closed`, a tournament not in progress 409
     `tournament_not_in_progress`. A group phase that is not a Swiss or Monster
     DYP is 422 `format_not_supported`, a started knockout 422
-    `group_phase_locked`, a DYP or Doubles 422 `late_entry_not_allowed`, and a
-    player already picked 422 `player_already_in_tournament`.
+    `group_phase_locked`, a DYP 422 `late_entry_not_allowed`, a number of
+    players the type does not enter 422 `wrong_entry_size` with `expected`,
+    and a player already picked 422 `player_already_in_tournament`.
+
+    A Singles or Doubles knockout without a group phase takes a late entry only
+    in place of a bye (BR-045), with `from_round_no` 1 (else 409
+    `round_number_changed` with `current_round_no` 0): the entry gets the next
+    seed and the bye of the lowest-seeded entry that has one and no
+    second-round result, and the two play a normal first-round match. Once
+    every first-round match has a result, or no such bye is left, it is 422
+    `no_bye_free`; a DYP knockout is 422 `late_entry_not_allowed`.
     """
     participant = tournament_service.add_late_entry(
         session,
         league_id=league_id,
         tournament_id=tournament_id,
         user_id=user.id,
-        player_id=body.player_id,
+        player_ids=body.player_ids,
         from_round_no=body.from_round_no,
         clock=clock,
     )

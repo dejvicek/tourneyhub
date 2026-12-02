@@ -67,6 +67,18 @@ export function simpleOutcome(
   return { kind: "win", winner: a > b ? "side_1" : "side_2", a, b };
 }
 
+/**
+ * BR-123: a game score where neither side reached the goals per game, such as
+ * 5:3 with 10. The screen warns; the score is saved all the same.
+ */
+export function belowGoals(
+  a: number | null,
+  b: number | null,
+  goalsPerGame: number,
+): boolean {
+  return a !== null && b !== null && Math.max(a, b) < goalsPerGame;
+}
+
 export function simpleWrite(outcome: SimpleOutcome): ResultWrite | null {
   switch (outcome.kind) {
     case "winnerOnly":

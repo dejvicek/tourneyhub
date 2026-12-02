@@ -106,12 +106,28 @@ function FinishedContent() {
     });
   };
 
+  // BR-151: a replacement among the winners earns points of their own.
+  const winnerRows = winners.flatMap((group) => group.rows);
+  const samePoints = winnerRows.every(
+    (row) => row.points_per_player === first?.points_per_player,
+  );
   const earn =
     first === undefined
       ? null
-      : isPair(first)
-        ? t("finals.finished.earnsEach", { count: first.points_per_player })
-        : t("finals.finished.earnsOwn", { count: first.points_per_player });
+      : !samePoints
+        ? winnerRows
+            .map((row) =>
+              t("finals.finished.reason.named", {
+                name: roster.entry(row.entry_id),
+                reason: t("finals.finished.earnsOwn", {
+                  count: row.points_per_player,
+                }),
+              }),
+            )
+            .join(" ")
+        : isPair(first)
+          ? t("finals.finished.earnsEach", { count: first.points_per_player })
+          : t("finals.finished.earnsOwn", { count: first.points_per_player });
   const how =
     first === undefined
       ? null
