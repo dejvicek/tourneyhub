@@ -306,6 +306,7 @@ def _match_slots(tournament: Tournament) -> list[MatchSlot]:
             has_bye=any(side.is_bye for side in match.sides),
             has_result=match.outcome is not None,
             requeued_at=match.requeued_at,
+            held=match.held_at is not None,
         )
         for phase in tournament.phases
         for round_ in phase.rounds

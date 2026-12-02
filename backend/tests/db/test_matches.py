@@ -151,6 +151,16 @@ def match(
             "ck_matches_requeued_at",
             id="BR-132-requeued-result",
         ),
+        pytest.param(
+            "outcome = 'side_1', result_entered_at = now(), held_at = now()",
+            "ck_matches_held_at",
+            id="BR-136-held-result",
+        ),
+        pytest.param(
+            "held_at = now(), requeued_at = now()",
+            "ck_matches_held_not_requeued",
+            id="BR-136-held-requeued",
+        ),
         pytest.param("position = 0", "ck_matches_position", id="position"),
         pytest.param("kind = 'final'", "ck_matches_match_kind", id="kind"),
     ],

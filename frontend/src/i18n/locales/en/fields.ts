@@ -16,7 +16,7 @@ export const fields = {
   },
   waiting: {
     title: "Waiting for a field",
-    rule: "Nobody plays on two fields at once. When a field frees up, it takes the first match whose players are all free.",
+    rule: "Nobody plays on two fields at once. When a field frees up, it takes the first match whose players are all free and skips held matches.",
     none: "No match is waiting.",
     position: "Number {{position}}: ",
     put: "Put on a field",
@@ -27,12 +27,18 @@ export const fields = {
     reasonBusy_other:
       "Round {{round}}. Waits for {{names}}, who are on Field {{field}}.",
     reasonBoth: "Round {{round}}. Both sides are still on a field.",
+    held: "Held",
+    reasonHeld:
+      "Round {{round}}. Held: it gets a field only when you put it on one or release it.",
+    release: "Release",
   },
   move: {
     title: "Move this match",
     putTitle: "Put this match on a field",
     nowOn: "{{match}}, now on Field {{number}}.",
     nowWaiting: "{{match}}, number {{position}} in line.",
+    nowHeld:
+      "{{match}}, held: it keeps its place in line but gets no field until you put it on one or release it.",
     options: "Where it goes",
     here: "Where it is now.",
     busySwap: "Busy with {{match}}; choose it to swap the two matches.",
@@ -42,7 +48,7 @@ export const fields = {
     free: "Free.",
     waitingTitle: "Back to waiting",
     waitingText:
-      "Off the field. It waits for the next free field like any other match.",
+      "Off the field and held. It keeps its place in line but gets no field until you put it on one or release it.",
     to: "Move to Field {{number}}",
     swap: "Swap with Field {{number}}",
     stay: "Keep it on Field {{number}}",

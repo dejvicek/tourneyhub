@@ -313,13 +313,14 @@ _TOURNAMENT_INVARIANTS = {
         JOIN tournament_phases ph ON ph.id = r.phase_id
         WHERE ph.format IN ('swiss', 'monster_dyp') AND x.score_1 IS NULL
     """,
-    "a field with a match of another tournament, with a result or requeued": """
+    "a field with a match of another tournament, with a result, requeued or held": """
         SELECT f.id FROM fields f
         JOIN matches m ON m.id = f.match_id
         JOIN rounds r ON r.id = m.round_id
         JOIN tournament_phases ph ON ph.id = r.phase_id
         WHERE ph.tournament_id <> f.tournament_id
             OR m.outcome IS NOT NULL OR m.requeued_at IS NOT NULL
+            OR m.held_at IS NOT NULL
     """,
     "an entry in two matches of one round (BR-051)": """
         SELECT m.round_id, s.entry_id

@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 
 import type { components } from "@/api/schema";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { FieldBadge } from "@/features/tournaments/play/FieldBadge";
 import type { PlayModel } from "@/features/tournaments/play/model";
@@ -91,6 +92,11 @@ export function FieldCard({
                 >
                   <span className="text-body-sm">
                     {names.match(waiting.match.sides)}
+                    {w.held && (
+                      <Badge variant="warning" className="ml-2 align-middle">
+                        {t("fields.waiting.held")}
+                      </Badge>
+                    )}
                     {blocked && (
                       <span className="block text-caption text-muted-foreground">
                         {t("fields.card.blocked")}

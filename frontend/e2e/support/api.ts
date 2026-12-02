@@ -140,6 +140,8 @@ export interface FieldsOf {
   fields: { id: string; number: number; match_id: string | null }[];
   /** The waiting list, in the order the matches get a field (FR-092). */
   waiting: string[];
+  /** The waiting matches no field takes until placed or released (BR-136). */
+  held: string[];
   /** Every player of each match. */
   players: Map<string, string[]>;
 }
@@ -159,6 +161,7 @@ export async function fieldsOf(
   const body = (await response.json()) as {
     fields: FieldsOf["fields"];
     waiting: string[];
+    held: string[];
     rounds: {
       matches: { id: string; sides: { player_ids: string[] }[] }[];
     }[];
@@ -166,6 +169,7 @@ export async function fieldsOf(
   return {
     fields: body.fields.toSorted((a, b) => a.number - b.number),
     waiting: body.waiting,
+    held: body.held,
     players: new Map(
       body.rounds.flatMap((round) =>
         round.matches.map((match) => [

@@ -3,6 +3,8 @@ import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 
 import type { components } from "@/api/schema";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { fieldMutations } from "@/features/fields/api";
 import type { PlayModel } from "@/features/tournaments/play/model";
 import { StandingsPanel } from "@/features/tournaments/play/StandingsPanel";
@@ -25,7 +27,8 @@ interface FieldsViewProps {
 
 /**
  * Screen 6b: the fields now playing and the matches waiting for one
- * (FR-090–FR-094, BR-130–BR-135).
+ * (FR-090–FR-094, BR-130–BR-136). A held match is marked and can be
+ * released.
  */
 export function FieldsView({
   leagueId,
@@ -133,6 +136,14 @@ export function FieldsView({
                           })}
                         </span>
                         {names.match(info.match.sides)}
+                        {waiting.held && (
+                          <Badge
+                            variant="warning"
+                            className="ml-2 align-middle"
+                          >
+                            {t("fields.waiting.held")}
+                          </Badge>
+                        )}
                       </p>
                       <p className="text-body-sm text-muted-foreground">
                         {waitingReason(
@@ -142,17 +153,46 @@ export function FieldsView({
                           waiting,
                         )}
                       </p>
-                      <Link
-                        to={moveHref(waiting.match_id)}
-                        className="inline-flex min-h-11 items-center text-body-md font-bold text-secondary-foreground underline underline-offset-4"
-                      >
-                        {t("fields.waiting.put")}
-                        <span className="sr-only">
-                          {t("roundRobin.schedule.matchSuffix", {
-                            match: names.match(info.match.sides),
-                          })}
-                        </span>
-                      </Link>
+                      <div className="flex flex-wrap items-center gap-x-4">
+                        <Link
+                          to={moveHref(waiting.match_id)}
+                          className="inline-flex min-h-11 items-center text-body-md font-bold text-secondary-foreground underline underline-offset-4"
+                        >
+                          {t("fields.waiting.put")}
+                          <span className="sr-only">
+                            {t("roundRobin.schedule.matchSuffix", {
+                              match: names.match(info.match.sides),
+                            })}
+                          </span>
+                        </Link>
+                        {waiting.held && (
+                          <Button
+                            type="button"
+                            variant="text"
+                            className="px-0 font-bold text-secondary-foreground"
+                            disabled={place.isPending}
+                            onClick={() => {
+                              // Waiting to waiting releases it (BR-136, ADR-008).
+                              place.mutate({
+                                placements: [
+                                  {
+                                    match_id: waiting.match_id,
+                                    field_id: null,
+                                    from_field_id: null,
+                                  },
+                                ],
+                              });
+                            }}
+                          >
+                            {t("fields.waiting.release")}
+                            <span className="sr-only">
+                              {t("roundRobin.schedule.matchSuffix", {
+                                match: names.match(info.match.sides),
+                              })}
+                            </span>
+                          </Button>
+                        )}
+                      </div>
                     </div>
                   </li>
                 );

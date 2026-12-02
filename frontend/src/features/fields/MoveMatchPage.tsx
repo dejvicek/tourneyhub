@@ -29,10 +29,14 @@ export function MoveMatchPage() {
                 match: names.match(info.match.sides),
                 number: info.field?.number ?? 0,
               })
-            : t("fields.move.nowWaiting", {
-                match: names.match(info.match.sides),
-                position: info.queue ?? 0,
-              })
+            : info.held
+              ? t("fields.move.nowHeld", {
+                  match: names.match(info.match.sides),
+                })
+              : t("fields.move.nowWaiting", {
+                  match: names.match(info.match.sides),
+                  position: info.queue ?? 0,
+                })
           : undefined
       }
     >

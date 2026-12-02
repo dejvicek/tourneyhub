@@ -44,30 +44,37 @@ export function ScheduleView({ model, resultHref }: ScheduleViewProps) {
         const onField = infos.filter(
           (i) => i.match.outcome === null && i.field !== undefined,
         ).length;
-        const waiting = infos.length - played - onField;
+        // A held match waits for the organizer, not for a field (BR-136).
+        const held = infos.filter((i) => i.held).length;
+        const waiting = infos.length - played - onField - held;
         const status =
           played === infos.length
             ? t("roundRobin.schedule.allPlayed", {
                 played,
                 total: infos.length,
               })
-            : played === 0 && onField === 0
+            : played === 0 && onField === 0 && held === 0
               ? t("roundRobin.schedule.roundWaiting")
-              : parts.format([
-                  ...(played > 0
-                    ? [t("roundRobin.schedule.played", { count: played })]
-                    : []),
-                  ...(onField > 0
-                    ? [t("roundRobin.schedule.onFields", { count: onField })]
-                    : []),
-                  ...(waiting > 0
-                    ? [
-                        t("roundRobin.schedule.waitingCount", {
-                          count: waiting,
-                        }),
-                      ]
-                    : []),
-                ]);
+              : played === 0 && onField === 0 && waiting === 0
+                ? t("roundRobin.schedule.roundHeld")
+                : parts.format([
+                    ...(played > 0
+                      ? [t("roundRobin.schedule.played", { count: played })]
+                      : []),
+                    ...(onField > 0
+                      ? [t("roundRobin.schedule.onFields", { count: onField })]
+                      : []),
+                    ...(waiting > 0
+                      ? [
+                          t("roundRobin.schedule.waitingCount", {
+                            count: waiting,
+                          }),
+                        ]
+                      : []),
+                    ...(held > 0
+                      ? [t("roundRobin.schedule.heldCount", { count: held })]
+                      : []),
+                  ]);
         const headingId = `round-${round.id}`;
         return (
           <section

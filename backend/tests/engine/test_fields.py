@@ -13,6 +13,7 @@ from tourneyhub.engine.fields import (
     MatchSlot,
     Placement,
     fill_fields,
+    held_after,
     next_field_number,
     place_by_hand,
     waiting_order,
@@ -47,6 +48,7 @@ def match(
     has_result: bool = False,
     requeued_at: datetime | None = None,
     side_unknown: bool = False,
+    held: bool = False,
 ) -> MatchSlot:
     return MatchSlot(
         match_id=mid(n),
@@ -60,6 +62,7 @@ def match(
         has_bye=has_bye,
         has_result=has_result,
         requeued_at=requeued_at,
+        held=held,
     )
 
 
@@ -349,6 +352,99 @@ def test_fr093_a_match_sent_back_does_not_take_a_field_in_the_same_request() -> 
     assert on_fields(placed) == {1: 2, 2: None}
 
 
+def test_br136_a_match_sent_back_is_held_at_the_next_fill() -> None:
+    # Field 1 is free after match 1 goes back; match 2 waits for Field 2.
+    matches = [match(1, on=players(1, 2)), match(2, on=players(3, 4))]
+    placed = place_by_hand(
+        matches=matches,
+        fields=[field(1, mid(1)), field(2, mid(2))],
+        placements=[HandPlacement(match_id=mid(1), field_id=None)],
+    )
+    held = [replace(matches[0], held=True), matches[1]]
+
+    assert on_fields(placed) == {1: None, 2: 2}
+    assert fill_fields(matches=held, fields=placed) == ()
+
+
+def test_br136_a_held_match_keeps_its_place_in_the_waiting_order() -> None:
+    matches = [match(1), match(2, held=True), match(3)]
+
+    order = waiting_order(matches=matches, fields=[])
+
+    assert ids(order) == [1, 2, 3]
+    assert [slot.held for slot in order] == [False, True, False]
+
+
+def test_br136_a_free_field_skips_a_held_match() -> None:
+    matches = [match(1, held=True), match(2)]
+
+    placements = fill_fields(matches=matches, fields=[field(1)])
+
+    assert placements == (Placement(field_id=fid(1), match_id=mid(2)),)
+
+
+def test_br136_a_free_field_stays_free_when_only_held_matches_wait() -> None:
+    assert fill_fields(matches=[match(1, held=True)], fields=[field(1)]) == ()
+
+
+def test_br133_br136_a_held_match_placed_by_hand_takes_its_field() -> None:
+    matches = [match(1, held=True), match(2)]
+
+    placed = place_by_hand(
+        matches=matches,
+        fields=[field(1)],
+        placements=[HandPlacement(match_id=mid(1), field_id=fid(1))],
+    )
+
+    assert on_fields(placed) == {1: 1}
+
+
+def test_br136_a_held_match_named_with_no_field_is_released_and_takes_one() -> None:
+    matches = [match(1, held=True), match(2)]
+    placements = [HandPlacement(match_id=mid(1), field_id=None)]
+
+    placed = place_by_hand(matches=matches, fields=[field(1)], placements=placements)
+
+    assert held_after(fields=[field(1)], placements=placements) == {mid(1): False}
+    assert on_fields(placed) == {1: 1}
+
+
+def test_br133_br136_held_after_a_placement() -> None:
+    fields = [field(1, mid(1)), field(2, mid(2)), field(3)]
+    placements = [
+        HandPlacement(match_id=mid(1), field_id=None),
+        HandPlacement(match_id=mid(2), field_id=fid(3)),
+        HandPlacement(match_id=mid(3), field_id=fid(1)),
+    ]
+
+    held = held_after(fields=fields, placements=placements)
+
+    assert held == {mid(1): True, mid(2): False, mid(3): False}
+
+
+def test_br136_prd_example_a_released_match_takes_the_field_before_the_next() -> None:
+    # BR-136: one field plays M4, and M5 (held) and M6 wait. The organizer
+    # releases M5; when M4's result comes in, the field takes M5, not M6.
+    m4, m5, m6 = match(4), match(5, held=True), match(6)
+    fields = [field(1, mid(4))]
+    assert ids(waiting_order(matches=[m4, m5, m6], fields=fields)) == [5, 6]
+
+    released = replace(m5, held=False)
+    assert fill_fields(matches=[m4, released, m6], fields=fields) == ()
+    m4_played = replace(m4, has_result=True)
+    placements = fill_fields(matches=[m4_played, released, m6], fields=[field(1)])
+
+    assert placements == (Placement(field_id=fid(1), match_id=mid(5)),)
+
+
+def test_br136_prd_example_without_the_release_the_field_takes_m6() -> None:
+    m4_played, m5, m6 = match(4, has_result=True), match(5, held=True), match(6)
+
+    placements = fill_fields(matches=[m4_played, m5, m6], fields=[field(1)])
+
+    assert placements == (Placement(field_id=fid(1), match_id=mid(6)),)
+
+
 def test_br133_a_placement_by_hand_ahead_of_the_order_holds() -> None:
     matches = [match(1), match(2), match(3, round_no=4)]
 
@@ -435,9 +531,9 @@ def test_adr009_impossible_placements_are_a_caller_bug(
 class Evening:
     """Fields and matches changed the way the service changes them (DATA-MODEL §4.6).
 
-    `sent_back` holds the matches the last write sent back to waiting: only
-    they may wait while a field is free and their players are not on one.
-    `named` holds the matches the last write placed by hand: only they move.
+    A match taken off its field is held until it is placed, released or
+    played (BR-136): only held matches may wait while a field is free and
+    their players are not on one. `named` holds the matches the last write placed by hand: only they move.
     """
 
     def __init__(self, matches: list[MatchSlot], field_count: int) -> None:
@@ -445,7 +541,6 @@ class Evening:
         self.fields: tuple[FieldSlot, ...] = tuple(
             field(n) for n in range(1, field_count + 1)
         )
-        self.sent_back: frozenset[MatchId] = frozenset()
         self.named: frozenset[MatchId] = frozenset()
         self.clock = T0
         self.fill()
@@ -455,7 +550,7 @@ class Evening:
         for f in fields:
             if f.match_id is not None and before.get(f.field_id) != f.match_id:
                 slot = self.matches[f.match_id]
-                self.matches[f.match_id] = replace(slot, requeued_at=None)
+                self.matches[f.match_id] = replace(slot, requeued_at=None, held=False)
         self.fields = fields
 
     def fill(self) -> None:
@@ -469,7 +564,6 @@ class Evening:
                 for f in self.fields
             )
         )
-        self.sent_back = frozenset()
         self.named = frozenset()
 
     def add_field(self) -> None:
@@ -491,7 +585,9 @@ class Evening:
 
     def enter_result(self, match_id: MatchId) -> None:
         slot = self.matches[match_id]
-        self.matches[match_id] = replace(slot, has_result=True, requeued_at=None)
+        self.matches[match_id] = replace(
+            slot, has_result=True, requeued_at=None, held=False
+        )
         self.fields = tuple(
             replace(f, match_id=None) if f.match_id == match_id else f
             for f in self.fields
@@ -517,9 +613,16 @@ class Evening:
             )
         except PlayerOnAnotherFieldError:
             return
+        for match_id, is_held in held_after(
+            fields=self.fields, placements=placements
+        ).items():
+            self.matches[match_id] = replace(self.matches[match_id], held=is_held)
         self.store(placed)
-        self.sent_back = frozenset(p.match_id for p in placements if p.field_id is None)
         self.named = frozenset(named)
+
+    def release(self, match_id: MatchId) -> None:
+        self.matches[match_id] = replace(self.matches[match_id], held=False)
+        self.fill()
 
 
 @st.composite
@@ -559,7 +662,12 @@ def _step(data: st.DataObject, evening: Evening) -> None:
         key=lambda match_id: match_id.int,
     )
     numbers = [f.number for f in evening.fields]
-    match draw(st.sampled_from(["add", "remove", "result", "clear", "place"])):
+    held = sorted(
+        (m.match_id for m in evening.matches.values() if m.held),
+        key=lambda match_id: match_id.int,
+    )
+    actions = ["add", "remove", "result", "clear", "place", "release"]
+    match draw(st.sampled_from(actions)):
         case "add":
             evening.add_field()
         case "remove":
@@ -568,6 +676,8 @@ def _step(data: st.DataObject, evening: Evening) -> None:
             evening.enter_result(draw(st.sampled_from(playable)))
         case "clear" if played:
             evening.clear_result(draw(st.sampled_from(played)))
+        case "release" if held:
+            evening.release(draw(st.sampled_from(held)))
         case "place" if playable:
             chosen = draw(
                 st.lists(st.sampled_from(playable), min_size=1, max_size=2, unique=True)
@@ -596,7 +706,11 @@ def _check_evening(evening: Evening, before: dict[MatchId, FieldId]) -> None:
     seen = [player for m in on for player in m.player_ids or ()]
     assert len(seen) == len(set(seen)), "BR-131: a player on two fields"
     assert all(not m.has_result and not m.has_bye and m.player_ids for m in on)
-    assert all(m.requeued_at is None for m in on)
+    assert all(m.requeued_at is None and not m.held for m in on)
+    assert all(
+        not (m.held and (m.has_result or m.requeued_at))
+        for m in evening.matches.values()
+    ), "BR-136: a held match with a result or requeued"
     numbers = [f.number for f in evening.fields]
     assert numbers
     assert len(numbers) == len(set(numbers))
@@ -607,9 +721,9 @@ def _check_evening(evening: Evening, before: dict[MatchId, FieldId]) -> None:
             for m in waiting_order(
                 matches=evening.matches.values(), fields=evening.fields
             )
-            if busy.isdisjoint(m.player_ids or ())
+            if busy.isdisjoint(m.player_ids or ()) and not m.held
         ]
-        assert set(playable) <= evening.sent_back, "BR-130: a free field left idle"
+        assert not playable, "BR-130: a free field left idle"
     # BR-133: only a placement by hand or a removed field moves a match on a field.
     now = {f.match_id: f.field_id for f in evening.fields if f.match_id is not None}
     kept = {f.field_id for f in evening.fields}

@@ -34,6 +34,8 @@ export interface MatchInfo {
   field: FieldRead | undefined;
   /** 1-based place in the waiting list, if it waits (FR-092). */
   queue: number | undefined;
+  /** It waits held: no field takes it until it is placed or released (BR-136). */
+  held: boolean;
 }
 
 export interface PlayModel {
@@ -72,8 +74,13 @@ export function buildModel(
   const fields = [...tournament.fields].sort((a, b) => a.number - b.number);
   const waiting =
     play?.waiting ??
-    tournament.waiting.map((match_id) => ({ match_id, busy: [] }));
+    tournament.waiting.map((match_id) => ({
+      match_id,
+      busy: [],
+      held: tournament.held.includes(match_id),
+    }));
   const queue = new Map(waiting.map((w, i) => [w.match_id, i + 1]));
+  const held = new Set(waiting.filter((w) => w.held).map((w) => w.match_id));
   const matches = new Map<string, MatchInfo>();
   for (const phase of tournament.phases) {
     const phaseRounds = tournament.rounds
@@ -88,6 +95,7 @@ export function buildModel(
           format: matchFormat(tournament, match.id) ?? phase.match_format,
           field: fields.find((field) => field.match_id === match.id),
           queue: queue.get(match.id),
+          held: held.has(match.id),
         });
       }
     }

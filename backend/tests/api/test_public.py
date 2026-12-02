@@ -346,6 +346,38 @@ def test_fr070_the_tournament_reads_as_the_organizer_sees_it(
     assert body["waiting"][0] == body["rounds"][1]["matches"][0]["id"]
 
 
+def test_fr070_fr092_the_share_link_marks_a_held_match(
+    client: TestClient,
+    league: League,
+    headers: dict[str, str],
+    make_started: Callable[..., Json],
+) -> None:
+    started = make_started(league, headers)
+    field = started["fields"][0]
+    placed = client.put(
+        f"/api/v1/leagues/{league.id}/tournaments/{started['id']}/fields/placements",
+        json={
+            "placements": [
+                {
+                    "match_id": field["match_id"],
+                    "field_id": None,
+                    "from_field_id": field["id"],
+                }
+            ]
+        },
+        headers=headers,
+    )
+    assert placed.status_code == 200, placed.text
+
+    response = client.get(_public(league, f"/tournaments/{started['id']}"))
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["held"] == [field["match_id"]]
+    assert field["match_id"] in body["waiting"]
+    assert body == placed.json()
+
+
 def test_fr060_the_share_link_shows_the_monster_dyp_standings(
     client: TestClient,
     league: League,
@@ -657,6 +689,7 @@ _PUBLIC_PROPERTIES: dict[str, set[str]] = {
         "entries",
         "fields",
         "goals_per_game",
+        "held",  # FR-092, BR-136: the waiting list marks a held match
         "id",
         "name",
         "phases",

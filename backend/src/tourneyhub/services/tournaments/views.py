@@ -478,7 +478,8 @@ class TournamentView:
     """The whole tournament: settings, entries, rounds, fields (ADR-009).
 
     `waiting` lists the matches waiting for a field in the order they get one,
-    computed on read (FR-092). The standings and places have reads of their
+    computed on read (FR-092); `held` lists those of them the organizer took
+    off a field, which no field takes by itself (BR-136). The standings and places have reads of their
     own (`read_play`, `read_places`); a tournament in setup has no rounds.
     """
 
@@ -496,6 +497,7 @@ class TournamentView:
     rounds: tuple[RoundView, ...]
     fields: tuple[FieldView, ...]
     waiting: tuple[UUID, ...]
+    held: tuple[UUID, ...]
 
 
 def _phase_view(phase: TournamentPhase) -> PhaseView:
@@ -614,6 +616,7 @@ def _view_of(tournament: Tournament, ranking: Sequence[RankedPlayer]) -> Tournam
             for field in tournament.fields
         ),
         waiting=tuple(slot.match_id for slot in waiting),
+        held=tuple(slot.match_id for slot in waiting if slot.held),
     )
 
 

@@ -3,7 +3,7 @@
 Field placements are stored; the application writes what `fill_fields` and
 `place_by_hand` return in the same transaction as the event that frees a field
 or makes a match playable. The waiting list is computed on every read
-(DATA-MODEL D10). BR-130 to BR-134.
+(DATA-MODEL D10). BR-130 to BR-134, BR-136.
 """
 
 from collections.abc import Iterable, Sequence
@@ -33,6 +33,9 @@ class MatchSlot:
         has_result: The match has a result or a walkover (D11).
         requeued_at: When the field the match was on was removed (BR-132);
             None otherwise.
+        held: The organizer took the match off its field and has not placed
+            or released it since (BR-133, BR-136). It keeps its place in the
+            waiting order, but no field takes it by itself.
     """
 
     match_id: MatchId
@@ -44,6 +47,7 @@ class MatchSlot:
     has_bye: bool
     has_result: bool
     requeued_at: datetime | None
+    held: bool
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -105,6 +109,8 @@ def waiting_order(
     and both its sides are known. Requeued matches come first, earliest
     first (BR-132); then the schedule order of BR-130: by phase, by round,
     then by match within the round, the third-place match after the others.
+    A held match keeps its place in that order (BR-136); `fill_fields`
+    skips it.
 
     Raises:
         ValueError: A match or a field is given twice, two fields hold one
@@ -145,8 +151,8 @@ def fill_fields(
     there (BR-133), so a placement by hand holds.
 
     Then each free field, lowest number first, takes the first match of the
-    waiting order none of whose players is on a field. A free field stays
-    free when no waiting match can be played on it.
+    waiting order that is not held (BR-136) and none of whose players is on a
+    field. A free field stays free when no waiting match can be played on it.
 
     Returns:
         The changed fields, lowest number first: a new match, or None for a
@@ -168,7 +174,7 @@ def fill_fields(
         replace(field, match_id=None) if field.field_id in let_go else field
         for field in fields
     )
-    waiting = list(waiting_order(matches=matches, fields=fields))
+    waiting = [m for m in waiting_order(matches=matches, fields=fields) if not m.held]
     busy = {
         player
         for field in fields
@@ -274,11 +280,16 @@ def place_by_hand(
     its new field, a swap both matches with their new fields, so a repeat
     changes nothing. A field that loses its match and is not named is free.
 
-    The free fields are then filled as by `fill_fields`, but not with a match
-    this request sends back to waiting: it waits in schedule order and can
-    take a field at the next fill. The filling never moves a match that is on
-    a field, so a placement by hand holds until the match has a result
-    (BR-133).
+    A match taken off its field (named with None) is held (BR-133, BR-136):
+    it keeps its place in schedule order but takes no field by itself. A
+    match named with None that was waiting already is released (BR-136): it
+    waits in its place like any other. The caller stores both; `held_after`
+    says which is which.
+
+    The free fields are then filled as by `fill_fields`, so a released match
+    can take a free field at once and a held one cannot. The filling never
+    moves a match that is on a field, so a placement by hand holds until the
+    match has a result (BR-133).
 
     Returns:
         Every field with its match afterwards, in the order of `fields`.
@@ -308,14 +319,33 @@ def place_by_hand(
             kept = target[field.field_id]
         placed.append(replace(field, match_id=kept))
     _refuse_players_on_two_fields(matches, placed)
-    sent_back = {p.match_id for p in placements if p.field_id is None}
+    held = held_after(fields=fields, placements=placements)
     filled = {
         p.field_id: p.match_id
         for p in fill_fields(
-            matches=[m for m in matches if m.match_id not in sent_back], fields=placed
+            matches=[
+                replace(m, held=held[m.match_id]) if m.match_id in held else m
+                for m in matches
+            ],
+            fields=placed,
         )
     }
     return tuple(
         replace(field, match_id=filled.get(field.field_id, field.match_id))
         for field in placed
     )
+
+
+def held_after(
+    *, fields: Iterable[FieldSlot], placements: Iterable[HandPlacement]
+) -> dict[MatchId, bool]:
+    """Whether each named match is held after the placements (BR-133, BR-136).
+
+    A match taken off its field is held. A match the organizer puts on a
+    field, or names with no field while it waits, is not: placing it by hand
+    or releasing it ends the hold.
+    """
+    on_field = {field.match_id for field in fields if field.match_id is not None}
+    return {
+        p.match_id: p.field_id is None and p.match_id in on_field for p in placements
+    }

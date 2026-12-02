@@ -297,6 +297,7 @@ def _schedule_rows(
                     has_bye=False,
                     has_result=False,
                     requeued_at=None,
+                    held=False,
                 )
             )
         rows.participation.extend(

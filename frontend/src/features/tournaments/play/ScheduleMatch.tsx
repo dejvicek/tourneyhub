@@ -58,12 +58,13 @@ function Side({
 /**
  * A group-phase match in the schedule (Figma: Schedule match): played with
  * its score, on a field with "Enter result", or waiting with its place in
- * line. Every match opens result entry, a waiting one too (FR-094).
+ * line, or marked held (BR-136). Every match opens result entry, a waiting
+ * one too (FR-094).
  */
 export function ScheduleMatch({ model, info, resultHref }: ScheduleMatchProps) {
   const { t } = useTranslation();
   const names = useNames(model);
-  const { match, field, queue } = info;
+  const { match, field, queue, held } = info;
   const winner = winnerOf(match);
   const score = scoreOf(info);
   const [a, b] = sidesOf(match);
@@ -135,10 +136,16 @@ export function ScheduleMatch({ model, info, resultHref }: ScheduleMatchProps) {
               <span className="text-caption font-bold">
                 {t("roundRobin.schedule.waiting")}
               </span>
-              {queue !== undefined && (
+              {held ? (
                 <span className="text-caption text-muted-foreground">
-                  {t("roundRobin.schedule.inLine", { position: queue })}
+                  {t("roundRobin.schedule.held")}
                 </span>
+              ) : (
+                queue !== undefined && (
+                  <span className="text-caption text-muted-foreground">
+                    {t("roundRobin.schedule.inLine", { position: queue })}
+                  </span>
+                )
               )}
             </>
           )}
