@@ -877,3 +877,80 @@ def test_br012_a_table_edit_racing_the_season_close_is_a_conflict(
     with Session(committing_engine) as check:
         table = check.scalar(select(Season.placement_points).where(Season.number == 1))
     assert table == [10, 8, 6, 4, 2]
+
+
+def test_fr102_a_new_league_has_an_unconfirmed_share_link(
+    client: TestClient,
+    make_user: Callable[..., User],
+    auth_header: Callable[..., dict[str, str]],
+) -> None:
+    owner = make_user()
+
+    response = client.post(
+        "/api/v1/leagues",
+        json={"id": str(uuid7()), "name": "Thursday"},
+        headers=auth_header(owner.id),
+    )
+
+    assert response.json()["share_link_confirmed_at"] is None
+
+
+def test_fr102_confirming_the_share_link_records_the_first_time_only(
+    client: TestClient,
+    make_league: Callable[..., League],
+    auth_header: Callable[..., dict[str, str]],
+    travel: Callable[[timedelta], datetime],
+    now: datetime,
+) -> None:
+    league = make_league()
+    headers = auth_header(league.owner_user_id)
+    url = f"/api/v1/leagues/{league.id}/share-link/confirm"
+
+    first = client.post(url, headers=headers)
+    travel(timedelta(minutes=5))
+    repeat = client.post(url, headers=headers)
+
+    assert first.status_code == 200
+    assert first.json()["share_link_confirmed_at"] == now.isoformat().replace(
+        "+00:00", "Z"
+    )
+    assert repeat.status_code == 200
+    assert repeat.json() == first.json()
+    read = client.get(f"/api/v1/leagues/{league.id}", headers=headers)
+    assert (
+        read.json()["share_link_confirmed_at"]
+        == first.json()["share_link_confirmed_at"]
+    )
+
+
+def test_fr102_another_organizer_cannot_confirm_the_share_link(
+    client: TestClient,
+    session: Session,
+    make_league: Callable[..., League],
+    make_user: Callable[..., User],
+    auth_header: Callable[..., dict[str, str]],
+) -> None:
+    league = make_league()
+    stranger = make_user()
+
+    response = client.post(
+        f"/api/v1/leagues/{league.id}/share-link/confirm",
+        headers=auth_header(stranger.id),
+    )
+
+    assert response.status_code == 404
+    assert response.json() == {"code": "league_not_found", "detail": {}}
+    session.refresh(league)
+    assert league.share_link_confirmed_at is None
+
+
+def test_fr102_the_public_routes_do_not_wait_for_the_confirmation(
+    client: TestClient, make_league: Callable[..., League]
+) -> None:
+    league = make_league(name="Unconfirmed")
+
+    response = client.get(f"/api/v1/public/{league.share_token}")
+
+    assert league.share_link_confirmed_at is None
+    assert response.status_code == 200
+    assert response.json()["name"] == "Unconfirmed"

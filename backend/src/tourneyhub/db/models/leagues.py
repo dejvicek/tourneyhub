@@ -51,6 +51,10 @@ class League(Base):
     default_goals_per_game: Mapped[int] = mapped_column(server_default=text("10"))
     # The share link's secret (FR-071, ADR-008); never logged.
     share_token: Mapped[str] = mapped_column(unique=True)
+    # When the organizer confirmed that the league's players know the share
+    # link makes their names and results public (FR-102); NULL: not yet. The
+    # app shows the link only once it is set; the public routes ignore it.
+    share_link_confirmed_at: Mapped[datetime | None]
     created_at: Mapped[datetime]  # the service's `now`, like updated_at
     updated_at: Mapped[datetime | None]
 

@@ -1229,7 +1229,7 @@
         "type": "string"
       },
       "LeagueRead": {
-        "description": "A league as its organizer sees it, with every season, oldest first.\n\n`share_token` is the secret of the league's share link (FR-070, FR-071).",
+        "description": "A league as its organizer sees it, with every season, oldest first.\n\n`share_token` is the secret of the league's share link (FR-070, FR-071).\nThe app shows the link only once `share_link_confirmed_at` is set, when the\norganizer has confirmed that the players know it is public (FR-102).",
         "properties": {
           "created_at": {
             "format": "date-time",
@@ -1267,6 +1267,18 @@
             "title": "Seasons",
             "type": "array"
           },
+          "share_link_confirmed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Share Link Confirmed At"
+          },
           "share_token": {
             "title": "Share Token",
             "type": "string"
@@ -1292,6 +1304,7 @@
           "default_match_format",
           "default_goals_per_game",
           "share_token",
+          "share_link_confirmed_at",
           "created_at",
           "updated_at",
           "seasons"
@@ -7372,6 +7385,75 @@
         "summary": "List Tournaments",
         "tags": [
           "tournaments"
+        ]
+      }
+    },
+    "/api/v1/leagues/{league_id}/share-link/confirm": {
+      "post": {
+        "description": "Confirm that the league's players know the share link is public (FR-102).\n\nSets `share_link_confirmed_at` once; a repeat returns the league unchanged.",
+        "operationId": "confirm_share_link",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "league_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "League Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LeagueRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Confirm Share Link",
+        "tags": [
+          "leagues"
         ]
       }
     },

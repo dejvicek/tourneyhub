@@ -3,11 +3,13 @@ import { useTranslation } from "react-i18next";
 import { Link, Outlet } from "react-router";
 
 import { LanguageSwitch } from "@/components/LanguageSwitch";
+import { SiteFooter } from "@/components/SiteFooter";
 
 /**
  * The shell of the pages outside a league: home, login, my leagues, share
- * links. `account` is the signed-in user's menu, which the route table
- * passes in; it sits next to the language switch.
+ * links, the Privacy page. `account` is the signed-in user's menu, which the
+ * route table passes in; it sits next to the language switch. The footer
+ * links to the Privacy page (FR-101).
  */
 export function AppShell({ account }: { account?: ReactNode }) {
   const { t } = useTranslation();
@@ -31,6 +33,7 @@ export function AppShell({ account }: { account?: ReactNode }) {
       <main className="mx-auto w-full max-w-3xl flex-1 space-y-6 px-4 py-6">
         <Outlet />
       </main>
+      <SiteFooter className="mx-auto w-full max-w-3xl" />
     </div>
   );
 }

@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { generatePath } from "react-router";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import { i18n } from "@/i18n";
 import { paths } from "@/lib/paths";
@@ -18,6 +18,19 @@ import {
 
 const leagueId = TEST_LEAGUE_ID;
 const newTournament = generatePath(paths.newTournament, { leagueId });
+
+// The screens' lazy modules load once per file. Loaded inside the first test,
+// they used its 5 s, which a busy machine (CI, a full check) can exceed; here
+// they get their own time limit.
+beforeAll(async () => {
+  await Promise.all([
+    import("@/features/leagues/LeagueShell"),
+    import("@/features/tournaments/TournamentLayout"),
+    import("@/features/tournaments/SetupFormatPage"),
+    import("@/features/tournaments/TournamentGuard"),
+    import("@/features/tournaments/SetupPlayersPage"),
+  ]);
+}, 30_000);
 
 describe("setup: format (screen 2)", () => {
   beforeEach(async () => {

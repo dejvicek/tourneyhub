@@ -349,6 +349,50 @@ export async function setUpKnockoutOnly(
   return tournamentId;
 }
 
+/**
+ * Starts a tournament in setup with the draw and seeds it has (FR-035), as
+ * "Generate and start" does.
+ */
+export async function startSetUp(
+  request: APIRequestContext,
+  token: string,
+  leagueId: string,
+  tournamentId: string,
+): Promise<void> {
+  const headers = { Authorization: `Bearer ${token}` };
+  const base = `/api/v1/leagues/${leagueId}/tournaments/${tournamentId}`;
+  const read = await request.get(`${base}/setup`, { headers });
+  expect(read.status()).toBe(200);
+  const setup = (await read.json()) as {
+    draw_counter: number;
+    entries: { id: string; seed: number | null }[];
+  };
+  const started = await request.post(`${base}/start`, {
+    headers,
+    data: {
+      expected_draw_counter: setup.draw_counter,
+      expected_seed_order: setup.entries
+        .toSorted((a, b) => (a.seed ?? 0) - (b.seed ?? 0))
+        .map((entry) => entry.id),
+    },
+  });
+  expect(started.status(), "starting the tournament").toBe(200);
+}
+
+/** The league's share token (FR-070), which the share link carries. */
+export async function shareTokenOf(
+  request: APIRequestContext,
+  token: string,
+  leagueId: string,
+): Promise<string> {
+  const response = await request.get(`/api/v1/leagues/${leagueId}`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  expect(response.status()).toBe(200);
+  const body = (await response.json()) as { share_token: string };
+  return body.share_token;
+}
+
 interface BracketMatch {
   match_id: string;
   number: number | null;

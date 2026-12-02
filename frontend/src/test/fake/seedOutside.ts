@@ -31,6 +31,7 @@ export const seedOutside: SeedPart = {
       default_match_format: "bo3",
       default_goals_per_game: 7,
       share_token: "test-share-token-friday-Zp4mQ8rTv2Lw",
+      share_link_confirmed_at: "2026-09-04T18:05:00Z",
     });
     state.seasons.push({
       id: kit.id(4002),

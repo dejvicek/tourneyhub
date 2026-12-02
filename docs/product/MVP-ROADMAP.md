@@ -48,9 +48,11 @@ The MVP is split into 16 packages, P1 to P16. The critical path is P1 → P5 →
   - [ ] Backups with `pg_dump` off the VPS, with a tested restore.
   - [ ] Monitoring that alerts a person; log retention; secrets.
   - [ ] Open: who gets the alerts; EU hosting and the privacy note. Answered in #84: the alerts go to dejvicek by email, dejvicek is the data controller (FR-101), any EU host for the instance and its backups (FR-100); the PRD takes it with the P15 docs change.
+  - [ ] Schedule `tourneyhub cleanup` (login and sign-up attempts) on the server.
+  - [ ] Set `VITE_PRIVACY_CONTROLLER` and `VITE_PRIVACY_CONTACT` where CI builds the production image (FR-101).
 - [ ] **P16 Pilot readiness** (FR-082; ADR-012, ADR-013)
   - [ ] e2e of a Monster DYP evening, with a Lord have mercy knockout in which one player leaves, the organizer picks a replacement and the tournament finishes ([#119](https://github.com/dejvicek/tourneyhub/issues/119)).
-  - [ ] e2e on Android Chromium and WebKit.
-  - [ ] Accessibility report (axe) in both themes.
-  - [ ] Test that entering a result takes 3 taps.
+  - [x] e2e on Android Chromium and WebKit ([#158](https://github.com/dejvicek/tourneyhub/pull/158)).
+  - [x] Accessibility report (axe) in both themes ([#158](https://github.com/dejvicek/tourneyhub/pull/158)).
+  - [x] Test that entering a result takes 3 taps ([#158](https://github.com/dejvicek/tourneyhub/pull/158)).
 

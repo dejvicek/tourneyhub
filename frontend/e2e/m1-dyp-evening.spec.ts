@@ -13,6 +13,7 @@ import {
   setUpKnockoutOnly,
   startDypRoundRobin,
 } from "./support/api";
+import { copiedText, recordCopies } from "./support/clipboard";
 import { setSignupCode } from "./support/stack";
 
 // Milestone M1 (MVP-GAP P11): the DYP evening of PRD §5.1, driven through the
@@ -47,7 +48,8 @@ const FIELDS = 2;
 
 // A new organizer and league each run, so that a database that outlives the
 // run (a local stack) does not clash with it.
-const run = Date.now().toString(36);
+// The projects load this file in parallel workers: the time alone could repeat.
+const run = `${Date.now().toString(36)}-${crypto.randomUUID().slice(0, 8)}`;
 const organizer: Organizer = {
   email: `organizer-${run}@example.test`,
   password: `pw-${crypto.randomUUID()}`,
@@ -197,7 +199,15 @@ test("the organizer signs up, sets up the league and starts the DYP", async ({
     ).toHaveCount(PAIRS);
 
     // A new draw is a click away and stays valid.
+    // The review must read the new draw, or starting meets a changed draw
+    // counter (409): wait for the draw's answer before going on.
+    const drawn = page.waitForResponse(
+      (response) =>
+        response.url().endsWith("/setup/draw") &&
+        response.request().method() === "POST",
+    );
     await page.getByRole("button", { name: "Draw again" }).click();
+    expect((await drawn).status()).toBe(200);
     await expect(
       page.getByRole("list", { name: "Seed order" }).getByRole("listitem"),
     ).toHaveCount(PAIRS);
@@ -279,8 +289,32 @@ async function tapScore(page: Page, against?: number) {
   }
 }
 
+/**
+ * A wide screen shows the standings beside the schedule; a phone has them on
+ * their own tab, whose table is also named "Standings".
+ */
+async function openStandings(page: Page, isMobile: boolean) {
+  if (isMobile) {
+    await page
+      .getByRole("navigation", { name: "Views of this tournament" })
+      .getByRole("link", { name: "Standings" })
+      .click();
+  }
+}
+
+/** Back from the phone's Standings tab to the schedule. */
+async function backToSchedule(page: Page, isMobile: boolean) {
+  if (isMobile) {
+    await page
+      .getByRole("navigation", { name: "Views of this tournament" })
+      .getByRole("link", { name: "Schedule" })
+      .click();
+  }
+}
+
 test("the organizer enters, changes and clears results and the field takes the next match (§5.1.6)", async ({
   page,
+  isMobile,
 }) => {
   await logIn(page);
   const schedule = `/leagues/${evening.leagueId}/tournaments/${evening.tournamentId}/schedule`;
@@ -305,12 +339,14 @@ test("the organizer enters, changes and clears results and the field takes the n
     await expect(roundOne.getByRole("listitem").nth(2)).toContainText(
       "Field 1",
     );
+    await openStandings(page, isMobile);
     await expect(
       standings.getByText("1 played, 1 won, 0 drawn, 0 lost"),
     ).toHaveCount(1);
     await expect(
       standings.getByText("1 played, 0 won, 0 drawn, 1 lost"),
     ).toHaveCount(1);
+    await backToSchedule(page, isMobile);
   });
 
   await test.step("the result is changed to a score", async () => {
@@ -677,19 +713,24 @@ test("the season standings add the points of both tournaments (§5.1.7)", async 
 });
 
 test.describe("the share link (§5.1.8)", () => {
-  test.use({ permissions: ["clipboard-read", "clipboard-write"] });
-
   test("players open the shared link without a session and see the league and the tournament", async ({
     page,
     browser,
+    browserName,
   }) => {
+    await recordCopies(page, browserName);
     await logIn(page);
     await page.goto(
       `/leagues/${evening.leagueId}/tournaments/${evening.tournamentId}/places`,
     );
+    // FR-102: the first tap asks for the confirmation, which then copies.
     await page.getByRole("button", { name: "Copy share link" }).click();
+    await page
+      .getByRole("alertdialog", { name: "Before you share the link" })
+      .getByRole("button", { name: "Confirm" })
+      .click();
     await expect(page.getByText("Share link copied")).toBeVisible();
-    const link = await page.evaluate(() => navigator.clipboard.readText());
+    const link = await copiedText(page, browserName);
     expect(link).toMatch(/\/public\/[^/]+$/);
     evening.shareLink = link;
 
