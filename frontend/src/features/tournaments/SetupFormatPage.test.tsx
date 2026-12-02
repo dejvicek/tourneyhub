@@ -308,6 +308,25 @@ describe("setup: format (screen 2)", () => {
     expect(await tournamentsOfSeason()).toHaveLength(before);
   });
 
+  it("Cancel leaves the tournament in setup and opens the tournaments list (FR-030)", async () => {
+    stubViewport(1280);
+    const user = userEvent.setup();
+    const id = await createDraft({ name: "Friday DYP" });
+    const before = (await tournamentsOfSeason()).length;
+    const view = renderAt(`${newTournament}?tournament=${id}`);
+
+    await user.click(await screen.findByRole("link", { name: "Cancel" }));
+
+    await waitFor(() => {
+      expect(view.state.location.pathname).toBe(
+        generatePath(paths.tournaments, { leagueId }),
+      );
+    });
+    const all = await tournamentsOfSeason();
+    expect(all).toHaveLength(before);
+    expect(all.find((t) => t.id === id)?.state).toBe("setup");
+  });
+
   it("changes the tournament it was opened for instead of creating another", async () => {
     const user = userEvent.setup();
     const id = await createDraft({ name: "Friday DYP" });
