@@ -72,7 +72,11 @@ export function buildModel(
   const fields = [...tournament.fields].sort((a, b) => a.number - b.number);
   const waiting =
     play?.waiting ??
-    tournament.waiting.map((match_id) => ({ match_id, busy: [] }));
+    tournament.waiting.map((match_id) => ({
+      match_id,
+      busy: [],
+      held: tournament.held.includes(match_id),
+    }));
   const queue = new Map(waiting.map((w, i) => [w.match_id, i + 1]));
   const matches = new Map<string, MatchInfo>();
   for (const phase of tournament.phases) {

@@ -22,6 +22,7 @@ export const publicView: CsMessages<Messages["publicView"]> = {
     fieldsHeading: "Na hřištích",
     waitingHeading: "Čeká na hřiště",
     noWaiting: "Žádný zápas nečeká.",
+    held: "Odloženo",
     freeField: "Volné",
     field: "Hřiště {{number}}",
     standingsHeading: "Pořadí",

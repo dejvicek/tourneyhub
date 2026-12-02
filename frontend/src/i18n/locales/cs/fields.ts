@@ -34,6 +34,10 @@ export const fields: CsMessages<Messages["fields"]> = {
     reasonBusy_many:
       "{{round}}. kolo. Čeká: {{names}}. Hrají na hřišti {{field}}.",
     reasonBoth: "{{round}}. kolo. Obě strany ještě hrají na hřišti.",
+    held: "Odloženo",
+    reasonHeld:
+      "{{round}}. kolo. Odloženo: hřiště dostane, až ho na něj dáte nebo zrušíte odložení.",
+    release: "Zrušit odložení",
   },
   move: {
     title: "Přesunout zápas",
@@ -51,7 +55,7 @@ export const fields: CsMessages<Messages["fields"]> = {
     free: "Volné.",
     waitingTitle: "Zpět mezi čekající",
     waitingText:
-      "Pryč z hřiště. Počká na další volné hřiště jako každý jiný zápas.",
+      "Pryč z hřiště a odloženo. Drží si místo v pořadí, ale hřiště dostane, až ho na něj dáte nebo zrušíte odložení.",
     to: "Přesunout na hřiště {{number}}",
     swap: "Prohodit s hřištěm {{number}}",
     stay: "Nechat na hřišti {{number}}",

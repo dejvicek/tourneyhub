@@ -90,6 +90,108 @@ describe("fields (screens 6b–6d)", () => {
     expect(new Set(players).size).toBe(players.length);
   });
 
+  it("marks a match taken off its field as held and releases it (BR-136, FR-093)", async () => {
+    const user = userEvent.setup();
+    const one = onField(1);
+    const t = runningDyp();
+    const placements =
+      "/api/v1/leagues/{league_id}/tournaments/{tournament_id}/fields/placements";
+    const path = { league_id: TEST_LEAGUE_ID, tournament_id: t.id };
+    const off = await api.PUT(placements, {
+      params: { path },
+      body: {
+        placements: [
+          {
+            match_id: one.match.id,
+            field_id: null,
+            from_field_id: one.field.id,
+          },
+        ],
+      },
+    });
+    expect(off.data?.held).toEqual([one.match.id]);
+    renderAt(playPath(paths.fields));
+
+    const waiting = await screen.findByRole("region", {
+      name: "Waiting for a field",
+    });
+    await within(waiting).findByText("Held");
+    const held = within(waiting)
+      .getAllByRole("listitem")
+      .find((item) => within(item).queryByText("Held") !== null);
+    if (held === undefined) {
+      throw new Error("No waiting match is marked held");
+    }
+    expect(
+      within(held).getByText(/Held: it gets a field only when you put it/),
+    ).toBeInTheDocument();
+    await user.click(within(held).getByRole("button", { name: /^Release/ }));
+
+    await waitFor(() => {
+      expect(within(waiting).queryByText("Held")).not.toBeInTheDocument();
+    });
+    expect(
+      within(waiting).queryByRole("button", { name: /^Release/ }),
+    ).not.toBeInTheDocument();
+
+    // A repeated release finds the match no longer held (ADR-008).
+    const again = await api.PUT(placements, {
+      params: { path },
+      body: {
+        placements: [
+          { match_id: one.match.id, field_id: null, from_field_id: null },
+        ],
+      },
+    });
+    expect(again.response.status).toBe(409);
+    expect(again.error?.code).toBe("placement_changed");
+  });
+
+  it("does not put a held match on a field that frees up (BR-136)", async () => {
+    const one = onField(1);
+    const two = onField(2);
+    const t = runningDyp();
+    const path = { league_id: TEST_LEAGUE_ID, tournament_id: t.id };
+    await api.PUT(
+      "/api/v1/leagues/{league_id}/tournaments/{tournament_id}/fields/placements",
+      {
+        params: { path },
+        body: {
+          placements: [
+            {
+              match_id: one.match.id,
+              field_id: null,
+              from_field_id: one.field.id,
+            },
+          ],
+        },
+      },
+    );
+
+    const result = await api.PUT(
+      "/api/v1/leagues/{league_id}/tournaments/{tournament_id}/matches/{match_id}/result",
+      {
+        params: { path: { ...path, match_id: two.match.id } },
+        body: {
+          walkover_winner: "side_1",
+          games: [],
+        },
+      },
+    );
+
+    expect(result.response.status).toBe(200);
+    expect(runningDyp().fields.map((f) => f.match_id)).not.toContain(
+      one.match.id,
+    );
+    const { data: play } = await api.GET(
+      "/api/v1/leagues/{league_id}/tournaments/{tournament_id}/play",
+      { params: { path } },
+    );
+    expect(play?.waiting.find((w) => w.match_id === one.match.id)?.held).toBe(
+      true,
+    );
+  });
+
   it("does not offer a waiting match a field while its players play (BR-131)", async () => {
     // A third, free field.
     const t = runningDyp();

@@ -21,6 +21,7 @@ export const publicView = {
     fieldsHeading: "On the fields",
     waitingHeading: "Waiting for a field",
     noWaiting: "No match is waiting.",
+    held: "Held",
     freeField: "Free",
     field: "Field {{number}}",
     standingsHeading: "Standings",

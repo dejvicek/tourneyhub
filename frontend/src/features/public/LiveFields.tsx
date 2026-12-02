@@ -8,6 +8,7 @@ import { useNames } from "./useNames";
 /**
  * FR-070: which match is on which field and which wait, in the order they
  * get one (FR-092): the design's field cards and waiting list, read-only.
+ * A held match is marked (BR-136).
  */
 export function LiveFields({
   tournament,
@@ -27,6 +28,7 @@ export function LiveFields({
   );
   const Heading = headingLevel === 2 ? "h2" : "h3";
   const waiting = tournament.waiting.flatMap((id) => matches.get(id) ?? []);
+  const held = new Set(tournament.held);
 
   return (
     <div className="grid gap-4 md:grid-cols-2">
@@ -82,6 +84,11 @@ export function LiveFields({
                   {index + 1}
                 </span>
                 <span className="text-body-md">{names.ofMatch(match)}</span>
+                {held.has(match.id) && (
+                  <Badge variant="warning">
+                    {t("publicView.tournament.held")}
+                  </Badge>
+                )}
               </li>
             ))}
           </ol>

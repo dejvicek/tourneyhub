@@ -144,6 +144,34 @@ describe("share-link views", () => {
     expect(screen.queryByRole("button", { name: /Account/ })).toBeNull();
   });
 
+  it("FR-070, FR-092: the waiting list marks a held match (BR-136)", async () => {
+    const t = db().tournaments.find((row) => row.name === "Thursday DYP");
+    const field = t?.fields.find((f) => f.match_id !== null);
+    if (t === undefined || field?.match_id == null) {
+      throw new Error("The seed has no match on a field");
+    }
+    const off = await api.PUT(
+      "/api/v1/leagues/{league_id}/tournaments/{tournament_id}/fields/placements",
+      {
+        params: { path: { league_id: t.league_id, tournament_id: t.id } },
+        body: {
+          placements: [
+            {
+              match_id: field.match_id,
+              field_id: null,
+              from_field_id: field.id,
+            },
+          ],
+        },
+      },
+    );
+    expect(off.response.status).toBe(200);
+
+    renderAt(running);
+
+    expect(await screen.findByText("Held")).toBeInTheDocument();
+  });
+
   it.each([
     ["league", league, "Thursday Foosball"],
     ["tournament", running, "Thursday DYP"],
