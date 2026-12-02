@@ -334,22 +334,14 @@ test("a Lord have mercy knockout of 4 pairs with a third-place match is drawn (F
   await expect(
     page.getByText("On: the semifinal losers play for 3rd place."),
   ).toBeVisible();
-  // The draw sends what the preview shows (ADR-008), and the screen opens
-  // on Seeded pairs, whose preview has 4 pairs too: wait for the Lord have
-  // mercy preview, every pair drawn by lot, as the organizer would.
-  const lordPreview = page.waitForResponse(
-    (response) =>
-      response.url().includes("/knockout/preview?") &&
-      response.url().includes("mode=lord_have_mercy") &&
-      response.ok(),
-  );
   await page.getByRole("radio", { name: /^Lord have mercy/ }).click();
-  await lordPreview;
   await expect(
     page.getByText(
       "Pairs are drawn completely at random and placed in the bracket by lot.",
     ),
   ).toBeVisible();
+  // The preview of the drawn pairs: every partner is drawn by lot (BR-084).
+  // The draw button waits for it by itself (ADR-008).
   const preview = page.getByRole("region", { name: "Preview" });
   await expect(preview.getByRole("listitem")).toHaveCount(QUALIFIERS / 2);
   await expect(preview.getByText("By lot", { exact: true })).toHaveCount(
