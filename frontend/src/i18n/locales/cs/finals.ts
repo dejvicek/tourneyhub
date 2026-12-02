@@ -316,6 +316,8 @@ export const finals: CsMessages<Messages["finals"]> = {
       bh1: "BH1",
       bh2: "BH2",
       score_difference: "Rozdíl",
+      satOut: "Volno",
+      satOutFull: "Volná kola",
     },
     disabledLabel: "Mimo hru",
     joinedLabel: "Připojen v kole {{round}}",

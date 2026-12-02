@@ -1543,7 +1543,15 @@ describe("Between rounds (screen 11)", () => {
       within(table)
         .getAllByRole("columnheader")
         .map((h) => h.textContent),
-    ).toEqual(["Place", "Player", "Pts", "BH1", "BH2", "Diff"]);
+    ).toEqual([
+      "Place",
+      "Player",
+      "Pts",
+      "BH1",
+      "BH2",
+      "Diff",
+      "OutRounds sat out",
+    ]);
     expect(within(table).getAllByRole("row")).toHaveLength(16);
     expect(within(table).getByText("Disabled")).toBeInTheDocument();
     expect(within(table).getByText("Joined round 2")).toBeInTheDocument();

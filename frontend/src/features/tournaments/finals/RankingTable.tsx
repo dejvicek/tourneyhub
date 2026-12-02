@@ -12,7 +12,13 @@ type Tiebreaker = components["schemas"]["Tiebreaker"];
  */
 export type RankingRow = Pick<
   components["schemas"]["PlayStandingRow"],
-  "place" | "entry_id" | "points" | "bh1" | "bh2" | "score_difference"
+  | "place"
+  | "entry_id"
+  | "points"
+  | "bh1"
+  | "bh2"
+  | "score_difference"
+  | "sat_out"
 >;
 
 interface RankingTableProps {
@@ -40,7 +46,10 @@ function valueOf(row: RankingRow, key: Tiebreaker) {
   }
 }
 
-/** Swiss and Monster DYP standings: points and the enabled tie-breakers, in their order (FR-043). */
+/**
+ * Swiss and Monster DYP standings: points, the enabled tie-breakers in their
+ * order (FR-043) and the sit-outs (FR-060).
+ */
 export function RankingTable({
   rows,
   tiebreakers,
@@ -80,18 +89,26 @@ export function RankingTable({
             <th scope="col" className="py-2 text-start font-normal">
               {t("finals.rounds.columns.player")}
             </th>
-            <th scope="col" className="w-12 py-2 text-end font-normal">
+            <th scope="col" className="w-10 py-2 text-end font-normal">
               {t("finals.rounds.columns.points")}
             </th>
             {tiebreakers.map((key) => (
               <th
                 key={key}
                 scope="col"
-                className="w-12 py-2 text-end font-normal"
+                className="w-10 py-2 text-end font-normal"
               >
                 {t(`finals.rounds.columns.${key}`)}
               </th>
             ))}
+            <th scope="col" className="w-10 py-2 text-end font-normal">
+              <span aria-hidden="true">
+                {t("finals.rounds.columns.satOut")}
+              </span>
+              <span className="sr-only">
+                {t("finals.rounds.columns.satOutFull")}
+              </span>
+            </th>
           </tr>
         </thead>
         <tbody>
@@ -138,6 +155,8 @@ export function RankingTable({
                     </td>
                   );
                 })}
+                {/* FR-060: sit-outs only, not missed rounds (BR-064, BR-067). */}
+                <td className="py-2.5 text-end">{row.sat_out}</td>
               </tr>
             );
           })}
