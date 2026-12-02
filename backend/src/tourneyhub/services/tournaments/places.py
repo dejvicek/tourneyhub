@@ -319,12 +319,13 @@ def _placed(tournament: Tournament, placement_points: Sequence[int]) -> _Placed:
     order (BR-103). A knockout without a group phase places every entry by
     BR-102 alone (FR-031). Each player earns the placement points of their
     place, entries sharing a place the average of the places they cover,
-    rounded down (BR-110, BR-111). A Monster DYP's places are one player's
-    each, by their main entry (BR-100, BR-103). So is a Lord have mercy
-    knockout's: its pairs change every round, so the players are placed one by
-    one with the partner of their last match (BR-145); a player who left and
-    was replaced keeps a place, and their replacement earns their own points
-    plus what the spot gained (BR-151).
+    rounded down (BR-110, BR-111); after a group phase and a knockout, the
+    entries that did not qualify earn 0 (BR-110). A Monster DYP's places are
+    one player's each, by their main entry (BR-100, BR-103). So is a Lord
+    have mercy knockout's: its pairs change every round, so the players are
+    placed one by one with the partner of their last match (BR-145); a player
+    who left and was replaced keeps a place, and their replacement earns their
+    own points plus what the spot gained (BR-151).
     """
     remix = remix_knockout(tournament)
     if remix is not None:
@@ -358,7 +359,8 @@ def _placed_remix(
 
     Only the main entries go to the engine: the pair entries of the knockout
     are not single players (BR-084). The knockout players take the top places
-    by pair (BR-102); the others follow in their group-phase order (BR-103).
+    by pair (BR-102); the others follow in their group-phase order (BR-103)
+    and earn 0 (BR-110).
     A player who left and was replaced keeps the worst place their spot could
     still finish, which counts as not shared; the points are summed from each
     row's terms (BR-151). A replacement who wins the final is 1st, so counts
@@ -384,7 +386,10 @@ def _placed_remix(
         knockout=None,
         places=tuple(
             EntryPlace(
-                entry_id=row.entry_id, player_ids=(row.player_id,), place=row.place
+                entry_id=row.entry_id,
+                player_ids=(row.player_id,),
+                place=row.place,
+                qualified=row.qualified,
             )
             for row in rows
         ),

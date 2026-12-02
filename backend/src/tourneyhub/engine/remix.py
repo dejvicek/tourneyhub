@@ -867,16 +867,22 @@ class PointsTerm:
         entry_count: The units sharing it: knockout pairs and entries that
             did not qualify (BR-104). A kept place adds none (BR-151).
         sign: 1 to add the place's points, -1 to take them away.
+        qualified: False for the place of a player who did not qualify,
+            worth 0 (BR-110).
     """
 
     place: int
     entry_count: int
     sign: Literal[1, -1] = 1
+    qualified: bool = True
 
     def points(self, table: Sequence[int]) -> int:
         """The term's points with `table`: the place's shared points, signed."""
         return self.sign * shared_place_points(
-            place=self.place, entry_count=self.entry_count, table=table
+            place=self.place,
+            entry_count=self.entry_count,
+            table=table,
+            qualified=self.qualified,
         )
 
 
@@ -928,6 +934,15 @@ class RemixPlace:
     def is_kept(self) -> bool:
         """The place is a kept place: the player left and was replaced (BR-151)."""
         return self.replaced_by is not None
+
+    @property
+    def qualified(self) -> bool:
+        """False when the row's place is one of a player who did not qualify.
+
+        Such a place earns 0 (BR-110); a player who did not qualify and came
+        in as a replacement holds the spot's place instead.
+        """
+        return self.terms[len(self.own_terms)].qualified
 
 
 THIRD_PLACE_LOSERS = 4
@@ -986,7 +1001,9 @@ def place_remix_players(
     terms: a player's own stint earns its place's points, a replacement's
     stint the points its place is worth more than the kept place of the
     player it replaced. A spot's points are so split along its players and
-    never paid twice.
+    never paid twice. A player who did not qualify keeps their place but
+    earns 0 for it (BR-110), so as a replacement brings no points of their
+    own (BR-151).
 
     Rows are best place first. Within a place, the pairs by their players'
     group-phase places (`_unit_order`, #94), each pair's players better
@@ -1101,9 +1118,16 @@ class _Numbering:
     qualifier_place: frozendict[PlayerId, int]
     shared: frozendict[int, int]
 
-    def term(self, place: int, sign: Literal[1, -1] = 1) -> PointsTerm:
+    def term(
+        self, place: int, sign: Literal[1, -1] = 1, *, qualified: bool = True
+    ) -> PointsTerm:
         """A place's points as a term, with the units sharing it."""
-        return PointsTerm(place=place, entry_count=self.shared[place], sign=sign)
+        return PointsTerm(
+            place=place,
+            entry_count=self.shared[place],
+            sign=sign,
+            qualified=qualified,
+        )
 
     def kept_place(self, key: MatchKey) -> int:
         """The place a player keeps whose replacement was drawn into `key` (BR-151).
@@ -1180,16 +1204,20 @@ def _row(
     stints = _stints(state, player_id)
     terms: list[tuple[PointsTerm, ...]] = []
     for stint in stints:
+        qualified = True
         if stint is stints[-1] and left is not None:
             end = numbering.kept_place(left[0])
         elif stint.last is None:
+            # BR-110: a player who did not qualify keeps the place but earns
+            # 0, so brings no points of their own as a replacement (BR-151).
             end = numbering.qualifier_place[player_id]
+            qualified = False
         else:
             # 129: a player who left and got no replacement ends here with
             # their pair, like anyone else (option A).
             end = numbering.unit_place[stint.last.key, player_id]
         terms.append(
-            (numbering.term(end),)
+            (numbering.term(end, qualified=qualified),)
             if stint.came_in_at is None
             else (
                 numbering.term(end),

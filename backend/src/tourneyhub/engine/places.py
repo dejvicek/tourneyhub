@@ -59,11 +59,15 @@ class EntryPlace:
         player_ids: The entry's players, who all get its place (BR-100).
         place: 1 for the winner. Entries sharing a place have the same
             number, and the next place skips as many as they are (BR-104).
+        qualified: False for an entry that did not go through to the
+            knockout that followed the group phase: it keeps its place
+            (BR-103) but earns 0 (BR-110). True everywhere else.
     """
 
     entry_id: EntryId
     player_ids: tuple[PlayerId, ...]
     place: int
+    qualified: bool = True
 
 
 def place_entries(
@@ -86,6 +90,7 @@ def place_entries(
       in their `standing` order, numbered after the knockout entries
       (BR-103). A group-phase entry went on to the knockout when its players
       are all in knockout entries. An entry left without a place is refused.
+      The rest are marked as not qualified: they earn 0 (BR-110).
 
     Places count entries, never players. A knockout pair is one entry, as is
     each non-qualifying player of a Monster DYP, so after 4 knockout pairs
@@ -129,6 +134,7 @@ def place_entries(
         msg = "a third-place result was given for a knockout without that match"
         raise ValueError(msg)
     blocks = _knockout_blocks(results)
+    knockout_blocks = len(blocks)
     knockout_players = {
         player_id
         for block in blocks
@@ -157,12 +163,15 @@ def place_entries(
 
     placed: list[EntryPlace] = []
     place = 1
-    for block in blocks:
+    for index, block in enumerate(blocks):
+        # BR-110: with a knockout, the blocks after its own did not qualify.
+        qualified = not results or index < knockout_blocks
         placed.extend(
             EntryPlace(
                 entry_id=entry_id,
                 player_ids=by_id[entry_id].player_ids,
                 place=place,
+                qualified=qualified,
             )
             for entry_id in sorted(block, key=lambda entry_id: _order(by_id[entry_id]))
         )

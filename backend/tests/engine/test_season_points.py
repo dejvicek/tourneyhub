@@ -1,3 +1,5 @@
+from collections.abc import Iterable
+from dataclasses import replace
 from fractions import Fraction
 from uuid import UUID
 
@@ -106,7 +108,7 @@ def test_br111_a_block_wholly_beyond_the_table_gets_zero() -> None:
     assert shared_place_points(place=9, entry_count=2, table=DEFAULT_TABLE) == 0
 
 
-def test_prd51_a_dyp_night_awards_ten_eight_five_two_and_zero() -> None:
+def test_prd51_br110_a_dyp_night_awards_ten_eight_five_and_zero() -> None:
     pairs = [
         PlacingEntry(entry_id=eid(n), player_ids=(pid(n), pid(10 + n)))
         for n in range(1, 7)
@@ -122,12 +124,13 @@ def test_prd51_a_dyp_night_awards_ten_eight_five_two_and_zero() -> None:
     places = place_entries(pairs, standing=group, knockout=knockout)
     points = by_player(list(places), DEFAULT_TABLE)
 
+    # BR-110: the two pairs that did not qualify are 5th and 6th and earn 0.
     assert points == {
-        1: 10, 11: 10, 2: 8, 12: 8, 3: 5, 13: 5, 4: 5, 14: 5, 5: 2, 15: 2, 6: 0, 16: 0,
+        1: 10, 11: 10, 2: 8, 12: 8, 3: 5, 13: 5, 4: 5, 14: 5, 5: 0, 15: 0, 6: 0, 16: 0,
     }  # fmt: skip
 
 
-def test_prd52_a_monster_dyp_night_gives_players_after_the_pairs_their_own_places() -> (
+def test_prd52_br110_a_monster_dyp_night_gives_players_after_the_pairs_their_own_places() -> (
     None
 ):
     players = [
@@ -153,7 +156,151 @@ def test_prd52_a_monster_dyp_night_gives_players_after_the_pairs_their_own_place
     assert points[1] == points[5] == 10
     assert points[2] == points[6] == 8
     assert points[3] == points[7] == points[4] == points[8] == 5
-    assert [points[n] for n in range(9, 16)] == [2, 0, 0, 0, 0, 0, 0]  # 5th to 11th
+    # 5th to 11th did not qualify: 0 each (BR-110).
+    assert [points[n] for n in range(9, 16)] == [0, 0, 0, 0, 0, 0, 0]
+    assert [row.place for row in places if row.entry_id.int in range(9, 16)] == [
+        5, 6, 7, 8, 9, 10, 11,
+    ]  # fmt: skip
+    assert not any(row.qualified for row in places if row.entry_id.int < 100)
+
+
+def pairs_of(count: int) -> list[PlacingEntry]:
+    """`count` pairs: pair n has players n and 10 + n."""
+    return [
+        PlacingEntry(entry_id=eid(n), player_ids=(pid(n), pid(10 + n)), seed=n)
+        for n in range(1, count + 1)
+    ]
+
+
+def won(
+    round_no: int, winner: int, loser: int, *, third: bool = False
+) -> KnockoutResult:
+    return KnockoutResult(
+        round_no=round_no,
+        winner_id=eid(winner),
+        loser_id=eid(loser),
+        is_third_place=third,
+    )
+
+
+def entry_points(places: Iterable[EntryPlace], table: list[int]) -> dict[int, int]:
+    return {row.entry_id.int: row.points for row in season_points(places, table)}
+
+
+def test_br110_after_a_two_pair_knockout_the_non_qualifiers_earn_0() -> None:
+    standing = [(eid(n),) for n in range(1, 5)]
+
+    places = place_entries(pairs_of(4), standing=standing, knockout=[won(1, 2, 1)])
+
+    assert [(row.entry_id.int, row.place, row.qualified) for row in places] == [
+        (2, 1, True),
+        (1, 2, True),
+        (3, 3, False),
+        (4, 4, False),
+    ]
+    assert entry_points(places, DEFAULT_TABLE) == {2: 10, 1: 8, 3: 0, 4: 0}
+
+
+def test_br110_after_a_four_pair_knockout_the_best_non_qualifier_is_5th_with_0() -> (
+    None
+):
+    knockout = [
+        won(1, 1, 4),
+        won(1, 2, 3),
+        won(2, 1, 2),
+        won(2, 3, 4, third=True),
+    ]
+    standing = [(eid(n),) for n in range(1, 7)]
+
+    places = place_entries(
+        pairs_of(6), standing=standing, knockout=knockout, third_place_match=True
+    )
+
+    assert {row.entry_id.int: row.place for row in places}[5] == 5
+    assert entry_points(places, DEFAULT_TABLE) == {
+        1: 10, 2: 8, 3: 6, 4: 4, 5: 0, 6: 0,
+    }  # fmt: skip
+
+
+def test_br111_br110_non_qualifiers_sharing_5th_earn_0_not_the_shared_5th_point() -> (
+    None
+):
+    knockout = [
+        won(1, 1, 4),
+        won(1, 2, 3),
+        won(2, 1, 2),
+        won(2, 3, 4, third=True),
+    ]
+    # Pairs 5 and 6 are level in the group phase and share 5th (BR-103).
+    standing = [(eid(1),), (eid(2),), (eid(3),), (eid(4),), (eid(5), eid(6))]
+
+    places = place_entries(
+        pairs_of(6), standing=standing, knockout=knockout, third_place_match=True
+    )
+
+    assert [row.place for row in places if row.entry_id.int in {5, 6}] == [5, 5]
+    assert entry_points(places, DEFAULT_TABLE)[5] == 0
+    assert entry_points(places, DEFAULT_TABLE)[6] == 0
+
+
+def test_br111_br110_quarterfinal_losers_sharing_5th_still_earn_1() -> None:
+    knockout = [
+        *(won(1, n, 9 - n) for n in range(1, 5)),
+        won(2, 1, 4),
+        won(2, 2, 3),
+        won(3, 1, 2),
+    ]
+    standing = [(eid(n),) for n in range(1, 11)]
+
+    places = place_entries(pairs_of(10), standing=standing, knockout=knockout)
+
+    points = entry_points(places, DEFAULT_TABLE)
+    assert [points[n] for n in range(1, 11)] == [10, 8, 5, 5, 1, 1, 1, 1, 0, 0]
+    assert [row.qualified for row in places] == [True] * 8 + [False] * 2
+
+
+def test_br110_without_a_knockout_every_place_earns_its_points() -> None:
+    standing = [(eid(n),) for n in range(1, 7)]
+
+    places = place_entries(pairs_of(6), standing=standing)
+
+    assert all(row.qualified for row in places)
+    assert entry_points(places, DEFAULT_TABLE) == {
+        1: 10, 2: 8, 3: 6, 4: 4, 5: 2, 6: 0,
+    }  # fmt: skip
+
+
+def test_br110_without_a_knockout_a_shared_5th_still_earns_1() -> None:
+    standing = [(eid(1),), (eid(2),), (eid(3),), (eid(4),), (eid(5), eid(6))]
+
+    places = place_entries(pairs_of(6), standing=standing)
+
+    assert entry_points(places, DEFAULT_TABLE)[5] == 1
+    assert entry_points(places, DEFAULT_TABLE)[6] == 1
+
+
+def test_br110_a_knockout_without_a_group_phase_pays_every_place() -> None:
+    knockout = [
+        *(won(1, n, 9 - n) for n in range(1, 5)),
+        won(2, 1, 4),
+        won(2, 2, 3),
+        won(3, 1, 2),
+    ]
+
+    places = place_entries(pairs_of(8), knockout=knockout)
+
+    assert all(row.qualified for row in places)
+    points = entry_points(places, DEFAULT_TABLE)
+    assert [points[n] for n in range(1, 9)] == [10, 8, 5, 5, 1, 1, 1, 1]
+
+
+def test_br110_a_place_that_did_not_qualify_is_worth_0_with_any_table() -> None:
+    assert (
+        shared_place_points(
+            place=1, entry_count=1, table=DEFAULT_TABLE, qualified=False
+        )
+        == 0
+    )
 
 
 def test_br100_the_players_of_a_pair_each_get_the_full_points() -> None:
@@ -322,6 +469,24 @@ def test_br110_the_points_do_not_depend_on_the_order_of_the_entries(
     shuffled = data.draw(st.permutations(places))
 
     assert season_points(shuffled, table) == season_points(places, table)
+
+
+@given(places=results_of_a_tournament(), table=tables_with_default, data=st.data())
+def test_br110_entries_that_did_not_qualify_earn_0_and_leave_the_others_as_they_are(
+    places: list[EntryPlace], table: list[int], data: st.DataObject
+) -> None:
+    blocks = sorted({entry.place for entry in places})
+    cut = data.draw(st.sampled_from(blocks))
+    marked = [
+        replace(entry, qualified=False) if entry.place >= cut else entry
+        for entry in places
+    ]
+
+    before = {row.player_id: row.points for row in season_points(places, table)}
+    after = season_points(marked, table)
+
+    for row in after:
+        assert row.points == (0 if row.place >= cut else before[row.player_id])
 
 
 @given(places=results_of_a_tournament(), table=tables_with_default)

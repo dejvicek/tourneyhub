@@ -1153,7 +1153,7 @@ def test_fr054_br120_br011_the_final_of_a_closed_season_is_409(
 # ---------------------------------------------------------------- places
 
 
-def test_br102_br103_the_places_of_a_knockout_after_a_round_robin(
+def test_br102_br103_br110_the_places_of_a_knockout_after_a_round_robin(
     played_group: Callable[..., Json],
     start_knockout: Callable[..., tuple[int, Json]],
     read: Callable[[str, str], Json],
@@ -1192,7 +1192,7 @@ def test_br102_br103_the_places_of_a_knockout_after_a_round_robin(
         (2, 1, "lost_final", 8),
         (3, 3, "lost_in_round", 5),
         (3, 4, "lost_in_round", 5),
-        (5, 5, "group_place", 2),
+        (5, 5, "group_place", 0),  # BR-110: did not qualify
         (6, 6, "group_place", 0),
     ]
     winner = places["rows"][0]["reason"]

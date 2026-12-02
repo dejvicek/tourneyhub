@@ -135,6 +135,12 @@ function FinishedContent() {
         ? wonFinal(first.reason)
         : t("finals.finished.wonStandings");
 
+  // BR-110: places from the group phase next to knockout places mean a
+  // knockout followed the group phase, and those who did not qualify earn 0.
+  const hasNonQualifiers =
+    result.rows.some((row) => row.reason.kind === "group_place") &&
+    result.rows.some((row) => row.reason.kind !== "group_place");
+
   const placesSection = (
     <section aria-labelledby="final-places" className="space-y-3">
       <h2 id="final-places" className="font-display text-display-section">
@@ -149,6 +155,9 @@ function FinishedContent() {
         {t("finals.finished.pointsNote", {
           points: list.format(points.map(String)),
         })}
+        {hasNonQualifiers
+          ? ` ${t("finals.finished.pointsNoteNonQualifiers")}`
+          : null}
       </p>
     </section>
   );

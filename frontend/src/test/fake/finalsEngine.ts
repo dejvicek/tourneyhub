@@ -742,8 +742,12 @@ export function placesOf(
 
   const rounds = roundsOf(t, knockout);
   const size = (rounds[0]?.matches.length ?? 2) * 2;
-  const decided: { place: number; entry_id: string; reason: PlaceReason }[] =
-    [];
+  const decided: {
+    place: number;
+    entry_id: string;
+    reason: PlaceReason;
+    qualified?: boolean;
+  }[] = [];
   const thirdPlace = rounds.some((round) =>
     round.matches.some((m) => m.kind === "third_place"),
   );
@@ -844,12 +848,22 @@ export function placesOf(
       assigned = entryIds.size + index + 1;
       previousGroupPlace = place;
     }
-    decided.push({ place: assigned, entry_id, reason: groupReason(place) });
+    // BR-110: they keep the place but earn 0.
+    decided.push({
+      place: assigned,
+      entry_id,
+      reason: groupReason(place),
+      qualified: false,
+    });
   });
 
   decided.sort((a, b) => a.place - b.place);
   const withPts = withPoints(
-    decided.map(({ place, entry_id }) => ({ place, entry_id })),
+    decided.map(({ place, entry_id, qualified }) => ({
+      place,
+      entry_id,
+      qualified,
+    })),
     table,
   );
   return {
