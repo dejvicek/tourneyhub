@@ -235,13 +235,18 @@ class DisabledWrite(RequestModel):
 
 
 class LateEntryWrite(RequestModel):
-    """Add a late player to a running Swiss or Monster DYP (FR-047, BR-067).
+    """Add a late entry to a running Swiss or Monster DYP, or into a bye (FR-047).
 
-    `from_round_no` is the round the player is expected to start in: the
-    newest group round's number plus one (ADR-008).
+    BR-045, BR-067. `player_ids` is the entry: one player, or in Doubles a
+    pair of two different players (BR-030); no player twice (`given_twice`).
+    `from_round_no` is the round the entry is expected to start in: the newest
+    group round's number plus one, or 1 in a knockout without a group phase
+    (ADR-008).
     """
 
-    player_id: UUID
+    player_ids: Annotated[
+        list[UUID], Field(min_length=1, max_length=2), AfterValidator(_distinct)
+    ]
     from_round_no: Annotated[int, Field(ge=1)]
 
 
