@@ -72,13 +72,13 @@ The same scripts also run in the development container: `docker compose exec fro
 
 ## End-to-end test
 
-Playwright in desktop Chromium against the production stack on https://localhost:8443 (`frontend/e2e`, ADR-013). With `HTTP_PORT=8080` and `HTTPS_PORT=8443` in `.env`:
+Playwright in three projects, desktop Chromium, Android Chromium and iPhone WebKit, against the production stack on https://localhost:8443 (`frontend/e2e`, ADR-013). With `HTTP_PORT=8080` and `HTTPS_PORT=8443` in `.env`:
 
 ```sh
 docker compose -f compose.yaml -f compose.prod.yaml up --build --detach --wait
 cd frontend
-pnpm exec playwright install chromium  # once; on Linux add --with-deps
-pnpm e2e
+pnpm exec playwright install chromium webkit  # once; on Linux add --with-deps
+pnpm e2e  # one project: pnpm e2e --project desktop-chromium
 cd ..
 docker compose -f compose.yaml -f compose.prod.yaml down
 ```

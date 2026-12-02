@@ -83,9 +83,11 @@ export function MyLeaguesPage() {
   );
 }
 
-/** One league: its name and active season; the whole card is the link. */
+/**
+ * One league: its name and active season; the whole card is the link, named
+ * by the text it shows (WCAG 2.5.3).
+ */
 function LeagueCard({ id, name }: { id: string; name: string }) {
-  const { t } = useTranslation();
   const seasonName = useSeasonName();
   // P5a's list has ids and names only; the season comes with the league,
   // which the league's screens read next anyway.
@@ -95,7 +97,6 @@ function LeagueCard({ id, name }: { id: string; name: string }) {
   return (
     <Link
       to={generatePath(paths.tournaments, { leagueId: id })}
-      aria-label={t("leagues.myLeagues.open", { name })}
       className="flex min-h-24 items-center justify-between gap-3 rounded-lg border border-border-surface bg-card px-4 py-3.5 text-card-foreground hover:border-primary focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:outline-hidden"
     >
       <span className="min-w-0 space-y-1">

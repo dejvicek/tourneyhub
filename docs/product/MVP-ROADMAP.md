@@ -66,7 +66,7 @@ The MVP is split into 16 packages, P1 to P16. The critical path is P1 → P5 →
   - [ ] Set `VITE_PRIVACY_CONTROLLER` and `VITE_PRIVACY_CONTACT` where CI builds the production image (FR-101).
 - [ ] **P16 Pilot readiness** (FR-082; ADR-012, ADR-013)
   - [ ] e2e of a Monster DYP evening, with a Lord have mercy knockout in which one player leaves, the organizer picks a replacement and the tournament finishes ([#119](https://github.com/dejvicek/tourneyhub/issues/119)).
-  - [ ] e2e on Android Chromium and WebKit.
-  - [ ] Accessibility report (axe) in both themes.
-  - [ ] Test that entering a result takes 3 taps.
+  - [x] e2e on Android Chromium and WebKit ([#158](https://github.com/dejvicek/tourneyhub/pull/158)).
+  - [x] Accessibility report (axe) in both themes ([#158](https://github.com/dejvicek/tourneyhub/pull/158)).
+  - [x] Test that entering a result takes 3 taps ([#158](https://github.com/dejvicek/tourneyhub/pull/158)).
 

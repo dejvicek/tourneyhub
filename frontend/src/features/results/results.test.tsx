@@ -3,7 +3,7 @@ import { configure, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { generatePath } from "react-router";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import { finalsMutations } from "@/features/finals/api";
 import { resultMutations } from "@/features/results/api";
@@ -16,6 +16,21 @@ import { server } from "@/test/server";
 
 // The first screen of a file loads its lazy route, slowly under a full run.
 configure({ asyncUtilTimeout: 3000 });
+
+// The screens' lazy modules load once per file. Loaded inside the first test,
+// they used its 5 s, which a busy machine (CI, a full check) can exceed; here
+// they get their own time limit.
+beforeAll(async () => {
+  await Promise.all([
+    import("@/features/leagues/LeagueShell"),
+    import("@/features/tournaments/TournamentLayout"),
+    import("@/features/tournaments/TournamentGuard"),
+    import("@/features/tournaments/RoundRobinPage"),
+    import("@/features/tournaments/KnockoutPage"),
+    import("@/features/tournaments/BetweenRoundsPage"),
+    import("@/features/results/EnterResultPage"),
+  ]);
+}, 30_000);
 
 describe("result entry (screens 7 and 7b)", () => {
   beforeEach(async () => {

@@ -600,6 +600,12 @@ export default defineConfig([
       // `<html lang>` has no role to locate it by.
       "playwright/no-raw-locators": ["error", { allowed: ["html"] }],
       "playwright/prefer-native-locators": "error",
+      // The axe fixture asserts that each screen it scans has loaded
+      // (e2e/support/axe.ts).
+      "playwright/expect-expect": [
+        "warn",
+        { assertFunctionNames: ["scanScreen"] },
+      ],
     },
   },
   {

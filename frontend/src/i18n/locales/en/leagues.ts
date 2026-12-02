@@ -7,7 +7,6 @@ export const leagues = {
     empty: "You have no leagues yet.",
     emptyBody: "A league keeps your group's players, seasons and standings.",
     new: "New league",
-    open: "Open {{name}}",
     loadFailed: "Your leagues could not be loaded.",
     retry: "Try again",
   },
