@@ -41,10 +41,10 @@ describe("LeagueShell", () => {
       within(nav).getByRole("link", { name: "Tournaments" }),
     ).toHaveAttribute("aria-current", "page");
     expect(
-      await screen.findByRole("link", {
+      await screen.findByRole("button", {
         name: "Thursday Foosball, Season 1",
       }),
-    ).toHaveAttribute("href", paths.myLeagues);
+    ).toBeVisible();
     expect(
       screen.queryByRole("button", { name: "Copy share link" }),
     ).not.toBeInTheDocument();
@@ -92,8 +92,8 @@ describe("LeagueShell", () => {
       "League settings",
     ]);
     expect(
-      await screen.findByRole("link", { name: /Switch league/ }),
-    ).toHaveAttribute("href", paths.myLeagues);
+      await screen.findByRole("button", { name: /Switch league/ }),
+    ).toBeVisible();
     expect(
       await screen.findByText("Signed in as Alex Organizer"),
     ).toBeInTheDocument();

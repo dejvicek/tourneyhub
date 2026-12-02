@@ -13,6 +13,7 @@ export const shell: CsMessages<Messages["shell"]> = {
   seasonName: "Sezóna {{number}}",
   leagueContext: "{{league}}, {{season}}",
   switchLeague: "Změnit ligu",
+  allLeagues: "Všechny ligy",
   copyShareLink: "Kopírovat odkaz ke sdílení",
   shareLinkCopied: "Odkaz ke sdílení je zkopírovaný",
   shareLinkFailed: "Odkaz se nepodařilo zkopírovat",
