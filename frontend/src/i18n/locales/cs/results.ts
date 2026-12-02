@@ -3,6 +3,8 @@ import type { CsMessages, Messages } from "../en";
 export const results: CsMessages<Messages["results"]> = {
   enter: { title: "Zadat výsledek" },
   bestOf: {
+    belowGoals:
+      "Hra {{number}}: ani jedna strana nedala {{goals}} gólů. Výsledek se přesto uloží.",
     title: "Výsledky na více her: BO2, BO3, BO5",
     mode: "Jak zadat hry",
     goals: "Góly",
@@ -52,6 +54,8 @@ export const results: CsMessages<Messages["results"]> = {
     bead_few: "{{count}} góly: {{names}}",
     bead_many: "{{count}} gólů: {{names}}",
   },
+  belowGoals:
+    "Ani jedna strana nedala {{goals}} gólů. Výsledek se přesto uloží.",
   simple: {
     hint: "Ťukněte na kuličku se skóre každé dvojice.",
     drawsAllowed:

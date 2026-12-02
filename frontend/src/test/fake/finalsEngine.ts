@@ -695,6 +695,8 @@ export function reasonOf(
     partner_entry_id: null,
     group_place: null,
     group_format: null,
+    replaced_by_entry_id: null,
+    came_in_for_entry_id: null,
     ...extra,
   };
 }

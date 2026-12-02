@@ -20,13 +20,14 @@ import { finalsMutations, finalsQueries } from "@/features/finals/api";
 import type { TournamentDetail } from "@/features/tournaments/api";
 import { paths } from "@/lib/paths";
 
-import { errorText } from "./errorText";
+import { drawErrorText, errorText } from "./errorText";
 import { FinalFormat } from "./FinalFormat";
 import { resultPath } from "./links";
 import type { Roster } from "./names";
 import { Notice } from "./Notice";
 import { PlacesSoFar } from "./PlacesSoFar";
-import { nextRoundName } from "./remix";
+import { nextRoundName, resolvePicks } from "./remix";
+import { RemixDrawPicks } from "./RemixDrawPicks";
 import type { RemixMatch } from "./RemixMatchCard";
 import { RemixPlayers } from "./RemixPlayers";
 import { RemixRounds } from "./RemixRounds";
@@ -44,8 +45,9 @@ interface RemixKnockoutProps {
  * the draw of the next round once the round before is complete (BR-140), the
  * places so far, the final's format and the deletion of the newest round
  * (FR-046, BR-146). While the tournament runs, the organizer disables
- * players who left (FR-044, BR-147) and sees who comes in at the next draw
- * before it is stored (FR-049, BR-148, BR-149). It never asks for the
+ * players who left (FR-044, BR-147) and, before the next draw, picks who
+ * comes in for each of them or leaves them in the draw (FR-049, BR-148,
+ * BR-149). It never asks for the
  * bracket, which this mode has none of.
  */
 export function RemixKnockout({
@@ -72,6 +74,8 @@ export function RemixKnockout({
     finalsMutations.setDisabled(queryClient, leagueId, tournamentId),
   );
   const [announcement, setAnnouncement] = useState("");
+  // FR-049: the organizer's picks, by the player who left.
+  const [chosen, setChosen] = useState<Record<string, string>>({});
 
   // Deleting round 1 deletes the knockout, so a reload then finds none (404).
   if (knockout.error instanceof ApiError && knockout.error.status === 404) {
@@ -126,8 +130,10 @@ export function RemixKnockout({
           : t("finals.remix.deleteBody", { count: newest.result_count });
 
   const nextDraw = data.next_draw;
-  const entryOf = (playerId: string) =>
-    data.players.find((player) => player.player_id === playerId)?.entry_id;
+  const picks =
+    nextDraw === null
+      ? new Map<string, null>()
+      : resolvePicks(nextDraw, chosen);
   const change = (entryId: string, disabled: boolean, done: string) => {
     setDisabled.mutate(
       { entryId, disabled },
@@ -138,8 +144,8 @@ export function RemixKnockout({
       },
     );
   };
-  // FR-049: the draw stores the plan as it stands, so it waits for a change
-  // to be saved and the plan shown to be reloaded.
+  // FR-049: the picks are made from the lists shown, so the draw waits for a
+  // change to be saved and the lists to be reloaded.
   const settling = setDisabled.isPending || knockout.isFetching;
 
   const resultHref = (match: RemixMatch): string | null =>
@@ -162,7 +168,7 @@ export function RemixKnockout({
       )}
       {data.left_player_ids.length > 0 && nextDraw === null && (
         // BR-149: a player who left stays in the drawn round. Before the
-        // next draw the plan below says who is replaced and who stays.
+        // next draw the picks below say who is replaced and who stays.
         <Notice
           tone="info"
           title={t("finals.remix.leftNotice", {
@@ -179,63 +185,18 @@ export function RemixKnockout({
           })}
           className="space-y-3"
         >
-          {nextDraw !== null &&
-            (nextDraw.replacements.length > 0 ||
-              nextDraw.staying_player_ids.length > 0) && (
-              // FR-049: who comes in and who stays, before the draw is stored.
-              <div className="mb-3 space-y-2">
-                <p className="font-bold">{t("finals.remix.nextDrawLead")}</p>
-                <ul className="space-y-2">
-                  {nextDraw.replacements.map((replacement) => {
-                    const incoming = roster.player(replacement.player_id);
-                    const entryId = entryOf(replacement.player_id);
-                    return (
-                      // Keyed by the player who left, so the button keeps
-                      // focus when the next candidate takes the row.
-                      <li
-                        key={replacement.replaced_player_id}
-                        className="flex flex-wrap items-center gap-x-3 gap-y-1"
-                      >
-                        <span className="min-w-0 flex-1 basis-48 md:flex-none md:basis-auto">
-                          {t("finals.remix.comesIn", {
-                            in: incoming,
-                            out: roster.player(replacement.replaced_player_id),
-                          })}
-                        </span>
-                        {entryId !== undefined && (
-                          // BR-147, BR-148: disabling the replacement skips them.
-                          <Button
-                            type="button"
-                            variant="outline"
-                            disabled={settling}
-                            aria-label={t("finals.remix.notHereFor", {
-                              name: incoming,
-                            })}
-                            onClick={() => {
-                              change(
-                                entryId,
-                                true,
-                                t("finals.remix.skipped", { name: incoming }),
-                              );
-                            }}
-                          >
-                            {t("finals.remix.notHere")}
-                          </Button>
-                        )}
-                      </li>
-                    );
-                  })}
-                  {nextDraw.staying_player_ids.map((playerId) => (
-                    // BR-149: nobody can come in, so the pair loses by walkover.
-                    <li key={playerId}>
-                      {t("finals.remix.staysIn", {
-                        name: roster.player(playerId),
-                      })}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
+          {nextDraw !== null && nextDraw.players_to_replace.length > 0 && (
+            <RemixDrawPicks
+              leavers={nextDraw.players_to_replace}
+              candidates={nextDraw.candidate_ids}
+              picks={picks}
+              playerName={roster.player}
+              disabled={draw.isPending || settling}
+              onPick={(leaverId, choice) => {
+                setChosen({ ...chosen, [leaverId]: choice });
+              }}
+            />
+          )}
           <Button
             type="button"
             size="lg"
@@ -243,7 +204,21 @@ export function RemixKnockout({
             disabled={draw.isPending || settling}
             onClick={() => {
               // ADR-008: the draw expects the round number it is looking at.
-              draw.mutate({ expected_round_no: data.rounds.length + 1 });
+              draw.mutate(
+                {
+                  expected_round_no: data.rounds.length + 1,
+                  replacements: [...picks].flatMap(([leaver, pick]) =>
+                    pick === null
+                      ? []
+                      : [{ player_id: pick, replaced_player_id: leaver }],
+                  ),
+                },
+                {
+                  onSuccess: () => {
+                    setChosen({});
+                  },
+                },
+              );
             }}
           >
             {t("finals.remix.drawNext", { name: inSentence(upNext) })}
@@ -265,7 +240,7 @@ export function RemixKnockout({
         )}
       {draw.isError && (
         <p role="alert" className="text-body-sm">
-          {errorText(t, draw.error)}
+          {drawErrorText(t, draw.error, roster.player, i18n.resolvedLanguage)}
         </p>
       )}
       {setDisabled.isError && (

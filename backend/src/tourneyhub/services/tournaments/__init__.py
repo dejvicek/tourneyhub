@@ -49,6 +49,7 @@ from tourneyhub.services.tournaments.rounds import (
     add_round,
     delete_round,
     finish_tournament,
+    set_goals_per_game,
     set_tiebreakers,
 )
 from tourneyhub.services.tournaments.setup import (
@@ -120,6 +121,7 @@ __all__ = [
     "set_doubles_pairs",
     "set_dyp_halves",
     "set_entry_disabled",
+    "set_goals_per_game",
     "set_match_result",
     "set_seed_order",
     "set_seeding_method",

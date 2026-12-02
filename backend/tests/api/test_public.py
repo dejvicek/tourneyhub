@@ -618,11 +618,13 @@ _PUBLIC_PROPERTIES: dict[str, set[str]] = {
     "PublicLeagueRead": {"name", "players", "seasons"},
     "PublicPlaceRead": {"entry_id", "place", "points_per_player", "reason"},
     "PublicPlaceReasonRead": {
+        "came_in_for_entry_id",
         "group_format",
         "group_place",
         "kind",
         "opponent_entry_id",
         "partner_entry_id",
+        "replaced_by_entry_id",
         "round",
         "score",
     },

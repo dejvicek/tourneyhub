@@ -7,7 +7,6 @@ export const leagues: CsMessages<Messages["leagues"]> = {
     empty: "Zatím nemáte žádnou ligu.",
     emptyBody: "Liga drží hráče vaší skupiny, sezóny a pořadí.",
     new: "Nová liga",
-    open: "Otevřít {{name}}",
     loadFailed: "Vaše ligy se nepodařilo načíst.",
     retry: "Zkusit znovu",
   },

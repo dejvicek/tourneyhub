@@ -34,6 +34,7 @@ import {
 import { testId } from "../ids";
 import {
   canDrawNext,
+  checkPicks,
   drawRemixRound,
   forgetReplacements,
   isRemix,
@@ -733,7 +734,12 @@ export const finalsHandlers = [
           matches_left: remixMatchesLeft(t),
         });
       }
-      drawRemixRound(t, idFactory());
+      // FR-049: the organizer's picks, checked as the backend checks them.
+      const refused = checkPicks(t, body.replacements);
+      if (refused) {
+        return apiError(422, refused.code, { player_ids: refused.player_ids });
+      }
+      drawRemixRound(t, idFactory(), body.replacements);
       refillFields(t);
       return remixRead(t);
     },

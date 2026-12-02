@@ -608,7 +608,7 @@ def _draw_round(
 ) -> tuple[int, Json]:
     response = client.post(
         _t_url(league_id, tournament["id"], "/knockout/rounds"),
-        json={"expected_round_no": expected_round_no},
+        json={"expected_round_no": expected_round_no, "replacements": []},
         headers=headers,
     )
     body: Json = response.json()
@@ -1475,7 +1475,7 @@ def test_br103_best_non_qualifier_is_5th_after_4_pairs(
     )
 
 
-def test_br104_pairs_sharing_a_place_in_lot_order(
+def test_br145_pairs_sharing_a_place_by_their_better_player(
     client: TestClient, league_id: UUID, headers: dict[str, str], monster: Json
 ) -> None:
     started, round_1, drawn = _knockout_played(
@@ -1486,13 +1486,20 @@ def test_br104_pairs_sharing_a_place_in_lot_order(
 
     rows = _places(client, league_id, headers, monster)["rows"]
 
-    # The pairs that share 3rd come in the order of the drawn matches (#94 A),
-    # each pair's two players next to each other.
-    shared = [row["entry_id"] for row in rows if row["place"] == 3]
-    drawn_order = [
+    # The pairs that share 3rd come by the better group-phase place of their
+    # players, each pair's two players next to each other, the better first
+    # (#94).
+    shared = [row for row in rows if row["place"] == 3]
+    losing_pairs = [
         {entry_of[p] for p in match["sides"][1]["player_ids"]} for match in round_1
     ]
-    assert [set(shared[0:2]), set(shared[2:4])] == drawn_order
+    pairs = [shared[0:2], shared[2:4]]
+    assert sorted(
+        [{row["entry_id"] for row in pair} for pair in pairs], key=str
+    ) == sorted(losing_pairs, key=str)
+    group = [[row["reason"]["group_place"] for row in pair] for pair in pairs]
+    assert all(first <= second for first, second in group)
+    assert group[0][0] <= group[1][0]
     assert _places(client, league_id, headers, monster)["rows"] == rows
 
 
