@@ -1,12 +1,13 @@
 from collections.abc import Callable
 from typing import Any
-from uuid import uuid7
+from uuid import UUID, uuid7
 
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
-from tourneyhub.db.models.leagues import League, Player
+from tourneyhub.db.models.leagues import League, Player, Season
+from tourneyhub.engine.leagues import SeasonState
 
 type Json = dict[str, Any]
 
@@ -135,6 +136,45 @@ def test_fr070_the_share_link_shows_the_league_without_an_account(
         # Removed players keep their names in past results.
         "players": [{"id": str(p.id), "name": p.name} for p in players],
     }
+
+
+def test_fr070_the_share_link_shows_closed_seasons_with_their_tournaments_and_standings(
+    client: TestClient,
+    league: League,
+    season_id: str,
+    headers: dict[str, str],
+    make_started: Callable[..., Json],
+    session: Session,
+) -> None:
+    started = make_started(league, headers, name="Started")
+    make_started(league, headers, start=False, name="In setup")
+    season = session.get_one(Season, UUID(season_id))
+    season.state, season.closed_at = SeasonState.CLOSED, league.created_at
+    session.flush()  # season 1 closes before season 2 becomes the active one
+    session.add(
+        Season(
+            league_id=season.league_id,
+            number=2,
+            state=SeasonState.ACTIVE,
+            placement_points=season.placement_points,
+            started_at=league.created_at,
+            created_at=league.created_at,
+        )
+    )
+    session.flush()
+    session.expire(league)
+
+    body = client.get(_public(league)).json()
+    tournaments = client.get(_public(league, f"/seasons/{season_id}/tournaments"))
+    standings = client.get(_public(league, f"/seasons/{season_id}/standings"))
+
+    assert [(s["number"], s["state"]) for s in body["seasons"]] == [
+        (1, "closed"),
+        (2, "active"),
+    ]
+    assert body["seasons"][0]["closed_at"] is not None
+    assert [t["id"] for t in tournaments.json()] == [started["id"]]
+    assert standings.status_code == 200
 
 
 @pytest.mark.parametrize(
