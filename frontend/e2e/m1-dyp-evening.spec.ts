@@ -197,7 +197,15 @@ test("the organizer signs up, sets up the league and starts the DYP", async ({
     ).toHaveCount(PAIRS);
 
     // A new draw is a click away and stays valid.
+    // The review must read the new draw, or starting meets a changed draw
+    // counter (409): wait for the draw's answer before going on.
+    const drawn = page.waitForResponse(
+      (response) =>
+        response.url().endsWith("/setup/draw") &&
+        response.request().method() === "POST",
+    );
     await page.getByRole("button", { name: "Draw again" }).click();
+    expect((await drawn).status()).toBe(200);
     await expect(
       page.getByRole("list", { name: "Seed order" }).getByRole("listitem"),
     ).toHaveCount(PAIRS);
