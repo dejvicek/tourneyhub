@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { generatePath, Navigate, Outlet, useMatches } from "react-router";
 
@@ -25,6 +26,8 @@ function isScreen(
  * not-found page. A screen the tournament's state does not have, such as the
  * end of a round robin that is still running, or a wizard step of a running
  * one, goes to the tournament's own path, which opens the right screen.
+ * A running tournament that goes back to setup while its screen is open
+ * (FR-036, from the header's menu or another device) goes to the setup review.
  */
 export function TournamentGuard() {
   const { t } = useTranslation();
@@ -32,6 +35,13 @@ export function TournamentGuard() {
   const tournamentId = useRouteParam("tournamentId");
   const tournament = useQuery(tournamentQueries.detail(leagueId, tournamentId));
   const screen = tournamentScreenOf(useMatches());
+  const state = tournament.data?.state;
+  const [previous, setPrevious] = useState(state);
+  const [wentBack, setWentBack] = useState(false);
+  if (state !== previous) {
+    setPrevious(state);
+    setWentBack(previous === "in_progress" && state === "setup");
+  }
 
   if (tournament.error instanceof ApiError && tournament.error.status === 404) {
     return <NotFoundPage />;
@@ -52,7 +62,10 @@ export function TournamentGuard() {
     return (
       <Navigate
         replace
-        to={generatePath(paths.tournament, { leagueId, tournamentId })}
+        to={generatePath(wentBack ? paths.setupReview : paths.tournament, {
+          leagueId,
+          tournamentId,
+        })}
       />
     );
   }

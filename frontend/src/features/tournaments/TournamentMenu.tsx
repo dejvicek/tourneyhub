@@ -1,3 +1,4 @@
+import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -14,6 +15,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { MoreIcon } from "@/components/ui/icons";
 import { AccountMenuItems } from "@/features/auth/AccountMenu";
+import { setupMutations } from "@/features/tournaments/api";
 import { GoalsPerGameSheet } from "@/features/tournaments/GoalsPerGameSheet";
 import { isLanguage, LANGUAGES, rememberLanguage } from "@/i18n/language";
 
@@ -22,17 +24,32 @@ interface TournamentMenuProps {
   shell: boolean;
   /** Goals per game of a running tournament (BR-123); null when it cannot change. */
   goals: { leagueId: string; tournamentId: string; value: number } | null;
+  /** FR-036: set while no match has a result (BR-096); null otherwise. */
+  backToSetup: { leagueId: string; tournamentId: string } | null;
 }
 
 /**
  * Inside a tournament the phone has no league header, which carries the
  * language switch and the account menu everywhere else. This overflow menu
  * in the tournament's header keeps both within reach. It also holds the
- * goals per game of a running tournament, which opens a sheet outside the menu.
+ * goals per game of a running tournament, which opens a sheet outside the menu,
+ * and "Back to setup" (FR-036) while no match has a result (no confirmation).
  */
-export function TournamentMenu({ shell, goals }: TournamentMenuProps) {
+export function TournamentMenu({
+  shell,
+  goals,
+  backToSetup,
+}: TournamentMenuProps) {
   const { t, i18n } = useTranslation();
   const [goalsOpen, setGoalsOpen] = useState(false);
+  // The tournament's guard opens the setup review once the tournament is back
+  // in setup (TournamentGuard).
+  const back = useMutation(
+    setupMutations.backToSetup(
+      backToSetup?.leagueId ?? "",
+      backToSetup?.tournamentId ?? "",
+    ),
+  );
   const current = isLanguage(i18n.resolvedLanguage)
     ? i18n.resolvedLanguage
     : undefined;
@@ -61,7 +78,19 @@ export function TournamentMenu({ shell, goals }: TournamentMenuProps) {
               {t("tournaments.header.goals", { count: goals.value })}
             </DropdownMenuItem>
           )}
-          {goals !== null && shell && <DropdownMenuSeparator />}
+          {backToSetup !== null && (
+            <DropdownMenuItem
+              className="text-body-md"
+              onSelect={() => {
+                back.mutate("in_progress");
+              }}
+            >
+              {t("tournaments.list.backToSetup")}
+            </DropdownMenuItem>
+          )}
+          {(goals !== null || backToSetup !== null) && shell && (
+            <DropdownMenuSeparator />
+          )}
           {shell && (
             <>
               <DropdownMenuLabel className="text-body-sm font-normal text-muted-foreground">

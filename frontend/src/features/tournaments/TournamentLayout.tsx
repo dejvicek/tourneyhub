@@ -50,6 +50,14 @@ function ExistingTournamentHeader({ tournamentId }: { tournamentId: string }) {
           ? { leagueId, tournamentId, value: tournament.data.goals_per_game }
           : null
       }
+      backToSetup={
+        tournament.data?.state === "in_progress" &&
+        tournament.data.rounds.every((round) =>
+          round.matches.every((match) => match.outcome === null),
+        )
+          ? { leagueId, tournamentId }
+          : null
+      }
       actions={
         <ShareLinkButton leagueId={leagueId} tournamentId={tournamentId} />
       }
@@ -81,6 +89,7 @@ function TournamentHeader({
   name,
   actions,
   goals = null,
+  backToSetup = null,
   children,
 }: {
   name: string | undefined;
@@ -88,6 +97,8 @@ function TournamentHeader({
   actions?: ReactNode;
   /** BR-123: goals per game of a running tournament, set from the menu. */
   goals?: ComponentProps<typeof TournamentMenu>["goals"];
+  /** FR-036: "Back to setup" while no match has a result (BR-096). */
+  backToSetup?: ComponentProps<typeof TournamentMenu>["backToSetup"];
   children?: ReactNode;
 }) {
   const { t } = useTranslation();
@@ -110,8 +121,12 @@ function TournamentHeader({
         </p>
         {actions}
         {/* The phone has no league header here, so the menu has the language switch and account. */}
-        {(layout === "phone" || goals !== null) && (
-          <TournamentMenu shell={layout === "phone"} goals={goals} />
+        {(layout === "phone" || goals !== null || backToSetup !== null) && (
+          <TournamentMenu
+            shell={layout === "phone"}
+            goals={goals}
+            backToSetup={backToSetup}
+          />
         )}
       </div>
       {children}

@@ -7707,7 +7707,7 @@
     },
     "/api/v1/leagues/{league_id}/tournaments/{tournament_id}/back-to-setup": {
       "post": {
-        "description": "Take a started tournament back to setup until the first result (FR-036).\n\nA tournament that is not in progress is 409 `tournament_not_in_progress`;\none with a result is 422 `tournament_has_results`. The schedule goes; the\nentries, seeds and draws stay.",
+        "description": "Take a started tournament back to setup while no match has a result (FR-036).\n\nAllowed only while no match in the tournament has a result (BR-096), which\nis also true again once every result is cleared. A tournament that is not in\nprogress is 409 `tournament_not_in_progress`; one with a result is 422\n`tournament_has_results`. The schedule goes; the entries, seeds and draws\nstay.",
         "operationId": "back_to_setup",
         "parameters": [
           {

@@ -12,6 +12,7 @@ export const shell = {
   seasonName: "Season {{number}}",
   leagueContext: "{{league}}, {{season}}",
   switchLeague: "Switch league",
+  myLeagues: "My leagues",
   copyShareLink: "Copy share link",
   shareLinkCopied: "Share link copied",
   shareLinkFailed: "The link could not be copied",
