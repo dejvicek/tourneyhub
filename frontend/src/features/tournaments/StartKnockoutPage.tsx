@@ -208,6 +208,10 @@ function StartKnockoutForm({ leagueId, tournamentId, data, group }: FormProps) {
     ).every((r) => r.matches.every((m) => m.outcome !== null));
   const canDraw =
     plan.can_start && roundDone && entriesCount >= (thirdPlace ? 4 : 2);
+  // ADR-008: the draw sends what the preview shows. While the preview of the
+  // current choices loads, the screen still shows the previous one (another
+  // mode, count or draw), so the draw waits for it.
+  const previewLoading = preview.isFetching || preview.isPlaceholderData;
   const mainCount = data.entries.filter((e) => e.stage === "main").length;
   const followers = mainCount - shown;
   const entryLabel = (seed: number): string => {
@@ -577,7 +581,7 @@ function StartKnockoutForm({ leagueId, tournamentId, data, group }: FormProps) {
         type="button"
         size="lg"
         className="w-full lg:w-auto"
-        disabled={!canDraw || drawKnockout.isPending}
+        disabled={!canDraw || drawKnockout.isPending || previewLoading}
         onClick={() => {
           drawKnockout.mutate(
             {
@@ -605,7 +609,9 @@ function StartKnockoutForm({ leagueId, tournamentId, data, group }: FormProps) {
           );
         }}
       >
-        {t("finals.start.draw")}
+        {previewLoading
+          ? t("finals.start.previewLoading")
+          : t("finals.start.draw")}
       </Button>
     </div>
   );

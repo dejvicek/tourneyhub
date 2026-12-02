@@ -451,6 +451,43 @@ export async function playBracket(
   }
 }
 
+export interface RemixSideOf {
+  player_ids: string[];
+  replacements: { player_id: string; replaced_player_id: string }[];
+}
+
+export interface RemixKnockoutOf {
+  rounds: {
+    name: string;
+    matches: {
+      kind: string;
+      position: number;
+      outcome: string | null;
+      sides: RemixSideOf[];
+    }[];
+  }[];
+  players: { player_id: string; status: string; is_disabled: boolean }[];
+  next_draw: { players_to_replace: string[]; candidate_ids: string[] } | null;
+}
+
+/**
+ * A Lord have mercy knockout round by round (BR-140, BR-155): its drawn
+ * pairs, its players' state and the choices for the next draw (FR-049).
+ */
+export async function remixKnockoutOf(
+  request: APIRequestContext,
+  token: string,
+  leagueId: string,
+  tournamentId: string,
+): Promise<RemixKnockoutOf> {
+  const response = await request.get(
+    `/api/v1/leagues/${leagueId}/tournaments/${tournamentId}/knockout/rounds`,
+    { headers: { Authorization: `Bearer ${token}` } },
+  );
+  expect(response.status()).toBe(200);
+  return (await response.json()) as RemixKnockoutOf;
+}
+
 /** A UUIDv7, as a client makes one for a new tournament (ADR-008). */
 function uuid7(): string {
   const bytes = crypto.getRandomValues(new Uint8Array(16));
