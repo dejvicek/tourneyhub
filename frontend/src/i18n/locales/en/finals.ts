@@ -314,15 +314,22 @@ export const finals = {
     summary_other: "{{count}} players, {{active}} active",
     help: "Disable someone who has to leave for a while. Their points stay, and they play again from the next round once enabled.",
     playing: "Playing.",
+    playingPair: "Playing.",
     satOut: "Sat out round {{round}}.",
+    satOutPair: "Sat out round {{round}}.",
     disabledSince: "Disabled since round {{round}}. Not drawn into new rounds.",
     joined: "Joined late, in round {{round}}.",
+    joinedPair: "Joined late, in round {{round}}.",
     disable: "Disable",
     enable: "Enable",
     disableFor: "Disable {{name}}",
+    disableForPair: "Disable {{name}}",
     enableFor: "Enable {{name}}",
+    enableForPair: "Enable {{name}}",
     disabledDone: "{{name}} is disabled.",
+    disabledDonePair: "{{name}} are disabled.",
     enabledDone: "{{name}} is enabled.",
+    enabledDonePair: "{{name}} are enabled.",
     lateTitle: "Add a late player",
     lateLead:
       "From the league's player list. They start on 0 points and play from round {{round}}.",
@@ -338,6 +345,18 @@ export const finals = {
       "{{name}} missed {{count}} rounds, which earn nothing. Players who meet them later get a lower BH1 and BH2. You can add them anyway.",
     addConfirm: "Add {{name}} from round {{round}}",
     lateDone: "{{name}} was added and plays from round {{round}}.",
+    addLatePair: "Add a late pair",
+    latePairTitle: "Add a late pair",
+    latePairLead:
+      "Pick two players from the league's player list. The pair starts on 0 points and plays from round {{round}}.",
+    latePairNone:
+      "A late pair needs two players of the league who are not in this tournament yet.",
+    latePickPair: "Players of the late pair",
+    warnBodyPair_one:
+      "{{name}} missed {{count}} round, which earns nothing. Pairs who meet them later get a lower BH1 and BH2. You can add them anyway.",
+    warnBodyPair_other:
+      "{{name}} missed {{count}} rounds, which earn nothing. Pairs who meet them later get a lower BH1 and BH2. You can add them anyway.",
+    lateDonePair: "{{name}} were added and play from round {{round}}.",
     notAllowed: "This tournament takes no late players.",
   },
   start: {

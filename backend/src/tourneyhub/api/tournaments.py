@@ -926,9 +926,10 @@ def add_late_entry(
     user: CurrentUserDep,
     clock: ClockDep,
 ) -> ParticipantRead:
-    """Add a late player to a running Swiss or Monster DYP (FR-047, BR-067).
+    """Add a late player or pair to a Swiss or Monster DYP (FR-047, BR-067).
 
-    The player comes from the league's list and starts on 0 points; they are
+    `player_ids` is one player, or in a Doubles Swiss a pair of two. The
+    players come from the league's list; the entry starts on 0 points and is
     drawn from the next round on, also while a round is in play. Missed rounds
     earn nothing and count as sit-outs for the sit-out order only.
     `from_round_no` must be the newest group round's number plus one, else 409
@@ -937,15 +938,16 @@ def add_late_entry(
     409 `season_closed`, a tournament not in progress 409
     `tournament_not_in_progress`. A group phase that is not a Swiss or Monster
     DYP is 422 `format_not_supported`, a started knockout 422
-    `group_phase_locked`, a DYP or Doubles 422 `late_entry_not_allowed`, and a
-    player already picked 422 `player_already_in_tournament`.
+    `group_phase_locked`, a DYP 422 `late_entry_not_allowed`, a number of
+    players the type does not enter 422 `wrong_entry_size` with `expected`,
+    and a player already picked 422 `player_already_in_tournament`.
     """
     participant = tournament_service.add_late_entry(
         session,
         league_id=league_id,
         tournament_id=tournament_id,
         user_id=user.id,
-        player_id=body.player_id,
+        player_ids=body.player_ids,
         from_round_no=body.from_round_no,
         clock=clock,
     )

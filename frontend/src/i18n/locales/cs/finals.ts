@@ -346,15 +346,22 @@ export const finals: CsMessages<Messages["finals"]> = {
     summary_other: "{{count}} hráčů, {{active}} aktivních",
     help: "Vypněte toho, kdo musí na chvíli odejít. Jeho body zůstanou a po opětovném zapnutí hraje od dalšího kola.",
     playing: "Hraje.",
+    playingPair: "Hrají.",
     satOut: "Odpočíval v kole {{round}}.",
+    satOutPair: "Odpočívali v kole {{round}}.",
     disabledSince: "Mimo hru od kola {{round}}. Do nových kol se nelosuje.",
     joined: "Přišel později, v kole {{round}}.",
+    joinedPair: "Přišli později, v kole {{round}}.",
     disable: "Vypnout",
     enable: "Zapnout",
     disableFor: "Vypnout hráče: {{name}}",
+    disableForPair: "Vypnout dvojici: {{name}}",
     enableFor: "Zapnout hráče: {{name}}",
+    enableForPair: "Zapnout dvojici: {{name}}",
     disabledDone: "{{name}} je mimo hru.",
+    disabledDonePair: "{{name}} jsou mimo hru.",
     enabledDone: "{{name}} je znovu zapnutý.",
+    enabledDonePair: "{{name}} jsou znovu zapnutí.",
     lateTitle: "Přidat pozdního hráče",
     lateLead:
       "Ze seznamu hráčů ligy. Začne s 0 body a hraje od kola {{round}}.",
@@ -376,6 +383,22 @@ export const finals: CsMessages<Messages["finals"]> = {
       "{{name}} zmeškal {{count}} kol, která nic nepřinášejí. Hráči, kteří ho potkají později, dostanou nižší BH1 a BH2. Přesto ho můžete přidat.",
     addConfirm: "Přidat {{name}} od kola {{round}}",
     lateDone: "{{name}} je přidán a hraje od kola {{round}}.",
+    addLatePair: "Přidat pozdní dvojici",
+    latePairTitle: "Přidat pozdní dvojici",
+    latePairLead:
+      "Vyberte dva hráče ze seznamu hráčů ligy. Dvojice začne s 0 body a hraje od kola {{round}}.",
+    latePairNone:
+      "Pozdní dvojice potřebuje dva hráče ligy, kteří ještě v tomto turnaji nejsou.",
+    latePickPair: "Hráči pozdní dvojice",
+    warnBodyPair_one:
+      "{{name}} zmeškali {{count}} kolo, které nic nepřináší. Dvojice, které je potkají později, dostanou nižší BH1 a BH2. Přesto je můžete přidat.",
+    warnBodyPair_few:
+      "{{name}} zmeškali {{count}} kola, která nic nepřinášejí. Dvojice, které je potkají později, dostanou nižší BH1 a BH2. Přesto je můžete přidat.",
+    warnBodyPair_many:
+      "{{name}} zmeškali {{count}} kola, která nic nepřinášejí. Dvojice, které je potkají později, dostanou nižší BH1 a BH2. Přesto je můžete přidat.",
+    warnBodyPair_other:
+      "{{name}} zmeškali {{count}} kol, která nic nepřinášejí. Dvojice, které je potkají později, dostanou nižší BH1 a BH2. Přesto je můžete přidat.",
+    lateDonePair: "{{name}} jsou přidáni a hrají od kola {{round}}.",
     notAllowed: "Tento turnaj pozdní hráče nepřijímá.",
   },
   start: {
