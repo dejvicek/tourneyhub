@@ -335,7 +335,7 @@ Caddy adds three headers to every response: a Content-Security-Policy that allow
 
 **Decision.**
 - Playwright tests run against the production images (`compose.prod.yaml`, ADR-004: Caddy, built frontend, API, PostgreSQL), both locally and in CI.
-- Browsers are added in stages. Every pull request runs desktop Chromium. Mobile emulation in Chromium (Android) and in WebKit (iPhone Safari) is added before the pilot, since players and organizers mostly use phones. Those two run on every push to `main`, not on pull requests.
+- Browsers are added in stages. Every pull request runs desktop Chromium. Mobile emulation in Chromium (Android) and in WebKit (iPhone Safari) is added before the pilot, since players and organizers mostly use phones. Android Chromium runs on every pull request; WebKit runs on every push to `main` and in a manual run.
 - Scenarios grow with the features. The first two are the DYP evening from PRD §5.1 and the Monster DYP night from §5.2, end to end, checking the standings and season points the PRD states. The server draws the seed (ADR-010), so the Monster DYP night checks the rules (at most one top player per group among the players of rounds 1 and 2, standings consistent with the results) rather than the exact grouping, which the engine tests cover (ADR-012). Further scenarios follow their features:
   - Sign-up with and without a valid code; login, logout and staying logged in after a reload; password change.
   - The admin flow: setting the sign-up code and resetting an organizer's password, after which the organizer's old login can no longer be refreshed and their next login asks for a new password before anything else (ADR-006).
@@ -346,7 +346,7 @@ Caddy adds three headers to every response: a Content-Security-Policy that allow
 - `target-size` checks AA's minimum of 24 × 24 CSS px (SC 2.5.8). The 44 × 44 px of the result-entry controls (FR-082) is the AAA size of SC 2.5.5, chosen because those taps are made on a phone at the table; axe does not check it, so the FR-082 scenario asserts it.
 - On failure, CI keeps the trace and screenshots, and the video (`retain-on-failure`), as build artifacts for 7 days (ADR-012).
 
-**Consequences.** Each pull request pays for one browser. Problems specific to WebKit, including how Safari handles the refresh cookie, may surface only when WebKit is added before the pilot.
+**Consequences.** Each pull request pays for Chromium twice, on desktop and as Android. Problems specific to WebKit, including how Safari handles the refresh cookie, may surface only after a merge to `main`, or in a manual run.
 
 **Alternatives considered.** Cypress (weaker WebKit support). Visual regression with screenshots (brittle at this stage; can be added later). All three browsers on every pull request from the start (about three times the minutes and artifacts).
 
