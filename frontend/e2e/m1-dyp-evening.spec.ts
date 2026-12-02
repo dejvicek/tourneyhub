@@ -288,8 +288,32 @@ async function tapScore(page: Page, against?: number) {
   }
 }
 
+/**
+ * A wide screen shows the standings beside the schedule; a phone has them on
+ * their own tab, whose table is also named "Standings".
+ */
+async function openStandings(page: Page, isMobile: boolean) {
+  if (isMobile) {
+    await page
+      .getByRole("navigation", { name: "Views of this tournament" })
+      .getByRole("link", { name: "Standings" })
+      .click();
+  }
+}
+
+/** Back from the phone's Standings tab to the schedule. */
+async function backToSchedule(page: Page, isMobile: boolean) {
+  if (isMobile) {
+    await page
+      .getByRole("navigation", { name: "Views of this tournament" })
+      .getByRole("link", { name: "Schedule" })
+      .click();
+  }
+}
+
 test("the organizer enters, changes and clears results and the field takes the next match (§5.1.6)", async ({
   page,
+  isMobile,
 }) => {
   await logIn(page);
   const schedule = `/leagues/${evening.leagueId}/tournaments/${evening.tournamentId}/schedule`;
@@ -314,12 +338,14 @@ test("the organizer enters, changes and clears results and the field takes the n
     await expect(roundOne.getByRole("listitem").nth(2)).toContainText(
       "Field 1",
     );
+    await openStandings(page, isMobile);
     await expect(
       standings.getByText("1 played, 1 won, 0 drawn, 0 lost"),
     ).toHaveCount(1);
     await expect(
       standings.getByText("1 played, 0 won, 0 drawn, 1 lost"),
     ).toHaveCount(1);
+    await backToSchedule(page, isMobile);
   });
 
   await test.step("the result is changed to a score", async () => {
