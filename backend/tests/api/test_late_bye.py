@@ -401,3 +401,40 @@ def test_br045_br102_br110_places_and_points_count_the_late_entry(
     assert places["complete"] is True
     # As a knockout of 6 from the start (BR-102, BR-110, BR-111)
     assert rows == [(1, 1, 10), (2, 2, 8), (3, 3, 5), (3, 4, 5), (5, 5, 1), (5, 6, 1)]
+
+
+def test_fr036_back_to_setup_keeps_a_bye_entry_as_a_picked_entry(
+    client: TestClient,
+    league_id: UUID,
+    headers: dict[str, str],
+    started: Callable[..., Json],
+    read: Callable[..., Json],
+    late: Callable[..., tuple[int, Json]],
+    players: list[str],
+) -> None:
+    tournament = started(5)
+    late(tournament["id"], [players[5]])
+
+    back = client.post(
+        _t_url(league_id, tournament["id"], "/back-to-setup"),
+        json={"expected_state": "in_progress"},
+        headers=headers,
+    )
+
+    assert back.status_code == 200, back.text
+    setup = read(tournament["id"], "/setup")
+    assert len(setup["entries"]) == 6
+    preview = read(tournament["id"], "/setup/preview")
+    again = client.post(
+        _t_url(league_id, tournament["id"], "/start"),
+        json={
+            "expected_draw_counter": preview["draw_counter"],
+            "expected_seed_order": preview["seed_order"],
+        },
+        headers=headers,
+    )
+    assert again.status_code == 200, again.text
+    bracket = by_key(read(tournament["id"], "/bracket"))
+    first = [seeds(bracket[1, "standard", n]) for n in range(1, 5)]
+    # The seeds stay, the late entry's too: it is an ordinary picked entry now
+    assert first == [[1, None], [4, 5], [2, None], [3, 6]]

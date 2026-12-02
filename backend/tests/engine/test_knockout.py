@@ -491,12 +491,11 @@ def test_br045_no_bye_once_every_first_round_match_has_a_result() -> None:
 
 
 def test_br045_no_bye_when_every_entry_with_one_has_played_round_2() -> None:
-    bracket = draw_bracket(seeds(3), third_place_match=False)  # 1 v bye, 2 v 3
+    bracket = draw_bracket(seeds(7), third_place_match=False)  # 2 v 7, 3 v 6 open
+    played = {key(1, 2): Outcome.SIDE_1, key(2, 1): Outcome.SIDE_1}  # 1 beats 4
 
     with pytest.raises(NoByeFreeError):
-        bye_for_late_entry(
-            bracket, {key(1, 2): Outcome.SIDE_1, key(2, 1): Outcome.SIDE_1}
-        )
+        bye_for_late_entry(bracket, played)
 
 
 def test_br045_a_full_bracket_has_no_bye_to_take() -> None:
