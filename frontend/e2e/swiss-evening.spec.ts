@@ -36,7 +36,8 @@ const PLAYERS = [
 const MATCHES_PER_ROUND = Math.floor(PLAYERS.length / 2);
 const NAME = "Swiss evening";
 
-const run = Date.now().toString(36);
+// The projects load this file in parallel workers: the time alone could repeat.
+const run = `${Date.now().toString(36)}-${crypto.randomUUID().slice(0, 8)}`;
 const organizer: Organizer = {
   email: `swiss-${run}@example.test`,
   password: `pw-${crypto.randomUUID()}`,

@@ -47,7 +47,8 @@ const FIELDS = 2;
 
 // A new organizer and league each run, so that a database that outlives the
 // run (a local stack) does not clash with it.
-const run = Date.now().toString(36);
+// The projects load this file in parallel workers: the time alone could repeat.
+const run = `${Date.now().toString(36)}-${crypto.randomUUID().slice(0, 8)}`;
 const organizer: Organizer = {
   email: `organizer-${run}@example.test`,
   password: `pw-${crypto.randomUUID()}`,
