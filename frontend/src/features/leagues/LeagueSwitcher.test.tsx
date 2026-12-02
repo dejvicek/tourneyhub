@@ -25,7 +25,7 @@ describe("the league dropdown in the header (FR-007)", () => {
 
     await user.click(
       await screen.findByRole("button", {
-        name: "Thursday Foosball, Season 1",
+        name: /^Thursday Foosball, Season 1/,
       }),
     );
     const current = await screen.findByRole("menuitemradio", {
@@ -37,11 +37,28 @@ describe("the league dropdown in the header (FR-007)", () => {
     );
 
     expect(
-      await screen.findByRole("button", { name: "Friday Foosball, Season 1" }),
+      await screen.findByRole("button", {
+        name: /^Friday Foosball, Season 1/,
+      }),
     ).toBeVisible();
     expect(view.state.location.pathname).toBe(
       generatePath(paths.players, { leagueId: otherId }),
     );
+  });
+
+  it("links to the list of leagues", async () => {
+    const user = userEvent.setup();
+    renderAt(generatePath(paths.players, { leagueId: TEST_LEAGUE_ID }));
+
+    await user.click(
+      await screen.findByRole("button", {
+        name: /^Thursday Foosball, Season 1/,
+      }),
+    );
+
+    expect(
+      await screen.findByRole("menuitem", { name: "My leagues" }),
+    ).toHaveAttribute("href", paths.myLeagues);
   });
 
   it("keeps the section, and goes to the league's home from a tournament", () => {

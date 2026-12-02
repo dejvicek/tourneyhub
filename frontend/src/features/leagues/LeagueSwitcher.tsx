@@ -43,7 +43,7 @@ export function LeagueSwitcher({
     <DropdownMenu>
       <DropdownMenuTrigger
         className={cn(
-          "flex min-h-11 min-w-0 items-center gap-2 text-left outline-hidden focus-visible:ring-[3px] focus-visible:ring-ring",
+          "flex min-h-11 min-w-0 items-center gap-2 text-left outline-hidden focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
           className,
         )}
       >
@@ -52,6 +52,7 @@ export function LeagueSwitcher({
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="min-w-56">
         <DropdownMenuRadioGroup
+          aria-label={t("shell.switchLeague")}
           value={leagueId}
           onValueChange={(next) => {
             if (next !== leagueId) {
@@ -71,7 +72,7 @@ export function LeagueSwitcher({
         </DropdownMenuRadioGroup>
         <DropdownMenuSeparator />
         <DropdownMenuItem asChild className="min-h-11 text-body-md">
-          <Link to={paths.myLeagues}>{t("shell.allLeagues")}</Link>
+          <Link to={paths.myLeagues}>{t("shell.myLeagues")}</Link>
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

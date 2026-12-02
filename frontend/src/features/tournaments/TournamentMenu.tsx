@@ -1,18 +1,8 @@
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { generatePath, useNavigate } from "react-router";
 
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -26,7 +16,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { MoreIcon } from "@/components/ui/icons";
 import { AccountMenuItems } from "@/features/auth/AccountMenu";
-import { setupMutations } from "@/features/tournaments/api";
+import { setupMutations, tournamentQueries } from "@/features/tournaments/api";
 import { GoalsPerGameSheet } from "@/features/tournaments/GoalsPerGameSheet";
 import { isLanguage, LANGUAGES, rememberLanguage } from "@/i18n/language";
 import { paths } from "@/lib/paths";
@@ -45,7 +35,7 @@ interface TournamentMenuProps {
  * language switch and the account menu everywhere else. This overflow menu
  * in the tournament's header keeps both within reach. It also holds the
  * goals per game of a running tournament, which opens a sheet outside the menu,
- * and "Back to setup" (FR-036) while no match has a result, after a confirmation.
+ * and "Back to setup" (FR-036) while no match has a result (no confirmation).
  */
 export function TournamentMenu({
   shell,
@@ -54,14 +44,35 @@ export function TournamentMenu({
 }: TournamentMenuProps) {
   const { t, i18n } = useTranslation();
   const [goalsOpen, setGoalsOpen] = useState(false);
-  const [confirmingBack, setConfirmingBack] = useState(false);
   const navigate = useNavigate();
-  const back = useMutation(
-    setupMutations.backToSetup(
+  const queryClient = useQueryClient();
+  // onSuccess sits on the mutation, not on mutate(): the menu unmounts once the
+  // tournament is back in setup, and mutate()'s callbacks then never run.
+  const back = useMutation({
+    ...setupMutations.backToSetup(
       backToSetup?.leagueId ?? "",
       backToSetup?.tournamentId ?? "",
     ),
-  );
+    // The review opens, and the tournament is refetched, while the mutation is
+    // still pending: the tournament's guard waits for it, so it does not send
+    // the organizer to the first step on stale data.
+    onSuccess: async () => {
+      if (backToSetup !== null) {
+        await navigate(
+          generatePath(paths.setupReview, {
+            leagueId: backToSetup.leagueId,
+            tournamentId: backToSetup.tournamentId,
+          }),
+        );
+        await queryClient.invalidateQueries({
+          queryKey: tournamentQueries.detail(
+            backToSetup.leagueId,
+            backToSetup.tournamentId,
+          ).queryKey,
+        });
+      }
+    },
+  });
   const current = isLanguage(i18n.resolvedLanguage)
     ? i18n.resolvedLanguage
     : undefined;
@@ -94,7 +105,7 @@ export function TournamentMenu({
             <DropdownMenuItem
               className="text-body-md"
               onSelect={() => {
-                setConfirmingBack(true);
+                back.mutate("in_progress");
               }}
             >
               {t("tournaments.list.backToSetup")}
@@ -134,41 +145,6 @@ export function TournamentMenu({
           )}
         </DropdownMenuContent>
       </DropdownMenu>
-      {backToSetup !== null && (
-        <AlertDialog open={confirmingBack} onOpenChange={setConfirmingBack}>
-          <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogTitle>
-                {t("tournaments.header.backToSetupTitle")}
-              </AlertDialogTitle>
-              <AlertDialogDescription>
-                {t("tournaments.header.backToSetupBody")}
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogCancel>
-                {t("tournaments.header.backToSetupKeep")}
-              </AlertDialogCancel>
-              <AlertDialogAction
-                onClick={() => {
-                  back.mutate("in_progress", {
-                    onSuccess: () => {
-                      void navigate(
-                        generatePath(paths.setupReview, {
-                          leagueId: backToSetup.leagueId,
-                          tournamentId: backToSetup.tournamentId,
-                        }),
-                      );
-                    },
-                  });
-                }}
-              >
-                {t("tournaments.list.backToSetup")}
-              </AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
-      )}
       {goals !== null && (
         <GoalsPerGameSheet
           leagueId={goals.leagueId}

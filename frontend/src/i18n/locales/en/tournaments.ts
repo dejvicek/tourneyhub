@@ -13,9 +13,6 @@ export const tournaments = {
     goalsTitle: "Goals per game",
     goalsLead: "Games already played keep their scores.",
     goalsSave: "Save",
-    backToSetupTitle: "Back to setup?",
-    backToSetupBody: "The schedule is dropped. Players, seeds and draws stay.",
-    backToSetupKeep: "Keep running",
   },
   tabs: {
     places: "Places",

@@ -90,6 +90,10 @@ export function LeagueShell({ account }: { account?: ReactNode }) {
     );
   }
 
+  const headerTitle =
+    leagueName !== undefined && activeName !== undefined
+      ? t("shell.leagueContext", { league: leagueName, season: activeName })
+      : t("app.name");
   const phoneInTournament = layout === "phone" && inTournament;
   const bottomBar = layout === "phone" && !inTournament;
 
@@ -100,16 +104,12 @@ export function LeagueShell({ account }: { account?: ReactNode }) {
           <div className="flex items-center justify-between gap-4 px-4 py-3">
             <LeagueSwitcher
               leagueId={leagueId}
-              className="font-display text-display-section"
+              className="min-w-0 flex-1 font-display text-display-section"
             >
-              <span className="break-words">
-                {leagueName !== undefined && activeName !== undefined
-                  ? t("shell.leagueContext", {
-                      league: leagueName,
-                      season: activeName,
-                    })
-                  : t("app.name")}
+              <span className="block truncate" title={headerTitle}>
+                {headerTitle}
               </span>
+              <span className="sr-only">{t("shell.switchLeague")}</span>
             </LeagueSwitcher>
             <div className="flex shrink-0 items-center gap-2">
               <LanguageSwitch />

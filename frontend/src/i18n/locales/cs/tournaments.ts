@@ -13,9 +13,6 @@ export const tournaments: CsMessages<Messages["tournaments"]> = {
     goalsTitle: "Branek ve hře",
     goalsLead: "Už odehrané hry si skóre ponechají.",
     goalsSave: "Uložit",
-    backToSetupTitle: "Zpět do přípravy?",
-    backToSetupBody: "Rozpis se zahodí. Hráči, nasazení a losy zůstanou.",
-    backToSetupKeep: "Nechat běžet",
   },
   tabs: {
     places: "Pořadí",

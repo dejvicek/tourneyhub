@@ -42,7 +42,7 @@ describe("LeagueShell", () => {
     ).toHaveAttribute("aria-current", "page");
     expect(
       await screen.findByRole("button", {
-        name: "Thursday Foosball, Season 1",
+        name: /^Thursday Foosball, Season 1/,
       }),
     ).toBeVisible();
     expect(

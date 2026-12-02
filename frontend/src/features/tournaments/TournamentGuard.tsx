@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { useIsMutating, useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { generatePath, Navigate, Outlet, useMatches } from "react-router";
 
@@ -32,6 +32,7 @@ export function TournamentGuard() {
   const tournamentId = useRouteParam("tournamentId");
   const tournament = useQuery(tournamentQueries.detail(leagueId, tournamentId));
   const screen = tournamentScreenOf(useMatches());
+  const mutating = useIsMutating() > 0;
 
   if (tournament.error instanceof ApiError && tournament.error.status === 404) {
     return <NotFoundPage />;
@@ -45,8 +46,13 @@ export function TournamentGuard() {
       </p>
     );
   }
+  // After "Back to setup" the menu opens the review while the mutation is
+  // still settling: do not send the organizer away while a write is pending,
+  // or while the tournament is being refetched and may be stale.
   if (
     screen !== undefined &&
+    !mutating &&
+    !tournament.isFetching &&
     !isScreen(tournamentScreens(tournament.data), screen)
   ) {
     return (
