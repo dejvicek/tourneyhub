@@ -152,11 +152,18 @@ views "III. Flows" {
       tourneyhub.api.tournamentsApi -> tourneyhub.db.play "frees its fields, deletes the round with its matches and participation; round 1: back to setup"
       tourneyhub.spa.organizerUi <- tourneyhub.api.tournamentsApi "204"
     }
-    opt "the organizer adds a late player (FR-047, BR-067)" {
-      tourneyhub.spa.organizerUi -> tourneyhub.api.tournamentsApi "POST …/entries with the player and the expected next round_no"
-      tourneyhub.api.tournamentsApi -> tourneyhub.db.tournaments "locks the league and the tournament: a removed player 409, not in progress 409, not a Singles Swiss or Monster DYP 422, already picked 422, another round_no 409 round_number_changed"
+    opt "the organizer adds a late player or pair (FR-047, BR-067)" {
+      tourneyhub.spa.organizerUi -> tourneyhub.api.tournamentsApi "POST …/entries with player_ids (one player, or a pair in a Doubles Swiss) and the expected next round_no"
+      tourneyhub.api.tournamentsApi -> tourneyhub.db.tournaments "locks the league and the tournament: a removed player 409, not in progress 409, not a Swiss or Monster DYP 422, a DYP 422 late_entry_not_allowed, a wrong number of players 422 wrong_entry_size, already picked 422, another round_no 409 round_number_changed"
       tourneyhub.api.tournamentsApi -> tourneyhub.db.play "stores the pick, the entry (next seed in a Swiss) and not_joined participation for every round so far, also while a round is in play"
       tourneyhub.spa.organizerUi <- tourneyhub.api.tournamentsApi "201: the participant; the next round draws them on 0 points, missed rounds count as sit-outs for the order only"
+    }
+    opt "a Singles or Doubles knockout without a group phase: the late entry takes a bye (FR-047, BR-045)" {
+      tourneyhub.spa.organizerUi -> tourneyhub.api.tournamentsApi "POST …/entries with player_ids (one player, or a pair in Doubles) and round_no 1"
+      tourneyhub.api.tournamentsApi -> tourneyhub.db.tournaments "locks the league and the tournament: not Singles or Doubles 422 late_entry_not_allowed, another round_no 409 round_number_changed"
+      tourneyhub.api.tournamentsApi -> tourneyhub.api.engine "the bye of the lowest seed that has one and no second-round result; once every first-round match has a result, or no such bye is left, 422 no_bye_free"
+      tourneyhub.api.tournamentsApi -> tourneyhub.db.play "stores the pick, the entry with the next seed, and the entry and its players on the bye side; a second-round match whose side waits again leaves its field, and free fields take the new match"
+      tourneyhub.spa.organizerUi <- tourneyhub.api.tournamentsApi "201: the participant; the bracket shows a normal first-round match"
     }
     opt "the organizer disables or re-enables an entry (FR-044)" {
       tourneyhub.spa.organizerUi -> tourneyhub.api.tournamentsApi "PUT …/entries/{entry_id}/disabled with the target state"

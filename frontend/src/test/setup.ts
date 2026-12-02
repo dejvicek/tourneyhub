@@ -27,6 +27,11 @@ globalThis.Request = class extends NodeRequest {
 configure({ asyncUtilTimeout: 4000 });
 
 beforeAll(() => {
+  // jsdom lacks the pointer-capture and scrolling methods Radix calls.
+  Element.prototype.hasPointerCapture = () => false;
+  Element.prototype.setPointerCapture = () => undefined;
+  Element.prototype.releasePointerCapture = () => undefined;
+  Element.prototype.scrollIntoView = () => undefined;
   server.listen({ onUnhandledFrame: "error" });
 });
 

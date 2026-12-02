@@ -1,5 +1,6 @@
 import { QueryClient } from "@tanstack/react-query";
 import { screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { generatePath } from "react-router";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -144,6 +145,53 @@ describe("share-link views", () => {
     expect(screen.queryByRole("button", { name: /Account/ })).toBeNull();
   });
 
+  it("FR-070: each waiting match shows its round", async () => {
+    renderAt(running);
+
+    await screen.findByRole("heading", { name: "Waiting for a field" });
+    // A queue item starts with its position, then the players, then the round.
+    const items = (await screen.findAllByRole("listitem")).filter((item) =>
+      /^\d+\D.*Round \d+$/.test(item.textContent),
+    );
+    expect(items.length).toBeGreaterThan(0);
+  });
+
+  it("FR-070: closed seasons are listed in the picker, with their standings and tournaments", async () => {
+    const [season] = db().seasons;
+    if (season === undefined) {
+      throw new Error("The seed has a season");
+    }
+    season.state = "closed";
+    season.closed_at = "2026-10-01T18:00:00Z";
+    db().seasons.push({
+      ...season,
+      id: testId(4502, "outside"),
+      number: 2,
+      state: "active",
+      closed_at: null,
+    });
+    const user = userEvent.setup();
+    renderAt(league);
+
+    // The new, active season is shown first and is still empty.
+    const picker = await screen.findByRole("combobox", { name: "Season" });
+    expect(picker).toHaveTextContent("Season 2");
+    await user.click(picker);
+    await user.click(
+      await screen.findByRole("option", { name: "Season 1 (closed)" }),
+    );
+
+    expect(
+      await screen.findByRole("link", { name: /October Singles/ }),
+    ).toBeVisible();
+    expect(
+      within(await screen.findByRole("table")).getAllByRole("row").length,
+    ).toBeGreaterThan(1);
+    expect(
+      screen.queryByRole("heading", { name: "Running now" }),
+    ).not.toBeInTheDocument();
+  });
+
   it.each([
     ["league", league, "Thursday Foosball"],
     ["tournament", running, "Thursday DYP"],
@@ -176,7 +224,15 @@ describe("share-link views", () => {
       within(table)
         .getAllByRole("columnheader")
         .map((h) => h.textContent),
-    ).toEqual(["Place", "Player", "Pts", "BH1", "BH2", "Diff"]);
+    ).toEqual([
+      "Place",
+      "Player",
+      "Pts",
+      "BH1",
+      "BH2",
+      "Diff",
+      "OutRounds sat out",
+    ]);
     // Place, player, points and the tie-breakers of each row.
     const rows = within(table)
       .getAllByRole("row")
@@ -189,6 +245,48 @@ describe("share-link views", () => {
     expect(rows.at(0)?.[3]).toHaveTextContent(String(expected[0]?.bh1));
     // Not everyone shares the first place.
     expect(rows.at(-1)?.[0]).not.toHaveTextContent(/^1$/);
+  });
+
+  it("FR-060: a Monster DYP's share-link standings show each player's sit-outs", async () => {
+    const monster = db().tournaments.find((t) => t.name === "Monster DYP");
+    if (monster === undefined) {
+      throw new Error("The seed has a Monster DYP");
+    }
+    const entries = monster.entries.filter((e) => e.stage === "main");
+    server.use(
+      http.get(
+        "*/api/v1/public/:token/tournaments/:tournamentId/standings",
+        () =>
+          HttpResponse.json(
+            entries.map((entry, index) => ({
+              place: index + 1,
+              entry_id: entry.id,
+              played: 2,
+              won: 1,
+              drawn: 0,
+              lost: 1,
+              sat_out: index === 0 ? 2 : 0,
+              points: 3,
+              game_difference: 0,
+              score_difference: 0,
+              bh1: 3,
+              bh2: 6,
+            })),
+          ),
+      ),
+    );
+    renderAt(pageOf("Monster DYP"));
+
+    const table = await screen.findByRole("table", { name: "Standings" });
+    expect(
+      within(table).getByRole("columnheader", { name: "Rounds sat out" }),
+    ).toBeInTheDocument();
+    const counts = within(table)
+      .getAllByRole("row")
+      .slice(1)
+      .map((row) => within(row).getAllByRole("cell").at(-1)?.textContent);
+    expect(counts[0]).toBe("2");
+    expect(counts.slice(1).every((count) => count === "0")).toBe(true);
   });
 
   it("FR-060: a Monster DYP's standings render without form and ahead_by", async () => {

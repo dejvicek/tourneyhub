@@ -10,6 +10,7 @@ import { tournamentQueries } from "@/features/tournaments/api";
 import { useRouteParam } from "@/hooks/useRouteParam";
 
 import { errorText } from "./finals/errorText";
+import { freeByeHolder, hasBye, knockedOut } from "./finals/lateBye";
 import { LatePlayerSheet } from "./finals/LatePlayerSheet";
 import { localDate, shortName, useRoster } from "./finals/names";
 import { Notice } from "./finals/Notice";
@@ -19,7 +20,9 @@ import { useEntryCount } from "./play/useEntryNoun";
 
 /**
  * Screen 12: the players of a running Swiss or Monster DYP (FR-044, FR-047,
- * FR-048, BR-064, BR-067): disable and enable, and add a late player.
+ * FR-048, BR-064, BR-067): disable and enable, and add a late player. A
+ * Singles or Doubles knockout without a group phase adds one in place of a
+ * bye (BR-045).
  */
 export function LateAndDisabledPage() {
   const { t } = useTranslation();
@@ -39,6 +42,14 @@ function PlayersContent() {
   const leagueId = useRouteParam("leagueId");
   const tournamentId = useRouteParam("tournamentId");
   const tournament = useQuery(tournamentQueries.detail(leagueId, tournamentId));
+  // BR-045: a knockout without a group phase takes a late entry into a bye.
+  const knockoutOnly =
+    tournament.data !== undefined &&
+    !tournament.data.phases.some((phase) => phase.kind === "group");
+  const bracket = useQuery({
+    ...finalsQueries.bracket(leagueId, tournamentId),
+    enabled: knockoutOnly,
+  });
   const participants = useQuery(
     finalsQueries.participants(leagueId, tournamentId),
   );
@@ -52,19 +63,26 @@ function PlayersContent() {
   );
   const [announcement, setAnnouncement] = useState("");
 
-  if (tournament.isError || participants.isError) {
+  if (tournament.isError || participants.isError || bracket.isError) {
     return (
       <LoadError
         onRetry={() => {
           void tournament.refetch();
           void participants.refetch();
+          if (knockoutOnly) {
+            void bracket.refetch();
+          }
         }}
       />
     );
   }
   const data = tournament.data;
   const rows = participants.data;
-  if (data === undefined || rows === undefined) {
+  if (
+    data === undefined ||
+    rows === undefined ||
+    (knockoutOnly && bracket.data === undefined)
+  ) {
     return <Loading />;
   }
 
@@ -75,10 +93,26 @@ function PlayersContent() {
   const takesRounds =
     (group?.format === "swiss" || group?.format === "monster_dyp") &&
     !data.phases.some((phase) => phase.kind === "knockout");
-  // FR-047, BR-067: a Singles Swiss or a Monster DYP takes late players; a DYP
-  // or Doubles Swiss does not, though its players can still be disabled.
-  const takesLate =
-    takesRounds && (group.format === "monster_dyp" || data.type === "singles");
+  // FR-047, BR-067: a Singles Swiss or a Monster DYP takes late players, a
+  // Doubles Swiss late pairs; a DYP takes none, though its pairs can still be
+  // disabled.
+  // BR-045: whose bye a late entry takes, in a Singles or Doubles knockout.
+  const byeHolder =
+    knockoutOnly &&
+    (data.type === "singles" || data.type === "doubles") &&
+    bracket.data !== undefined
+      ? freeByeHolder(bracket.data)
+      : null;
+  const takesBye = byeHolder !== null;
+  const byeOpponent = byeHolder === null ? null : roster.entry(byeHolder);
+  const out =
+    knockoutOnly && bracket.data !== undefined
+      ? knockedOut(bracket.data)
+      : new Set<string>();
+  const takesLate = (takesRounds && data.type !== "dyp") || takesBye;
+  // A late entry in place of a bye plays round 1 (BR-045).
+  const fromRound = takesBye ? 1 : roundsPlayed + 1;
+  const pair = data.type === "doubles";
   const activeCount = rows.filter((row) => row.state !== "disabled").length;
   const inTournament = new Set(data.entries.flatMap((e) => e.player_ids));
   const points = new Map(
@@ -108,19 +142,77 @@ function PlayersContent() {
   const usesBuchholz =
     group?.tiebreakers?.some((key) => key === "bh1" || key === "bh2") ?? false;
 
-  const statusLine = (row: (typeof rows)[number]): string => {
+  // Doubles and DYP rows are pairs: Czech says "they", not "he" (FR-044).
+  const pairIds = new Set(
+    data.entries.filter((e) => e.player_ids.length === 2).map((e) => e.id),
+  );
+
+  // BR-045: why no late entry can play in place of a bye now.
+  let noByeBody: string;
+  if (bracket.data !== undefined && hasBye(bracket.data)) {
+    noByeBody = pair
+      ? t("finals.players.noByeBodyPair")
+      : t("finals.players.noByeBody");
+  } else {
+    noByeBody = pair
+      ? t("finals.players.noByeLeftPair")
+      : t("finals.players.noByeLeft");
+  }
+
+  const statusLine = (row: (typeof rows)[number], isPair: boolean): string => {
     if (row.state === "disabled") {
       return t("finals.players.disabledSince", {
         round: row.disabled_since_round ?? 0,
       });
     }
     if (row.joined_round !== null) {
-      return t("finals.players.joined", { round: row.joined_round });
+      const round = row.joined_round;
+      return isPair
+        ? t("finals.players.joinedPair", { round })
+        : t("finals.players.joined", { round });
     }
     if (row.state === "sat_out") {
-      return t("finals.players.satOut", { round: row.sat_out_round ?? 0 });
+      const round = row.sat_out_round ?? 0;
+      return isPair
+        ? t("finals.players.satOutPair", { round })
+        : t("finals.players.satOut", { round });
     }
-    return t("finals.players.playing");
+    if (knockoutOnly) {
+      // BR-043: the loser is out of a knockout.
+      if (out.has(row.entry_id)) {
+        return isPair
+          ? t("finals.players.knockedOutPair")
+          : t("finals.players.knockedOut");
+      }
+      return isPair
+        ? t("finals.players.stillInPair")
+        : t("finals.players.stillIn");
+    }
+    return isPair
+      ? t("finals.players.playingPair")
+      : t("finals.players.playing");
+  };
+
+  const disableLabel = (name: string, isPair: boolean, disabled: boolean) => {
+    if (disabled) {
+      return isPair
+        ? t("finals.players.enableForPair", { name })
+        : t("finals.players.enableFor", { name });
+    }
+    return isPair
+      ? t("finals.players.disableForPair", { name })
+      : t("finals.players.disableFor", { name });
+  };
+
+  const doneText = (name: string, isPair: boolean, enabled: boolean) => {
+    if (enabled) {
+      return isPair
+        ? t("finals.players.enabledDonePair", { name })
+        : t("finals.players.enabledDone", { name });
+    }
+    return isPair
+      ? t("finals.players.disabledDonePair", { name })
+      : t("finals.players.disabledDone", { name });
   };
 
   return (
@@ -136,16 +228,39 @@ function PlayersContent() {
           leagueId={leagueId}
           tournamentId={tournamentId}
           candidates={candidates}
-          fromRound={roundsPlayed + 1}
+          fromRound={fromRound}
           warn={usesBuchholz}
+          pair={pair}
+          byeOpponent={byeOpponent}
           onAdded={(name) => {
+            const round = fromRound;
+            if (byeOpponent !== null) {
+              const opponent = byeOpponent;
+              setAnnouncement(
+                pair
+                  ? t("finals.players.lateByeDonePair", { name, opponent })
+                  : t("finals.players.lateByeDone", { name, opponent }),
+              );
+              return;
+            }
             setAnnouncement(
-              t("finals.players.lateDone", { name, round: roundsPlayed + 1 }),
+              pair
+                ? t("finals.players.lateDonePair", { name, round })
+                : t("finals.players.lateDone", { name, round }),
             );
           }}
         />
       ) : (
-        <Notice tone="info" title={t("finals.players.notAllowed")} />
+        <Notice
+          tone="info"
+          title={
+            knockoutOnly
+              ? t("finals.players.noByeTitle")
+              : t("finals.players.notAllowed")
+          }
+        >
+          {knockoutOnly ? noByeBody : undefined}
+        </Notice>
       )}
       <section aria-labelledby="players-heading" className="space-y-2">
         <h2 id="players-heading" className="font-display text-display-section">
@@ -154,9 +269,11 @@ function PlayersContent() {
             active: activeCount,
           })}
         </h2>
-        <p className="text-body-sm text-muted-foreground">
-          {t("finals.players.help")}
-        </p>
+        {takesRounds && (
+          <p className="text-body-sm text-muted-foreground">
+            {t("finals.players.help")}
+          </p>
+        )}
         <p role="status" className="min-h-5 text-body-sm font-bold">
           {announcement}
         </p>
@@ -169,6 +286,7 @@ function PlayersContent() {
           {rows.map((row) => {
             const name = roster.entry(row.entry_id);
             const disabled = row.state === "disabled";
+            const isPair = pairIds.has(row.entry_id);
             const pending =
               setDisabled.isPending &&
               setDisabled.variables.entryId === row.entry_id;
@@ -186,7 +304,7 @@ function PlayersContent() {
                         : "text-body-sm text-muted-foreground"
                     }
                   >
-                    {statusLine(row)}
+                    {statusLine(row, isPair)}
                   </p>
                 </div>
                 {takesRounds && (
@@ -195,22 +313,14 @@ function PlayersContent() {
                     variant="outline"
 
                     disabled={pending}
-                    aria-label={
-                      disabled
-                        ? t("finals.players.enableFor", { name })
-                        : t("finals.players.disableFor", { name })
-                    }
+                    aria-label={disableLabel(name, isPair, disabled)}
                     onClick={() => {
                       // The target state (ADR-008): disabled or not, never a toggle.
                       setDisabled.mutate(
                         { entryId: row.entry_id, disabled: !disabled },
                         {
                           onSuccess: () => {
-                            setAnnouncement(
-                              disabled
-                                ? t("finals.players.enabledDone", { name })
-                                : t("finals.players.disabledDone", { name }),
-                            );
+                            setAnnouncement(doneText(name, isPair, disabled));
                           },
                         },
                       );

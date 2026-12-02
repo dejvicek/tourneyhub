@@ -5,6 +5,7 @@ from tourneyhub.engine.errors import (
     DypHalvesUnequalError,
     EngineError,
     GameScoreMismatchError,
+    NoByeFreeError,
     NotEnoughEntriesError,
     NotEnoughPlayersError,
     ResultDoesNotFitFormatError,
@@ -63,6 +64,7 @@ from tourneyhub.services.engine_errors import to_app_error
             {"format": "bo3", "games": 1},
             id="BR-121",
         ),
+        pytest.param(NoByeFreeError(), ErrorCode.NO_BYE_FREE, {}, id="BR-045"),
     ],
 )
 def test_an_engine_refusal_becomes_a_rule_violation_with_its_fields(
