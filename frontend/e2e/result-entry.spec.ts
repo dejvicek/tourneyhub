@@ -120,6 +120,12 @@ async function enterInThreeTaps(
   await expectThumbSized(link, "open the match");
   await link.tap();
   const sheet = page.getByRole("dialog");
+  // The sheet grows into place: measured halfway, a bead looks smaller.
+  await sheet.evaluate((element) =>
+    Promise.all(
+      element.getAnimations({ subtree: true }).map((motion) => motion.finished),
+    ),
+  );
   const winner = bead(sheet, 10, "first");
   await expectThumbSized(winner, "choose the result");
   await winner.tap();
