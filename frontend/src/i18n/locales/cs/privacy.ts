@@ -9,7 +9,6 @@ export const privacy: CsMessages<Messages["privacy"]> = {
     named: "Správcem osobních údajů je {{controller}}.",
     unnamed: "Správcem osobních údajů je provozovatel této instance.",
     contact: "Kontakt: {{contact}}",
-    noContact: "Organizátor vaší ligy ví, jak provozovatele kontaktovat.",
   },
   stored: {
     heading: "Co se ukládá",

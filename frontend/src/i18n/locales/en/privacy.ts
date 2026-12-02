@@ -8,7 +8,6 @@ export const privacy = {
     named: "The data controller is {{controller}}.",
     unnamed: "The data controller is the operator of this instance.",
     contact: "Contact: {{contact}}",
-    noContact: "Your league's organizer knows how to reach the operator.",
   },
   stored: {
     heading: "What is stored",

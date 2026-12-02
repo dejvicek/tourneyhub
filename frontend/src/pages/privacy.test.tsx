@@ -59,6 +59,7 @@ describe("FR-101: the Privacy page", () => {
         /Anyone who has it sees the names of the league's players/,
       ),
     ).toBeInTheDocument();
+    expect(screen.queryByText(/^Contact:/)).not.toBeInTheDocument();
   });
 
   it("FR-101: names the controller and the contact this instance is built with", async () => {

@@ -49,11 +49,9 @@ export function PrivacyPage() {
             ? t("privacy.controller.unnamed")
             : t("privacy.controller.named", { controller })}
         </p>
-        <p className={text}>
-          {contact === undefined
-            ? t("privacy.controller.noContact")
-            : t("privacy.controller.contact", { contact })}
-        </p>
+        {contact !== undefined && (
+          <p className={text}>{t("privacy.controller.contact", { contact })}</p>
+        )}
       </Section>
       <Section title={t("privacy.stored.heading")}>
         <ul className={cn("list-disc space-y-1 pl-5", text)}>
