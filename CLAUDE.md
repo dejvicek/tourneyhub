@@ -118,7 +118,7 @@ Inside Docker: `docker compose exec frontend pnpm lint`.
 
 ### End-to-end (Playwright, against the prod stack)
 
-With `HTTP_PORT=8080` and `HTTPS_PORT=8443` in `.env` and the prod stack up: `cd frontend && pnpm e2e` (single spec: `pnpm e2e -g "name"`). `pnpm exec playwright install chromium` once.
+With `HTTP_PORT=8080` and `HTTPS_PORT=8443` in `.env` and the prod stack up: `cd frontend && pnpm e2e` runs three projects, desktop Chromium, Android Chromium and iPhone WebKit (single spec: `pnpm e2e -g "name"`; single project: `pnpm e2e --project desktop-chromium`). `pnpm exec playwright install chromium webkit` once.
 
 ## Keep changes proportional
 
