@@ -31,6 +31,7 @@ def test_main_prints_a_schema_with_function_names_as_operation_ids(
         "add_player",
         "add_round",
         "back_to_setup",
+        "confirm_share_link",
         "create_league",
         "create_tournament",
         "delete_knockout",
