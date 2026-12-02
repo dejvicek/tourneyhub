@@ -2403,6 +2403,68 @@ describe("Start the knockout (screen 13)", () => {
     });
   });
 
+  it("is one screen: after a round robin it shows the common controls and no modes (FR-045)", async () => {
+    renderAt(`${at(paths.startKnockout, ROUND_ROBIN_DONE)}?qualifiers=4`);
+
+    expect(
+      await screen.findByRole("button", { name: "Draw the knockout" }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("switch")).toBeInTheDocument();
+    expect(
+      screen.getByRole("radiogroup", { name: "Knockout matches" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("radiogroup", { name: "Final" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("radiogroup", {
+        name: "How are the knockout teams formed?",
+      }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Draw again" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("is one screen: after Swiss rounds it shows the common controls and no modes (FR-045)", async () => {
+    renderAt(`${at(paths.startKnockout, SWISS)}?qualifiers=4`);
+
+    expect(
+      await screen.findByRole("button", { name: "Draw the knockout" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("radiogroup", { name: "Knockout matches" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("radiogroup", {
+        name: "How are the knockout teams formed?",
+      }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("is one screen: after Monster DYP rounds it adds the modes and previews the drawn pairs for Lord have mercy (FR-045, BR-084)", async () => {
+    const user = userEvent.setup();
+    renderAt(at(paths.startKnockout, MONSTER));
+
+    const modes = await screen.findByRole("radiogroup", {
+      name: "How are the knockout teams formed?",
+    });
+    expect(
+      screen.getByRole("radiogroup", { name: "Knockout matches" }),
+    ).toBeInTheDocument();
+    await user.click(
+      within(modes).getByRole("radio", { name: /^Lord have mercy/ }),
+    );
+    expect(
+      await screen.findByRole("button", { name: "Draw again" }),
+    ).toBeInTheDocument();
+    expect(
+      within(screen.getByRole("region", { name: "Preview" })).getAllByRole(
+        "listitem",
+      ).length,
+    ).toBeGreaterThan(0);
+  });
+
   it("ignores query values it cannot use", async () => {
     renderAt(
       `${at(paths.startKnockout, ROUND_ROBIN_DONE)}?qualifiers=lots&thirdPlace=maybe`,
