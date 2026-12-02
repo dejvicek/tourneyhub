@@ -216,3 +216,10 @@ export async function markTopPlayersElsewhere(
     ),
   );
 }
+
+/** A second league of the signed-in organizer, with its Season 1 (FR-007). */
+export async function createLeague(name: string): Promise<string> {
+  const id = newId();
+  await dataOf(api.POST("/api/v1/leagues", { body: { id, name } }));
+  return id;
+}
