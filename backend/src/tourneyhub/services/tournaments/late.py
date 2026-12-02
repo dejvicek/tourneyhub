@@ -85,7 +85,9 @@ def add_late_entry(
 
     A Singles or Doubles knockout without a group phase takes a late entry
     only in place of a bye (BR-045): see `_take_bye`. Its `from_round_no` is
-    1, the round the entry plays.
+    1, the round the entry plays. Going back to setup keeps that entry as a
+    picked one with the last seed; the organizer can reorder the seeds by
+    hand (FR-034).
     """
     league, tournament = _lock_tournament(
         session,

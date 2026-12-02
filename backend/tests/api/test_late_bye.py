@@ -436,5 +436,5 @@ def test_fr036_back_to_setup_keeps_a_bye_entry_as_a_picked_entry(
     assert again.status_code == 200, again.text
     bracket = by_key(read(tournament["id"], "/bracket"))
     first = [seeds(bracket[1, "standard", n]) for n in range(1, 5)]
-    # The seeds stay, the late entry's too: it is an ordinary picked entry now
+    # The late entry keeps the last seed; the organizer can reorder by hand (FR-034)
     assert first == [[1, None], [4, 5], [2, None], [3, 6]]
