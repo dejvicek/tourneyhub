@@ -7,7 +7,10 @@ export const common: CsMessages<typeof reference> = {
     title: "{{screen}} · TourneyHub",
   },
   language: {
+    saveFailed: "Jazyk se nepodařilo uložit k vašemu účtu. Zkuste to znovu.",
     switchLabel: "Jazyk",
+    en: { short: "EN", name: "English" },
+    cs: { short: "CS", name: "Čeština" },
   },
   home: {
     title: "Vítejte v aplikaci TourneyHub",

@@ -1,15 +1,18 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { http, HttpResponse } from "msw";
 import { generatePath } from "react-router";
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import { setAccessToken } from "@/api/token";
 import { i18n } from "@/i18n";
-import { LANGUAGE_OPTIONS } from "@/i18n/language";
+import { LANGUAGE_STORAGE_KEY, LANGUAGES } from "@/i18n/language";
 import { paths } from "@/lib/paths";
-import { TEST_SHARE_TOKEN } from "@/test/fake/ids";
+import { TEST_LEAGUE_ID, TEST_SHARE_TOKEN } from "@/test/fake/ids";
 import { OTHER_ORGANIZER_ID } from "@/test/fake/seedOutside";
-import { outsideDb } from "@/test/fake/store";
+import { db, outsideDb } from "@/test/fake/store";
+import { inLanguage } from "@/test/inLanguage";
+import { stubViewport } from "@/test/media";
 import { renderAt } from "@/test/renderApp";
 import { server } from "@/test/server";
 
@@ -52,9 +55,11 @@ describe("FR-081: the language is saved to the organizer's account", () => {
     const options = within(await screen.findByRole("listbox")).getAllByRole(
       "option",
     );
-    expect(options.map((option) => option.textContent)).toEqual(
-      LANGUAGE_OPTIONS.map((option) => option.label),
-    );
+    expect(options).toHaveLength(LANGUAGES.length);
+    expect(options.map((option) => option.textContent)).toEqual([
+      "English",
+      "Čeština",
+    ]);
   });
 
   it("Q16: choosing Czech as an organizer sends PATCH /me and switches the UI", async () => {
@@ -114,5 +119,63 @@ describe("FR-081: the language is saved to the organizer's account", () => {
     ).toBeInTheDocument();
     expect(i18n.resolvedLanguage).toBe("cs");
     expect(patchedMe).toHaveLength(0);
+  });
+
+  it("Q16: a language that could not be saved is not applied, and the error is shown", async () => {
+    server.use(
+      http.patch(
+        "/api/v1/me",
+        () =>
+          HttpResponse.json(
+            { code: "internal_error", detail: {} },
+            { status: 500 },
+          ),
+        { once: true },
+      ),
+    );
+    const user = userEvent.setup();
+    renderAt(paths.myLeagues);
+
+    await user.click(await screen.findByRole("combobox", { name: "Language" }));
+    await user.click(await screen.findByRole("option", { name: "Čeština" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "The language could not be saved to your account. Try again.",
+    );
+    expect(i18n.resolvedLanguage).toBe("en");
+    expect(localStorage.getItem(LANGUAGE_STORAGE_KEY)).not.toBe("cs");
+    expect(
+      screen.getByRole("combobox", { name: "Language" }),
+    ).toHaveTextContent("EN");
+  });
+
+  it("Q16: loading the app with a session applies the language saved on the account", async () => {
+    await inLanguage("cs");
+    await i18n.changeLanguage("en");
+    renderAt(paths.myLeagues);
+
+    expect(
+      await screen.findByRole("combobox", { name: "Jazyk" }),
+    ).toHaveTextContent("CS");
+    expect(i18n.resolvedLanguage).toBe("cs");
+    expect(patchedMe).toHaveLength(0);
+  });
+
+  it("Q16: on a phone inside a tournament, which has no header, the saved language is applied too", async () => {
+    stubViewport(390);
+    await inLanguage("cs");
+    await i18n.changeLanguage("en");
+    const id = db().tournaments[0]?.id ?? "";
+    renderAt(
+      generatePath(paths.schedule, {
+        leagueId: TEST_LEAGUE_ID,
+        tournamentId: id,
+      }),
+    );
+
+    expect(
+      await screen.findByRole("button", { name: "Nabídka: jazyk a účet" }),
+    ).toBeInTheDocument();
+    expect(i18n.resolvedLanguage).toBe("cs");
   });
 });

@@ -9,28 +9,26 @@ import {
 } from "@/components/ui/select";
 import {
   isLanguage,
-  LANGUAGE_OPTIONS,
+  type Language,
+  LANGUAGES,
   rememberLanguage,
 } from "@/i18n/language";
 
 /**
  * The language dropdown in the header (FR-081): it lists every language in
- * LANGUAGE_OPTIONS, so a new one needs no change here. Without `onChange` it
+ * LANGUAGES, so a new one needs no change here. Without `onChange` it
  * only switches this device (a share-link viewer); the organizer's version
  * passes one that also saves the choice to the account.
  */
 export function LanguageSwitch({
   onChange,
 }: {
-  onChange?: (language: (typeof LANGUAGE_OPTIONS)[number]["code"]) => void;
+  onChange?: (language: Language) => void;
 }) {
   const { t, i18n } = useTranslation();
   const current = isLanguage(i18n.resolvedLanguage)
     ? i18n.resolvedLanguage
     : undefined;
-  const short = LANGUAGE_OPTIONS.find(
-    (option) => option.code === current,
-  )?.short;
 
   return (
     <Select
@@ -51,12 +49,14 @@ export function LanguageSwitch({
         aria-label={t("language.switchLabel")}
         className="h-11 w-auto min-w-11 px-3 text-body-md"
       >
-        <SelectValue>{short}</SelectValue>
+        <SelectValue>
+          {current === undefined ? undefined : t(`language.${current}.short`)}
+        </SelectValue>
       </SelectTrigger>
       <SelectContent align="end">
-        {LANGUAGE_OPTIONS.map(({ code, label }) => (
+        {LANGUAGES.map((code) => (
           <SelectItem key={code} value={code} lang={code}>
-            {label}
+            {t(`language.${code}.name`)}
           </SelectItem>
         ))}
       </SelectContent>

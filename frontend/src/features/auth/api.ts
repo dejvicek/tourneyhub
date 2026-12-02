@@ -11,6 +11,9 @@ import type { Language } from "@/i18n/language";
 /** The refresh and logout routes require it against CSRF (ADR-006). */
 const CSRF = { "X-Requested-With": "tourneyhub" };
 
+/** Lets the language notice find the save, wherever it was started. */
+export const SAVE_LANGUAGE_KEY = ["me", "language"] as const;
+
 export const authQueries = {
   me: () =>
     queryOptions({
@@ -76,6 +79,9 @@ export const authMutations = {
   /** FR-081: the organizer's language is saved to their account. */
   saveLanguage: (queryClient: QueryClient) =>
     mutationOptions({
+      mutationKey: SAVE_LANGUAGE_KEY,
+      // Rapid switches go one after another, the last one saved last.
+      scope: { id: "me" },
       mutationFn: (language: Language) =>
         dataOf(api.PATCH("/api/v1/me", { body: { language } })),
       onSettled: () => queryClient.invalidateQueries({ queryKey: ["me"] }),

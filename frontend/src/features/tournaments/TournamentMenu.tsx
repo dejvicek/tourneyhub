@@ -13,7 +13,7 @@ import {
 import { MoreIcon } from "@/components/ui/icons";
 import { AccountMenuItems } from "@/features/auth/AccountMenu";
 import { useChangeLanguage } from "@/features/auth/useChangeLanguage";
-import { isLanguage, LANGUAGE_OPTIONS } from "@/i18n/language";
+import { isLanguage, LANGUAGES } from "@/i18n/language";
 
 /**
  * Inside a tournament the phone has no league header, which carries the
@@ -51,14 +51,14 @@ export function TournamentMenu() {
             }
           }}
         >
-          {LANGUAGE_OPTIONS.map(({ code, label }) => (
+          {LANGUAGES.map((code) => (
             <DropdownMenuRadioItem
               key={code}
               value={code}
               lang={code}
               className="text-body-md"
             >
-              {label}
+              {t(`language.${code}.name`)}
             </DropdownMenuRadioItem>
           ))}
         </DropdownMenuRadioGroup>

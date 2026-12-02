@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { i18n } from "@/i18n";
 import { paths } from "@/lib/paths";
 import { TEST_LEAGUE_ID } from "@/test/fake/ids";
+import { inLanguage } from "@/test/inLanguage";
 import { stubViewport } from "@/test/media";
 import { renderAt } from "@/test/renderApp";
 import {
@@ -224,7 +225,7 @@ describe("setup: review and start (screen 5)", () => {
   });
 
   it("shows its texts in Czech", async () => {
-    await i18n.changeLanguage("cs");
+    await inLanguage("cs");
     const id = await dypWith(12);
     renderAt(reviewPage(id));
 

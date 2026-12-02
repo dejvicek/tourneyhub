@@ -10,6 +10,8 @@ import { i18n } from "@/i18n";
 import { paths } from "@/lib/paths";
 import { TEST_LEAGUE_ID, testId } from "@/test/fake/ids";
 import { createSeed } from "@/test/fake/seed";
+import { outsideDb } from "@/test/fake/store";
+import { inLanguage } from "@/test/inLanguage";
 import { stubViewport } from "@/test/media";
 import { renderAt } from "@/test/renderApp";
 import { server } from "@/test/server";
@@ -68,7 +70,7 @@ describe("wording and numbers", () => {
   });
 
   it("D22: Czech counts wins and losses with the right plural", async () => {
-    await i18n.changeLanguage("cs");
+    await inLanguage("cs");
     renderAt(at(paths.groupPhaseDone, "Round robin night"));
     const table = await screen.findByRole("table");
 
@@ -81,7 +83,7 @@ describe("wording and numbers", () => {
   });
 
   it("D23: Czech keeps names in the nominative and has one word for a field", async () => {
-    await i18n.changeLanguage("cs");
+    await inLanguage("cs");
     const { cs } = await import("@/i18n/locales/cs");
     const all = JSON.stringify(cs);
     expect(all).not.toMatch(/\(a\)/);
@@ -135,6 +137,12 @@ describe("D24, D25: the tournament header", () => {
       await screen.findByRole("button", { name: "Nabídka: jazyk a účet" }),
     ).toBeInTheDocument();
     expect(i18n.resolvedLanguage).toBe("cs");
+    // FR-081: the choice is saved to the account (PATCH /me) first.
+    expect(
+      outsideDb().accounts.find(
+        (account) => account.user.id === outsideDb().signedInUserId,
+      )?.user.language,
+    ).toBe("cs");
   });
 
   it("on a desktop, the league's sidebar carries the language and the account, not the header", async () => {

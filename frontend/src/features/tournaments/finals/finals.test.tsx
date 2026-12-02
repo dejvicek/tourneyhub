@@ -504,7 +504,7 @@ describe("Knockout in Lord have mercy (screen 9, BR-155)", () => {
   });
 
   it("draws the next round in Czech with Czech plurals (BR-140)", async () => {
-    await i18n.changeLanguage("cs");
+    await inLanguage("cs");
     const queryClient = new QueryClient({
       defaultOptions: { queries: { retry: false } },
     });
@@ -669,7 +669,7 @@ describe("Knockout in Lord have mercy (screen 9, BR-155)", () => {
   });
 
   it("says in Czech that one player left, and the plural for two (BR-149)", async () => {
-    await i18n.changeLanguage("cs");
+    await inLanguage("cs");
     await withLeft(1);
     renderAt(knockoutPath());
 
@@ -962,7 +962,7 @@ describe("Knockout in Lord have mercy (screen 9, BR-155)", () => {
     });
 
     it("previews a replacement in Czech (FR-049)", async () => {
-      await i18n.changeLanguage("cs");
+      await inLanguage("cs");
       withoutThirdPlace();
       await finishNewestRound();
       const before = await readRounds();
@@ -1381,7 +1381,7 @@ describe("Finished in Lord have mercy (screen 10, BR-145)", () => {
   });
 
   it("says it in Czech (BR-151)", async () => {
-    await i18n.changeLanguage("cs");
+    await inLanguage("cs");
     const { name } = lordHaveMercyPlaces(true);
     renderAt(at(paths.finished, LHM));
 
@@ -2013,7 +2013,7 @@ describe("Late and disabled players (screen 12)", () => {
   });
 
   it("orders players level on points by name in the chosen language (FR-081)", async () => {
-    await i18n.changeLanguage("cs");
+    await inLanguage("cs");
     // Czech puts Č, Ř, Š and Ž after their base letters and "Ch" after H.
     const czechOrder = [
       "Cyril",

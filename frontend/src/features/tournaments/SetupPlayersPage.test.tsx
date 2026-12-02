@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { i18n } from "@/i18n";
 import { paths } from "@/lib/paths";
 import { TEST_LEAGUE_ID } from "@/test/fake/ids";
+import { inLanguage } from "@/test/inLanguage";
 import { stubViewport } from "@/test/media";
 import { renderAt } from "@/test/renderApp";
 import {
@@ -118,7 +119,7 @@ describe("setup: who is playing tonight (screen 3)", () => {
   });
 
   it("shows the Czech plurals for the pairs", async () => {
-    await i18n.changeLanguage("cs");
+    await inLanguage("cs");
     const id = await createDraft();
     await pickPlayers(id, 4);
     renderAt(playersPage(id));
