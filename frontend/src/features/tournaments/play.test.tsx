@@ -4,6 +4,8 @@ import axe from "axe-core";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { i18n } from "@/i18n";
+import { heldMatches } from "@/test/fake/engine";
+import { place } from "@/test/fake/playEngine";
 import { stubViewport } from "@/test/media";
 import {
   onField,
@@ -47,6 +49,50 @@ describe("the running round robin (screen 6)", () => {
     expect(screen.getByRole("region", { name: "Round 1" })).toHaveTextContent(
       "3 of 3 played",
     );
+  });
+
+  it("marks a held match in the schedule instead of its place in line (BR-136, FR-092)", async () => {
+    const one = onField(1);
+    const t = runningDyp();
+    // Taken off its field, as the fake API does it (FR-093).
+    expect(
+      place(t, {
+        placements: [
+          {
+            match_id: one.match.id,
+            field_id: null,
+            from_field_id: one.field.id,
+          },
+        ],
+      }),
+    ).toBeNull();
+    renderAt(playPath(paths.schedule));
+
+    const round3 = await screen.findByRole("region", { name: "Round 3" });
+    expect(
+      await within(round3).findByText("1 played, 1 on a field, 1 held"),
+    ).toBeInTheDocument();
+    const held = within(round3)
+      .getAllByRole("listitem")
+      .find((item) => within(item).queryByText("Held") !== null);
+    expect(held).toBeDefined();
+    expect(held).not.toHaveTextContent(/in line/);
+  });
+
+  it("says a round whose waiting matches are all held waits for the organizer (BR-136)", async () => {
+    const t = runningDyp();
+    const last = t.rounds.reduce((a, b) => (b.round_no > a.round_no ? b : a));
+    for (const match of last.matches) {
+      heldMatches.add(match);
+    }
+    renderAt(playPath(paths.schedule));
+
+    const round = await screen.findByRole("region", {
+      name: `Round ${String(last.round_no)}`,
+    });
+    expect(
+      await within(round).findByText("Held: waits for the organizer"),
+    ).toBeInTheDocument();
   });
 
   it("shows the live standings beside the schedule from the tablet up (FR-060)", async () => {
