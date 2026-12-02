@@ -1,5 +1,5 @@
 // Fake handlers: leagues, their settings and seasons (FR-007, FR-010–FR-013,
-// FR-020, FR-021, FR-070). The backend serves these routes; the handlers
+// FR-020, FR-021, FR-070, FR-102). The backend serves these routes; the handlers
 // follow its schema (src/api/schema.d.ts) so the fake API and the tests still
 // answer them.
 import { newId } from "@/lib/newId";
@@ -137,6 +137,7 @@ export const leagueHandlers = [
         default_match_format: "bo1" as const,
         default_goals_per_game: 10,
         share_token: newId().replaceAll("-", ""),
+        share_link_confirmed_at: null,
         created_at: createdAt,
         updated_at: null,
         owner_id: userId,
@@ -218,6 +219,24 @@ export const leagueHandlers = [
   }),
 
   // FR-013; a repeated delete is 404 (ADR-008).
+  // FR-102: the first confirmation is kept; a repeat changes nothing.
+  route(
+    "post",
+    "/api/v1/leagues/{league_id}/share-link/confirm",
+    ({ params }) => {
+      const row = findLeague(params.league_id);
+      if (row?.owner_id !== organizerId()) {
+        return leagueNotFound();
+      }
+      if (row.share_link_confirmed_at === null) {
+        const confirmedAt = now();
+        row.share_link_confirmed_at = confirmedAt;
+        row.updated_at = confirmedAt;
+      }
+      return leagueRead(row);
+    },
+  ),
+
   route("delete", "/api/v1/leagues/{league_id}", ({ params }) => {
     const state = db();
     if (findLeague(params.league_id)?.owner_id !== organizerId()) {

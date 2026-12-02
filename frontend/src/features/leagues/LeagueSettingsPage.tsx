@@ -10,6 +10,10 @@ import { useRouteParam } from "@/hooks/useRouteParam";
 import { paths } from "@/lib/paths";
 
 import { leagueQueries } from "./api";
+import {
+  type ConfirmOutcome,
+  ConfirmShareLinkDialog,
+} from "./ConfirmShareLinkDialog";
 import { CopyShareLink } from "./CopyShareLink";
 import { DeleteLeague } from "./DeleteLeague";
 import { LeagueDetailsForm } from "./LeagueDetailsForm";
@@ -18,7 +22,7 @@ import { SeasonsSection } from "./SeasonsSection";
 import { SettingsSection } from "./SettingsSection";
 
 /**
- * League settings (FR-011, FR-013, FR-020–FR-022, FR-070): cards in one
+ * League settings (FR-011, FR-013, FR-020–FR-022, FR-070, FR-102): cards in one
  * column on a phone, two from desktop width; the destructive card last.
  */
 export function LeagueSettingsPage() {
@@ -68,14 +72,11 @@ export function LeagueSettingsPage() {
             >
               {/* The desktop sidebar has its own copy button. */}
               {layout !== "desktop" && <CopyShareLink leagueId={leagueId} />}
-              <Link
-                to={generatePath(paths.publicLeague, {
-                  shareToken: league.data.share_token,
-                })}
-                className="inline-flex min-h-11 items-center text-body-md font-bold text-primary underline underline-offset-4"
-              >
-                {t("leagues.settings.share.open")}
-              </Link>
+              <OpenShareLink
+                leagueId={leagueId}
+                shareToken={league.data.share_token}
+                confirmed={league.data.share_link_confirmed_at !== null}
+              />
             </SettingsSection>
           </div>
           <div className="space-y-4">
@@ -99,5 +100,63 @@ export function LeagueSettingsPage() {
         </div>
       )}
     </section>
+  );
+}
+
+const linkClass =
+  "inline-flex min-h-11 items-center text-body-md font-bold text-primary underline underline-offset-4";
+
+/**
+ * The viewer's link (FR-070). Until the organizer confirms FR-102 it is a
+ * button that asks for the confirmation, so the link is not shown before.
+ */
+function OpenShareLink({
+  leagueId,
+  shareToken,
+  confirmed,
+}: {
+  leagueId: string;
+  shareToken: string;
+  confirmed: boolean;
+}) {
+  const { t } = useTranslation();
+  const [asking, setAsking] = useState(false);
+  const [outcome, setOutcome] = useState<ConfirmOutcome | null>(null);
+
+  return (
+    <div className="space-y-1">
+      {confirmed ? (
+        <Link
+          to={generatePath(paths.publicLeague, { shareToken })}
+          className={linkClass}
+        >
+          {t("leagues.settings.share.open")}
+        </Link>
+      ) : (
+        <button
+          type="button"
+          className={linkClass}
+          onClick={() => {
+            setOutcome(null);
+            setAsking(true);
+          }}
+        >
+          {t("leagues.settings.share.open")}
+        </button>
+      )}
+      <ConfirmShareLinkDialog
+        leagueId={leagueId}
+        open={asking}
+        onOpenChange={setAsking}
+        onSettled={setOutcome}
+      />
+      {/* Kept from before the question until its outcome is announced. */}
+      {(!confirmed || outcome !== null) && (
+        <p role="status" className="text-caption text-muted-foreground">
+          {outcome === "confirmed" && t("shell.shareLinkConfirmed")}
+          {outcome === "confirmFailed" && t("shell.shareLinkConfirmFailed")}
+        </p>
+      )}
+    </div>
   );
 }

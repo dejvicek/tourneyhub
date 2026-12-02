@@ -678,6 +678,15 @@ test.describe("the share link (§5.1.8)", () => {
     await page.goto(
       `/leagues/${evening.leagueId}/tournaments/${evening.tournamentId}/places`,
     );
+    // FR-102: the first tap asks for the confirmation; the next one copies.
+    await page.getByRole("button", { name: "Copy share link" }).click();
+    const confirm = page.getByRole("alertdialog", {
+      name: "Before you share the link",
+    });
+    await confirm.getByRole("button", { name: "Confirm" }).click();
+    await expect(
+      page.getByText("Confirmed. The share link is ready to copy or open."),
+    ).toBeVisible();
     await page.getByRole("button", { name: "Copy share link" }).click();
     await expect(page.getByText("Share link copied")).toBeVisible();
     const link = await page.evaluate(() => navigator.clipboard.readText());

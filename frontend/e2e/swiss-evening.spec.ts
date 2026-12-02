@@ -241,9 +241,19 @@ test.describe("the share link (FR-070)", () => {
   }) => {
     await logIn(page);
     await page.goto(betweenRounds());
+    // FR-102: the first tap asks for the confirmation; the next one copies.
+    const share = page.getByRole("button", {
+      name: "Copy this tournament's share link",
+    });
+    await share.click();
     await page
-      .getByRole("button", { name: "Copy this tournament's share link" })
+      .getByRole("alertdialog", { name: "Before you share the link" })
+      .getByRole("button", { name: "Confirm" })
       .click();
+    await expect(
+      page.getByText("Confirmed. The share link is ready to copy or open."),
+    ).toBeAttached();
+    await share.click();
     await expect
       .poll(() => page.evaluate(() => navigator.clipboard.readText()))
       .toMatch(/\/public\/[^/]+\/tournaments\/[0-9a-f-]{36}$/);
