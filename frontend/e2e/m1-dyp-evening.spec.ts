@@ -424,7 +424,24 @@ test("the fields move the matches, and a third table is added halfway (§5.1.6)"
 
     const after = await state();
     expect(after.waiting).toContain(sentBack);
+    expect(after.held).toEqual([sentBack]);
     expect(after.fields.map((field) => field.match_id)).not.toContain(sentBack);
+    expectNobodyOnTwoFields(after);
+  });
+
+  await test.step("the match sent back is marked held and released (BR-136)", async () => {
+    const before = await state();
+    const held = before.held[0] ?? "";
+    const waiting = page.getByRole("region", { name: "Waiting for a field" });
+    await expect(waiting.getByText("Held", { exact: true })).toBeVisible();
+    await waiting.getByRole("button", { name: /^Release/ }).click();
+    await expect(waiting.getByText("Held", { exact: true })).toBeHidden();
+
+    const after = await state();
+    expect(after.held).toEqual([]);
+    // It waits in its place, or has taken a field that was free (BR-136).
+    const placed = after.fields.some((field) => field.match_id === held);
+    expect(placed || after.waiting.includes(held)).toBe(true);
     expectNobodyOnTwoFields(after);
   });
 
