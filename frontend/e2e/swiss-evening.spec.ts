@@ -11,6 +11,7 @@ import {
   signUp,
   startSinglesSwiss,
 } from "./support/api";
+import { copiedText, recordCopies } from "./support/clipboard";
 import { setSignupCode } from "./support/stack";
 
 // A Swiss evening (P12) on screen 11, between rounds, driven through the real
@@ -260,23 +261,21 @@ test("the tie-breakers change order and the standings show BH1 and BH2 (FR-043)"
 });
 
 test.describe("the share link (FR-070)", () => {
-  test.use({ permissions: ["clipboard-read", "clipboard-write"] });
-
   test("viewers see the Swiss standings in the organizer's order, without a session", async ({
     page,
     browser,
+    browserName,
   }) => {
+    await recordCopies(page, browserName);
     await logIn(page);
     await page.goto(betweenRounds());
     await page
       .getByRole("button", { name: "Copy this tournament's share link" })
       .click();
     await expect
-      .poll(() => page.evaluate(() => navigator.clipboard.readText()))
+      .poll(() => copiedText(page, browserName))
       .toMatch(/\/public\/[^/]+\/tournaments\/[0-9a-f-]{36}$/);
-    evening.shareLink = await page.evaluate(() =>
-      navigator.clipboard.readText(),
-    );
+    evening.shareLink = await copiedText(page, browserName);
 
     // A fresh context: no cookie, no token in memory.
     const viewer = await browser.newContext({

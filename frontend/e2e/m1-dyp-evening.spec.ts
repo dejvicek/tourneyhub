@@ -13,6 +13,7 @@ import {
   setUpKnockoutOnly,
   startDypRoundRobin,
 } from "./support/api";
+import { copiedText, recordCopies } from "./support/clipboard";
 import { setSignupCode } from "./support/stack";
 
 // Milestone M1 (MVP-GAP P11): the DYP evening of PRD §5.1, driven through the
@@ -703,19 +704,19 @@ test("the season standings add the points of both tournaments (§5.1.7)", async 
 });
 
 test.describe("the share link (§5.1.8)", () => {
-  test.use({ permissions: ["clipboard-read", "clipboard-write"] });
-
   test("players open the shared link without a session and see the league and the tournament", async ({
     page,
     browser,
+    browserName,
   }) => {
+    await recordCopies(page, browserName);
     await logIn(page);
     await page.goto(
       `/leagues/${evening.leagueId}/tournaments/${evening.tournamentId}/places`,
     );
     await page.getByRole("button", { name: "Copy share link" }).click();
     await expect(page.getByText("Share link copied")).toBeVisible();
-    const link = await page.evaluate(() => navigator.clipboard.readText());
+    const link = await copiedText(page, browserName);
     expect(link).toMatch(/\/public\/[^/]+$/);
     evening.shareLink = link;
 
