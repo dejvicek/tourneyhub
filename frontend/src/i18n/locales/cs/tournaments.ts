@@ -9,6 +9,11 @@ export const tournaments: CsMessages<Messages["tournaments"]> = {
     shareLink: "Zkopírovat odkaz na tento turnaj",
     back: "Zpět na turnaje",
     tabs: "Pohledy na turnaj",
+    goals: "Branek ve hře: {{count}}",
+    goalsTitle: "Branek ve hře",
+    goalsLead:
+      "Určuje počet korálků na počítadle skóre. Jiné skóre lze stále zadat a odehrané hry si skóre ponechají.",
+    goalsSave: "Uložit",
   },
   tabs: {
     places: "Pořadí",

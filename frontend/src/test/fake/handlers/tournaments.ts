@@ -55,6 +55,23 @@ export const tournamentHandlers = [
     },
   ),
 
+  // BR-123: a guide for the score counter, so it changes while the tournament runs.
+  route(
+    "put",
+    "/api/v1/leagues/{league_id}/tournaments/{tournament_id}/goals-per-game",
+    ({ params, body }) => {
+      const t = findTournament(params.league_id, params.tournament_id);
+      if (!t) {
+        return notFound(params);
+      }
+      if (t.state === "finished") {
+        return apiError(409, "tournament_not_in_progress", { state: t.state });
+      }
+      t.goals_per_game = body.goals_per_game;
+      return tournamentRead(t);
+    },
+  ),
+
   // ---------------------------------------------------------- setup
   // Screens 1-5: create, format, players, draws, start (src/test/fake/setupEngine.ts).
 

@@ -9,6 +9,11 @@ export const tournaments = {
     shareLink: "Copy this tournament's share link",
     back: "Back to tournaments",
     tabs: "Views of this tournament",
+    goals: "Goals per game: {{count}}",
+    goalsTitle: "Goals per game",
+    goalsLead:
+      "Sets the beads on the score counter. Other scores can still be entered, and games already played keep their scores.",
+    goalsSave: "Save",
   },
   tabs: {
     places: "Places",

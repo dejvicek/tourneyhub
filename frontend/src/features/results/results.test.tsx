@@ -124,6 +124,30 @@ describe("result entry (screens 7 and 7b)", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("changes goals per game while the tournament runs (BR-123)", async () => {
+    const user = userEvent.setup();
+    onField(1);
+    renderAt(playPath(paths.schedule));
+
+    await user.click(
+      await screen.findByRole(
+        "button",
+        { name: "Goals per game: 10" },
+        { timeout: 3000 },
+      ),
+    );
+    const sheet = await screen.findByRole("dialog");
+    await user.click(
+      within(sheet).getByRole("button", { name: "Fewer goals per game" }),
+    );
+    await user.click(within(sheet).getByRole("button", { name: "Save" }));
+
+    expect(
+      await screen.findByRole("button", { name: "Goals per game: 9" }),
+    ).toBeInTheDocument();
+    expect(runningDyp().goals_per_game).toBe(9);
+  });
+
   it("rejects a draw in a league without draws (BR-090)", async () => {
     const user = userEvent.setup();
     const { match } = onField(1);

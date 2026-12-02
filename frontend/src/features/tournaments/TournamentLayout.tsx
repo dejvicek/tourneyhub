@@ -6,6 +6,7 @@ import { generatePath, Link, NavLink, Outlet, useParams } from "react-router";
 import { Button } from "@/components/ui/button";
 import { ChevronDownIcon } from "@/components/ui/icons";
 import { tournamentQueries } from "@/features/tournaments/api";
+import { GoalsPerGameSheet } from "@/features/tournaments/GoalsPerGameSheet";
 import { ShareLinkButton } from "@/features/tournaments/ShareLinkButton";
 import { TournamentMenu } from "@/features/tournaments/TournamentMenu";
 import { tournamentTabs } from "@/features/tournaments/tournamentViews";
@@ -46,7 +47,16 @@ function ExistingTournamentHeader({ tournamentId }: { tournamentId: string }) {
     <TournamentHeader
       name={tournament.data?.name}
       actions={
-        <ShareLinkButton leagueId={leagueId} tournamentId={tournamentId} />
+        <>
+          {tournament.data?.state === "in_progress" && (
+            <GoalsPerGameSheet
+              leagueId={leagueId}
+              tournamentId={tournamentId}
+              goals={tournament.data.goals_per_game}
+            />
+          )}
+          <ShareLinkButton leagueId={leagueId} tournamentId={tournamentId} />
+        </>
       }
     >
       {tabs.length > 0 && (
