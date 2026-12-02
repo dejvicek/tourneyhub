@@ -1,7 +1,6 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { generatePath, useNavigate } from "react-router";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -16,10 +15,9 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { MoreIcon } from "@/components/ui/icons";
 import { AccountMenuItems } from "@/features/auth/AccountMenu";
-import { setupMutations, tournamentQueries } from "@/features/tournaments/api";
+import { setupMutations } from "@/features/tournaments/api";
 import { GoalsPerGameSheet } from "@/features/tournaments/GoalsPerGameSheet";
 import { isLanguage, LANGUAGES, rememberLanguage } from "@/i18n/language";
-import { paths } from "@/lib/paths";
 
 interface TournamentMenuProps {
   /** The phone has no league header, so the menu also carries language and account. */
@@ -44,35 +42,14 @@ export function TournamentMenu({
 }: TournamentMenuProps) {
   const { t, i18n } = useTranslation();
   const [goalsOpen, setGoalsOpen] = useState(false);
-  const navigate = useNavigate();
-  const queryClient = useQueryClient();
-  // onSuccess sits on the mutation, not on mutate(): the menu unmounts once the
-  // tournament is back in setup, and mutate()'s callbacks then never run.
-  const back = useMutation({
-    ...setupMutations.backToSetup(
+  // The tournament's guard opens the setup review once the tournament is back
+  // in setup (TournamentGuard).
+  const back = useMutation(
+    setupMutations.backToSetup(
       backToSetup?.leagueId ?? "",
       backToSetup?.tournamentId ?? "",
     ),
-    // The review opens, and the tournament is refetched, while the mutation is
-    // still pending: the tournament's guard waits for it, so it does not send
-    // the organizer to the first step on stale data.
-    onSuccess: async () => {
-      if (backToSetup !== null) {
-        await navigate(
-          generatePath(paths.setupReview, {
-            leagueId: backToSetup.leagueId,
-            tournamentId: backToSetup.tournamentId,
-          }),
-        );
-        await queryClient.invalidateQueries({
-          queryKey: tournamentQueries.detail(
-            backToSetup.leagueId,
-            backToSetup.tournamentId,
-          ).queryKey,
-        });
-      }
-    },
-  });
+  );
   const current = isLanguage(i18n.resolvedLanguage)
     ? i18n.resolvedLanguage
     : undefined;
