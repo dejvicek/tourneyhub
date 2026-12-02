@@ -204,7 +204,7 @@ jobs:
         working-directory: frontend
       # Only a push to main or a manual run uses WebKit, whose system libraries
       # are not on the runner image (ADR-013).
-      - if: true # TEMP: WebKit on this pull request too; revert before merge
+      - if: github.event_name != 'pull_request'
         run: pnpm exec playwright install --with-deps webkit
         working-directory: frontend
       # Bake reads the Compose files but not COMPOSE_ENV_FILES, so the dummy
@@ -235,7 +235,7 @@ jobs:
       # manual run add iPhone WebKit (ADR-013).
       - name: Run the e2e tests
         env:
-          WITH_WEBKIT: true # TEMP: all three projects on this pull request; revert before merge
+          WITH_WEBKIT: ${{ github.event_name != 'pull_request' }}
         run: |
           if [ "$WITH_WEBKIT" = true ]; then
             pnpm e2e
