@@ -926,9 +926,9 @@ def add_late_entry(
     user: CurrentUserDep,
     clock: ClockDep,
 ) -> ParticipantRead:
-    """Add a late player or pair to a Swiss or Monster DYP (FR-047, BR-067).
+    """Add a late player or pair to a Swiss or Monster DYP, or into a bye (FR-047).
 
-    `player_ids` is one player, or in a Doubles Swiss a pair of two. The
+    BR-045, BR-067. `player_ids` is one player, or in Doubles a pair of two. The
     players come from the league's list; the entry starts on 0 points and is
     drawn from the next round on, also while a round is in play. Missed rounds
     earn nothing and count as sit-outs for the sit-out order only.
@@ -941,6 +941,14 @@ def add_late_entry(
     `group_phase_locked`, a DYP 422 `late_entry_not_allowed`, a number of
     players the type does not enter 422 `wrong_entry_size` with `expected`,
     and a player already picked 422 `player_already_in_tournament`.
+
+    A Singles or Doubles knockout without a group phase takes a late entry only
+    in place of a bye (BR-045), with `from_round_no` 1 (else 409
+    `round_number_changed` with `current_round_no` 0): the entry gets the next
+    seed and the bye of the lowest-seeded entry that has one and no
+    second-round result, and the two play a normal first-round match. Once
+    every first-round match has a result, or no such bye is left, it is 422
+    `no_bye_free`; a DYP knockout is 422 `late_entry_not_allowed`.
     """
     participant = tournament_service.add_late_entry(
         session,

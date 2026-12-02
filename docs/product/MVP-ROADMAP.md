@@ -52,7 +52,7 @@ The MVP is split into 16 packages, P1 to P16. The critical path is P1 → P5 →
   - [ ] Several late entries in one step (FR-047) ([#142](https://github.com/dejvicek/tourneyhub/issues/142)).
   - [x] Round robin with late entries: decided, none in the MVP (FR-047); BR-054 moves to the roadmap (RM-35), since an exact search of it is too slow for 16 entries ([#62](https://github.com/dejvicek/tourneyhub/issues/62)) ([#130](https://github.com/dejvicek/tourneyhub/pull/130)).
   - [x] Round robin: seeds 1 and 2 as the last match of the last round (BR-051) ([#116](https://github.com/dejvicek/tourneyhub/issues/116)) ([#143](https://github.com/dejvicek/tourneyhub/pull/143)). Whether the fields hold that match back: [#144](https://github.com/dejvicek/tourneyhub/issues/144).
-  - [ ] A late entry takes a bye; warning about the Buchholz tie-breakers.
+  - [x] A late entry takes a bye; warning about the Buchholz tie-breakers. ([#152](https://github.com/dejvicek/tourneyhub/pull/152))
   - [x] Screen 12 on the real API. ([#115](https://github.com/dejvicek/tourneyhub/pull/115))
 - [ ] **P15 Deployment** (ADR-005, ADR-014)
   - [ ] CI pushes the images to GHCR after e2e on `main`.

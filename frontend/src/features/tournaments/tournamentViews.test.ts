@@ -137,6 +137,17 @@ describe("tournamentTabs", () => {
     ]);
   });
 
+  it.each(["singles", "doubles"] as const)(
+    "shows Players in a running %s knockout without a group phase (BR-045)",
+    (type) => {
+      const only = [{ ...knockout, position: 1 }];
+      const running = { ...tournament("in_progress", only, "knockout"), type };
+      expect(labels(running)).toEqual(["knockout", "fields", "players"]);
+      const finished = { ...tournament("finished", only, "knockout"), type };
+      expect(labels(finished)).toEqual(["places", "knockout"]);
+    },
+  );
+
   it("puts the places first and drops Fields once finished", () => {
     expect(
       labels(

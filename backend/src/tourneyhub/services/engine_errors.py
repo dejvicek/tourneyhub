@@ -3,6 +3,7 @@ from tourneyhub.engine.errors import (
     DypHalvesUnequalError,
     EngineError,
     GameScoreMismatchError,
+    NoByeFreeError,
     NotEnoughEntriesError,
     NotEnoughPlayersError,
     OddQualifierCountError,
@@ -15,7 +16,7 @@ from tourneyhub.engine.errors import (
 from tourneyhub.errors import ErrorCode, RuleViolationError
 
 
-def to_app_error(error: EngineError) -> RuleViolationError:  # noqa: PLR0911  (one case per error)
+def to_app_error(error: EngineError) -> RuleViolationError:  # noqa: PLR0911, PLR0912  (one case per error)
     """Translate an engine refusal into a 422 with the same fields (§4.4)."""
     match error:
         case NotEnoughPlayersError(minimum=minimum, given=given):
@@ -59,6 +60,8 @@ def to_app_error(error: EngineError) -> RuleViolationError:  # noqa: PLR0911  (o
                 player_ids=[str(player_id) for player_id in player_ids],
                 field_ids=[str(field_id) for field_id in field_ids],
             )
+        case NoByeFreeError():
+            return RuleViolationError(ErrorCode.NO_BYE_FREE)
         case _:
             msg = f"no error code for {type(error).__name__}"
             raise TypeError(msg) from error

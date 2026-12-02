@@ -76,7 +76,8 @@ export interface TournamentTab {
  * and Standings (the design's order); Swiss and Monster DYP show Rounds, Fields, Players and
  * Standings. A knockout adds its tab once it exists, a finished tournament
  * its places first, and Fields and Players leave once nothing is played.
- * A knockout without a group phase has no Standings.
+ * A knockout without a group phase has no Standings; in Singles and Doubles
+ * it shows Players, where a late entry takes a bye (BR-045).
  */
 export function tournamentTabs(t: TournamentView): TournamentTab[] {
   if (t.state === "setup") {
@@ -106,6 +107,16 @@ export function tournamentTabs(t: TournamentView): TournamentTab[] {
     tabs.push({ path: "fields", label: "fields" });
   }
   if (running && inGroup && group !== undefined && group !== "round_robin") {
+    tabs.push({ path: "lateAndDisabled", label: "players" });
+  }
+  // BR-045: a Singles or Doubles knockout without a group phase takes a late
+  // entry in place of a bye.
+  if (
+    running &&
+    group === undefined &&
+    hasKnockout &&
+    (t.type === "singles" || t.type === "doubles")
+  ) {
     tabs.push({ path: "lateAndDisabled", label: "players" });
   }
   // A knockout without a group phase has no standings: its places come
