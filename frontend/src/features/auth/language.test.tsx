@@ -174,7 +174,7 @@ describe("FR-081: the language is saved to the organizer's account", () => {
     );
 
     expect(
-      await screen.findByRole("button", { name: "Nabídka: jazyk a účet" }),
+      await screen.findByRole("button", { name: "Nabídka turnaje" }),
     ).toBeInTheDocument();
     expect(i18n.resolvedLanguage).toBe("cs");
   });
