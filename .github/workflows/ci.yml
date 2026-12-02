@@ -4,6 +4,9 @@ on:
   pull_request:
   push:
     branches: [main]
+  # A manual run checks everything, as a push to main does, on any branch:
+  # e.g. WebKit on Linux before a merge (ADR-013).
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -38,9 +41,12 @@ jobs:
         run: |
           # A pull request: its merge commit against the first parent, the branch it
           # merges into. A push: against the commit before the push. When that commit
-          # is unknown (a new branch, a force push), every area counts as changed.
+          # is unknown (a new branch, a force push), every area counts as changed, as
+          # in a manual run.
           if [ "$EVENT_NAME" = pull_request ]; then
             base=HEAD^1
+          elif [ "$EVENT_NAME" = workflow_dispatch ]; then
+            base=
           elif git cat-file -e "${BEFORE}^{commit}" 2>/dev/null; then
             base=$BEFORE
           else
@@ -196,9 +202,9 @@ jobs:
       # apt download that stalled for 3 minutes in run 42843187096.
       - run: pnpm exec playwright install chromium
         working-directory: frontend
-      # Only a push to main runs the phones, among them WebKit, whose system
-      # libraries are not on the runner image (ADR-013).
-      - if: github.event_name == 'push'
+      # Only a push to main or a manual run uses WebKit, whose system libraries
+      # are not on the runner image (ADR-013).
+      - if: github.event_name != 'pull_request'
         run: pnpm exec playwright install --with-deps webkit
         working-directory: frontend
       # Bake reads the Compose files but not COMPOSE_ENV_FILES, so the dummy
@@ -225,16 +231,16 @@ jobs:
       # after the api's healthcheck passes.
       - name: Start the production stack
         run: docker compose up --no-build --detach --wait --wait-timeout 300
-      # A pull request runs desktop Chromium; a push to main runs every project,
-      # Android Chromium and iPhone WebKit too (ADR-013).
+      # A pull request runs desktop and Android Chromium; a push to main and a
+      # manual run add iPhone WebKit (ADR-013).
       - name: Run the e2e tests
         env:
-          ALL_BROWSERS: ${{ github.event_name == 'push' }}
+          WITH_WEBKIT: ${{ github.event_name != 'pull_request' }}
         run: |
-          if [ "$ALL_BROWSERS" = true ]; then
+          if [ "$WITH_WEBKIT" = true ]; then
             pnpm e2e
           else
-            pnpm e2e --project desktop-chromium
+            pnpm e2e --project desktop-chromium --project android-chromium
           fi
         working-directory: frontend
       # The axe report does not fail the build until RM-11 (ADR-013); the job's
