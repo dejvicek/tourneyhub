@@ -175,6 +175,11 @@ views "III. Flows" {
       tourneyhub.api.tournamentsApi -> tourneyhub.db.tournaments "stores the phase's tiebreakers; a finished tournament 409, a knockout drawn 422"
       tourneyhub.spa.organizerUi <- tourneyhub.api.tournamentsApi "200: the tournament; GET …/play shows the new order"
     }
+    opt "the organizer changes goals per game (BR-123)" {
+      tourneyhub.spa.organizerUi -> tourneyhub.api.tournamentsApi "PUT …/goals-per-game with the new number, from the tournament menu"
+      tourneyhub.api.tournamentsApi -> tourneyhub.db.tournaments "sets tournaments.goals_per_game, in setup or while running; a finished tournament 409; no stored score is checked"
+      tourneyhub.spa.organizerUi <- tourneyhub.api.tournamentsApi "200: the tournament; the score counter uses the new number"
+    }
   }
 
   dynamic view shareLink {

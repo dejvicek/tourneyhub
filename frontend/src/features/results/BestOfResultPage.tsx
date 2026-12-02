@@ -5,12 +5,14 @@ import { StickyActions } from "@/components/StickyActions";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { Notice } from "@/features/tournaments/play/Notice";
 import { MATCH_POINTS } from "@/lib/rules";
 import { cn } from "@/lib/utils";
 
 import type { ResultFormContext } from "./formContext";
 import { Playfield } from "./Playfield";
 import {
+  belowGoals,
   type EntryMode,
   type GameDraft,
   gameWinner,
@@ -268,9 +270,26 @@ export function BestOfResultPage({ context }: { context: ResultFormContext }) {
           })}
         </TabsContent>
       </Tabs>
-      <p role="status" className="text-body-lg font-bold">
-        {sentence}
-      </p>
+      {/* One live region, so a warning that appears is announced (BR-123). */}
+      <div role="status" className="space-y-2">
+        <p className="text-body-lg font-bold">{sentence}</p>
+        {mode === "goals" &&
+          games.slice(0, visible).map(
+            (game, index) =>
+              belowGoals(game.a, game.b, goalsPerGame) && (
+                <Notice
+                  // Games are numbered by position.
+                  key={index}
+                  variant="warning"
+                >
+                  {t("results.bestOf.belowGoals", {
+                    number: index + 1,
+                    goals: goalsPerGame,
+                  })}
+                </Notice>
+              ),
+          )}
+      </div>
       <StickyActions>
         <Button
           type="submit"

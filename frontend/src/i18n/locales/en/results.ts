@@ -2,6 +2,8 @@
 export const results = {
   enter: { title: "Enter a result" },
   bestOf: {
+    belowGoals:
+      "Game {{number}}: neither side reached {{goals}} goals. The result is saved anyway.",
     title: "Best-of results: BO2, BO3, BO5",
     mode: "How to enter the games",
     goals: "Goals",
@@ -44,6 +46,8 @@ export const results = {
     bead_one: "{{count}} goal for {{names}}",
     bead_other: "{{count}} goals for {{names}}",
   },
+  belowGoals:
+    "Neither side reached {{goals}} goals. The result is saved anyway.",
   simple: {
     hint: "Tap the bead for each pair's score.",
     drawsAllowed:

@@ -811,6 +811,20 @@
         "minimum": 1.0,
         "type": "integer"
       },
+      "GoalsPerGameWrite": {
+        "additionalProperties": false,
+        "description": "The goals per game of a tournament (BR-123).\n\nA guide for the score counter, not a rule: scores of other values stay\nvalid. The organizer can set it in setup and while the tournament runs.",
+        "properties": {
+          "goals_per_game": {
+            "$ref": "#/components/schemas/GoalsPerGame"
+          }
+        },
+        "required": [
+          "goals_per_game"
+        ],
+        "title": "GoalsPerGameWrite",
+        "type": "object"
+      },
       "GroupPhase": {
         "description": "The group phase chosen in setup, or none (FR-031).\n\nMonster DYP always plays `monster_dyp`, and the other types never do.",
         "enum": [
@@ -8373,6 +8387,105 @@
           }
         ],
         "summary": "Set Tournament Format",
+        "tags": [
+          "tournaments"
+        ]
+      }
+    },
+    "/api/v1/leagues/{league_id}/tournaments/{tournament_id}/goals-per-game": {
+      "put": {
+        "description": "Set the goals per game, in setup or while the tournament runs (BR-123).\n\nThe number is a guide for the score counter, so no entered score is\nchecked against it. Returns the whole tournament.\n\n409: `tournament_not_in_progress` (the tournament is finished; detail\n`state`) or `season_closed`.",
+        "operationId": "set_goals_per_game",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "league_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "League Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "tournament_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Tournament Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GoalsPerGameWrite"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TournamentRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Set Goals Per Game",
         "tags": [
           "tournaments"
         ]
