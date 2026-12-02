@@ -1,12 +1,13 @@
 from collections import Counter
 from collections.abc import Sequence
+from dataclasses import replace
 from uuid import UUID
 
 import pytest
-from hypothesis import given
+from hypothesis import given, settings
 from hypothesis import strategies as st
 
-from tourneyhub.engine.errors import QualifierCountError
+from tourneyhub.engine.errors import NoByeFreeError, QualifierCountError
 from tourneyhub.engine.ids import EntryId, PlayerId
 from tourneyhub.engine.knockout import (
     KNOCKOUT_SEEDING_PURPOSE,
@@ -18,6 +19,7 @@ from tourneyhub.engine.knockout import (
     Side,
     bracket_of,
     bracket_size,
+    bye_for_late_entry,
     cut_standing,
     draw_bracket,
     feeds,
@@ -447,6 +449,62 @@ def test_a_disabled_entry_outside_the_standing_is_refused() -> None:
         )
 
 
+def take_bye(bracket: Bracket, position: int, entry: EntryId) -> Bracket:
+    """The bracket with `entry` in place of the bye at `position` (BR-045)."""
+    return bracket_of(
+        (
+            replace(match, side_2=entry) if match.position == position else match
+            for match in bracket.first_round
+        ),
+        third_place_match=bracket.third_place_match,
+    )
+
+
+# BR-045: a late entry takes a bye
+
+
+def test_br045_a_late_entry_takes_the_bye_of_the_lowest_seed_with_one() -> None:
+    bracket = draw_bracket(seeds(5), third_place_match=False)
+
+    position = bye_for_late_entry(bracket, {})
+
+    assert position == 4  # 3 v bye: seed 6 would have met seed 3
+    assert take_bye(bracket, position, eid(6)) == draw_bracket(
+        seeds(6), third_place_match=False
+    )
+
+
+def test_br045_a_bye_whose_entry_has_a_second_round_result_is_not_taken() -> None:
+    bracket = draw_bracket(seeds(5), third_place_match=False)
+    played = {key(2, 2): Outcome.SIDE_1}  # 2 v 3, both straight from a bye
+
+    position = bye_for_late_entry(bracket, played)
+
+    assert position == 1  # seed 1's bye; seeds 2 and 3 have played round 2
+
+
+def test_br045_no_bye_once_every_first_round_match_has_a_result() -> None:
+    bracket = draw_bracket(seeds(5), third_place_match=False)
+
+    with pytest.raises(NoByeFreeError):
+        bye_for_late_entry(bracket, {key(1, 2): Outcome.SIDE_2})
+
+
+def test_br045_no_bye_when_every_entry_with_one_has_played_round_2() -> None:
+    bracket = draw_bracket(seeds(7), third_place_match=False)  # 2 v 7, 3 v 6 open
+    played = {key(1, 2): Outcome.SIDE_1, key(2, 1): Outcome.SIDE_1}  # 1 beats 4
+
+    with pytest.raises(NoByeFreeError):
+        bye_for_late_entry(bracket, played)
+
+
+def test_br045_a_full_bracket_has_no_bye_to_take() -> None:
+    bracket = draw_bracket(seeds(4), third_place_match=True)
+
+    with pytest.raises(NoByeFreeError):
+        bye_for_late_entry(bracket, {})
+
+
 # Properties
 
 entry_counts = st.integers(min_value=2, max_value=64)
@@ -566,3 +624,17 @@ def test_br094_a_result_is_locked_exactly_while_a_match_it_feeds_has_one(
     for match_key_ in bracket.keys:
         locks = locked_by(bracket, match_key_, partial)
         assert set(locks) == set(feeds(bracket, match_key_)) & set(partial)
+
+
+# Up to 31 late entries, each checked against a full draw: no deadline.
+@settings(deadline=None)
+@given(count=entry_counts.filter(lambda count: count & (count - 1) != 0))
+def test_br045_late_entries_give_the_bracket_of_a_draw_with_them_seeded_last(
+    count: int,
+) -> None:
+    bracket = draw_bracket(seeds(count), third_place_match=False)
+
+    for late in range(count + 1, bracket.size + 1):
+        bracket = take_bye(bracket, bye_for_late_entry(bracket, {}), eid(late))
+
+        assert bracket == draw_bracket(seeds(late), third_place_match=False)

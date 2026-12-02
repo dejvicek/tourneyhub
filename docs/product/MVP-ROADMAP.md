@@ -24,7 +24,7 @@ The MVP is split into 16 packages, P1 to P16. The critical path is P1 → P5 →
 - [x] Sit-out order: not the round before, then fewest sit-outs (BR-058, BR-063) ([#60](https://github.com/dejvicek/tourneyhub/issues/60), [#87](https://github.com/dejvicek/tourneyhub/pull/87)).
 - [x] Game difference in round-robin standings, column only in best of 3 and best of 5 (BR-101) ([#61](https://github.com/dejvicek/tourneyhub/issues/61), [#85](https://github.com/dejvicek/tourneyhub/pull/85)).
 - [ ] Code for the answers from issue #48 ([#75](https://github.com/dejvicek/tourneyhub/issues/75)); its 19 items Q1–Q46 are ticked there. Q2 is done: a round robin takes at most 16 entries and no late entries ([#131](https://github.com/dejvicek/tourneyhub/pull/131)).
-- [ ] [#106](https://github.com/dejvicek/tourneyhub/issues/106) (sit-out column in the standings, FR-060)
+- [x] [#106](https://github.com/dejvicek/tourneyhub/issues/106) (sit-out column in the standings, FR-060) ([#148](https://github.com/dejvicek/tourneyhub/pull/148))
 - [x] [#109](https://github.com/dejvicek/tourneyhub/issues/109) (flaky fake test: Monster DYP round-2 top player by league ranking) ([#110](https://github.com/dejvicek/tourneyhub/pull/110))
 - [x] [#128](https://github.com/dejvicek/tourneyhub/issues/128) (a shared 5th place earns 1 point with the default table, BR-111): the rule ([#130](https://github.com/dejvicek/tourneyhub/pull/130)) and the engine's points ([#132](https://github.com/dejvicek/tourneyhub/pull/132)).
 
@@ -48,10 +48,11 @@ The MVP is split into 16 packages, P1 to P16. The critical path is P1 → P5 →
 - [ ] **P14 Late players and disabling** (FR-044, FR-047, FR-048; BR-045, BR-054, BR-064, BR-067)
   - [x] Disable and enable a participant (written as a target state, ADR-008). ([#113](https://github.com/dejvicek/tourneyhub/pull/113))
   - [x] Late entries in Swiss and Monster DYP. ([#115](https://github.com/dejvicek/tourneyhub/pull/115))
-  - [ ] A late pair in Doubles (FR-047).
+  - [x] A late pair in Doubles (FR-047). ([#147](https://github.com/dejvicek/tourneyhub/pull/147))
+  - [ ] Several late entries in one step (FR-047) ([#142](https://github.com/dejvicek/tourneyhub/issues/142)).
   - [x] Round robin with late entries: decided, none in the MVP (FR-047); BR-054 moves to the roadmap (RM-35), since an exact search of it is too slow for 16 entries ([#62](https://github.com/dejvicek/tourneyhub/issues/62)) ([#130](https://github.com/dejvicek/tourneyhub/pull/130)).
-  - [ ] Round robin: seeds 1 and 2 as the last match of the last round (BR-051) ([#116](https://github.com/dejvicek/tourneyhub/issues/116)).
-  - [ ] A late entry takes a bye; warning about the Buchholz tie-breakers.
+  - [x] Round robin: seeds 1 and 2 as the last match of the last round (BR-051) ([#116](https://github.com/dejvicek/tourneyhub/issues/116)) ([#143](https://github.com/dejvicek/tourneyhub/pull/143)). Whether the fields hold that match back: [#144](https://github.com/dejvicek/tourneyhub/issues/144).
+  - [x] A late entry takes a bye; warning about the Buchholz tie-breakers. ([#152](https://github.com/dejvicek/tourneyhub/pull/152))
   - [x] Screen 12 on the real API. ([#115](https://github.com/dejvicek/tourneyhub/pull/115))
 - [ ] **P15 Deployment** (ADR-005, ADR-014)
   - [ ] CI pushes the images to GHCR after e2e on `main`.

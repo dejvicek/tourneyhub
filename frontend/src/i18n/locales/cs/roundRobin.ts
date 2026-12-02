@@ -81,6 +81,8 @@ export const roundRobin: CsMessages<Messages["roundRobin"]> = {
     gameDifference: "Rozdíl her",
     difference: "Rozdíl skóre",
     gamesLabel: "hry",
+    satOutColumn: "Volná kola",
+    satOutLabel: "volno",
     scoreLabel: "skóre",
     points: "Body",
     placeValue: "{{place}}.",

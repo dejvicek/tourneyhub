@@ -652,8 +652,10 @@ def back_to_setup(
     knockout without a group phase keeps its phase, the format of setup, and
     loses its bracket (D4);
     the entries and draws stay, and every disabled flag is cleared (ADR-010,
-    DATA-MODEL §4.4). The seeds stay too, unless a late entry joined: then they
-    are set again by the seeding method (see `_reset_to_setup`).
+    DATA-MODEL §4.4). The seeds stay too, unless a late entry joined a Swiss
+    or Monster DYP: then they are set again by the seeding method (see
+    `_reset_to_setup`). A late entry that took a knockout's bye keeps the last
+    seed (BR-045); the organizer can reorder the seeds by hand (FR-034).
     """
     league, tournament = _lock_tournament(
         session,
@@ -688,11 +690,13 @@ def _reset_to_setup(
     The fields are freed and the rounds go with their matches, results and
     participation; the phases, entries and draws stay, and every disabled flag
     is cleared (DATA-MODEL §4.4, §4.5). The seeds stay as they are, which keeps
-    a hand order, except when a late entry joined (a `not_joined` participation
-    row marks it). Then the main entries are seeded again by the seeding
-    method and the league ranking of setup, so the late entry is an ordinary
-    entry of the setup (DATA-MODEL §4.5, FR-047). Going back to setup and
-    deleting a Swiss's round 1 share it.
+    a hand order, except when a late entry joined a Swiss or Monster DYP (a
+    `not_joined` participation row marks it). Then the main entries are
+    seeded again by the seeding method and the league ranking of setup, so
+    the late entry is an ordinary entry of the setup (DATA-MODEL §4.5,
+    FR-047). A late entry that took a knockout's bye has no such row and
+    keeps the last seed (BR-045). Going back to setup and deleting a Swiss's
+    round 1 share it.
     """
     has_late_entry = any(
         row.status is Participation.NOT_JOINED

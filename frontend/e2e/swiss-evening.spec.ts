@@ -48,8 +48,24 @@ const n = (value: number) => String(value);
 const evening = { leagueId: "", tournamentId: "", shareLink: "" };
 
 /** The columns the standings show, in order: the tie-breakers follow the points. */
-const DEFAULT_COLUMNS = ["Place", "Player", "Pts", "BH1", "BH2", "Diff"];
-const REORDERED_COLUMNS = ["Place", "Player", "Pts", "BH1", "Diff", "BH2"];
+const DEFAULT_COLUMNS = [
+  "Place",
+  "Player",
+  "Pts",
+  "BH1",
+  "BH2",
+  "Diff",
+  "Rounds sat out",
+];
+const REORDERED_COLUMNS = [
+  "Place",
+  "Player",
+  "Pts",
+  "BH1",
+  "Diff",
+  "BH2",
+  "Rounds sat out",
+];
 
 async function logIn(page: Page) {
   await page.goto("/login");
@@ -64,7 +80,17 @@ const betweenRounds = () =>
 
 /** The header cells of a standings table, the visually hidden "Place" too. */
 async function columnsOf(table: Locator): Promise<string[]> {
-  return table.getByRole("columnheader").allTextContents();
+  // A header with a short visible label hidden from screen readers counts by
+  // its screen-reader text, e.g. "Out" is "Rounds sat out" (FR-060).
+  return table
+    .getByRole("columnheader")
+    .evaluateAll((ths) =>
+      ths.map((th) =>
+        th.querySelector('[aria-hidden="true"]')
+          ? (th.querySelector(".sr-only")?.textContent ?? "")
+          : th.textContent,
+      ),
+    );
 }
 
 /** Each body row's cells: place, player, points and the tie-breakers. */

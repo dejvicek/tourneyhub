@@ -66,6 +66,8 @@ export const roundRobin = {
     gameDifference: "Game difference",
     difference: "Score difference",
     gamesLabel: "games",
+    satOutColumn: "Rounds sat out",
+    satOutLabel: "sat out",
     scoreLabel: "score",
     points: "Points",
     placeValue: "{{place}}",
