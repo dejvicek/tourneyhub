@@ -355,7 +355,13 @@ describe("share-link views", () => {
     ) {
       throw new Error("The seed has four entries");
     }
-    const reason = { kind: "lost_in_round", round: "semifinal", score: null };
+    const reason = {
+      kind: "lost_in_round",
+      round: "semifinal",
+      score: null,
+      replaced_by_entry_id: null,
+      came_in_for_entry_id: null,
+    };
     const row = (entry: { id: string }, place: number, points: number) => ({
       entry_id: entry.id,
       place,
@@ -402,6 +408,8 @@ describe("share-link views", () => {
       score: null,
       opponent_entry_id: null,
       partner_entry_id: partner,
+      replaced_by_entry_id: null,
+      came_in_for_entry_id: null,
     });
     const row = (entry: { id: string }, partner: { id: string }) => ({
       entry_id: entry.id,
@@ -426,6 +434,168 @@ describe("share-link views", () => {
     expect(lines).toHaveLength(2);
     expect(lines[0]).toHaveTextContent(" / ");
     expect(lines[1]).toHaveTextContent(" / ");
+  });
+
+  it("a place with one player shows its points without each (BR-151)", async () => {
+    const october = db().tournaments.find((t) => t.name === "October Singles");
+    const a = october?.entries[0];
+    if (a === undefined) {
+      throw new Error("The seed has entries");
+    }
+    server.use(
+      http.get("*/api/v1/public/:token/tournaments/:id/places", () =>
+        HttpResponse.json({
+          complete: true,
+          rows: [
+            {
+              entry_id: a.id,
+              place: 1,
+              points_per_player: 2,
+              reason: {
+                kind: "won_final",
+                round: "final",
+                score: null,
+                opponent_entry_id: null,
+                partner_entry_id: null,
+                replaced_by_entry_id: null,
+                came_in_for_entry_id: null,
+              },
+            },
+          ],
+        }),
+      ),
+    );
+    renderAt(pageOf("October Singles"));
+
+    const section = await screen.findByRole("region", {
+      name: "Final places",
+    });
+    expect(within(section).getByText("+2")).toBeInTheDocument();
+    expect(section).not.toHaveTextContent("each");
+  });
+
+  it("public places say who left and who came in for them (BR-151)", async () => {
+    const october = db().tournaments.find((t) => t.name === "October Singles");
+    const [a, b, c, d] = october?.entries ?? [];
+    if (
+      a === undefined ||
+      b === undefined ||
+      c === undefined ||
+      d === undefined
+    ) {
+      throw new Error("The seed has four entries");
+    }
+    const row = (
+      entry: { id: string },
+      place: number,
+      points: number,
+      reason: {
+        kind: string;
+        partner?: string;
+        replacedBy?: string;
+        cameInFor?: string;
+      },
+    ) => ({
+      entry_id: entry.id,
+      place,
+      points_per_player: points,
+      reason: {
+        kind: reason.kind,
+        round: "final",
+        score: null,
+        opponent_entry_id: null,
+        partner_entry_id: reason.partner ?? null,
+        group_place: null,
+        group_format: null,
+        replaced_by_entry_id: reason.replacedBy ?? null,
+        came_in_for_entry_id: reason.cameInFor ?? null,
+      },
+    });
+    server.use(
+      http.get("*/api/v1/public/:token/tournaments/:id/places", () =>
+        HttpResponse.json({
+          complete: true,
+          rows: [
+            row(a, 1, 10, { kind: "won_final", partner: b.id }),
+            row(b, 1, 3, {
+              kind: "won_final",
+              partner: a.id,
+              cameInFor: d.id,
+            }),
+            row(c, 2, 8, { kind: "lost_final" }),
+            row(d, 2, 8, { kind: "replaced", replacedBy: b.id }),
+          ],
+        }),
+      ),
+    );
+    renderAt(pageOf("October Singles"));
+
+    const section = await screen.findByRole("region", {
+      name: "Final places",
+    });
+    const [first, second] = within(section).getAllByRole("listitem");
+    expect(first).toHaveTextContent(/: Came in for .+ \(\+3\)/);
+    // The replacement earns less, so the place's points are not "each".
+    expect(first).not.toHaveTextContent("each");
+    expect(first).toHaveTextContent(/\+10$/);
+    expect(second).toHaveTextContent(/: Left before the final, replaced by /);
+  });
+
+  it("public places say a semifinal loser left before the third-place match (BR-151)", async () => {
+    const october = db().tournaments.find((t) => t.name === "October Singles");
+    const [a, b, c, d] = october?.entries ?? [];
+    if (
+      a === undefined ||
+      b === undefined ||
+      c === undefined ||
+      d === undefined
+    ) {
+      throw new Error("The seed has four entries");
+    }
+    const row = (
+      entry: { id: string },
+      place: number,
+      kind: string,
+      replacedBy: string | null = null,
+    ) => ({
+      entry_id: entry.id,
+      place,
+      points_per_player: 10 - place,
+      reason: {
+        kind,
+        round: "final",
+        score: null,
+        opponent_entry_id: null,
+        partner_entry_id: null,
+        group_place: null,
+        group_format: null,
+        replaced_by_entry_id: replacedBy,
+        came_in_for_entry_id: null,
+      },
+    });
+    server.use(
+      http.get("*/api/v1/public/:token/tournaments/:id/places", () =>
+        HttpResponse.json({
+          complete: true,
+          rows: [
+            row(a, 1, "won_final"),
+            row(b, 3, "won_third_place"),
+            row(c, 4, "lost_third_place"),
+            row(d, 4, "replaced", c.id),
+          ],
+        }),
+      ),
+    );
+    renderAt(pageOf("October Singles"));
+
+    const section = await screen.findByRole("region", {
+      name: "Final places",
+    });
+    const fourth = within(section).getAllByRole("listitem").at(-1);
+    expect(fourth).toHaveTextContent(
+      /: Left before the third-place match, replaced by /,
+    );
+    expect(fourth).not.toHaveTextContent("Left before the final");
   });
 
   it("D03: a knockout shows its bracket and byes as byes, not as 0 : 0 matches", async () => {

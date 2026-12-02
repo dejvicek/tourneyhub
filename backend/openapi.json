@@ -588,6 +588,9 @@
           "placement_not_allowed",
           "last_field",
           "player_on_another_field",
+          "replacement_given_twice",
+          "replaced_player_not_left",
+          "not_a_replacement_candidate",
           "not_enough_players",
           "not_enough_entries",
           "dyp_halves_unequal",
@@ -2001,8 +2004,20 @@
         "type": "string"
       },
       "PlaceReasonRead": {
-        "description": "Why an entry has its place (\u00a77.13).\n\nAn entry that did not go through to the knockout, or every entry of a\ngroup phase without one, has `group_place`: its place in the standings\nand the phase's format (BR-103). A knockout entry has the final, the\nthird-place match or `lost_in_round` with the `round` it went out in, the\n`score` of that match (the entry's first: a BO1 game's goals, else the\ngames won; null for a walkover or a game without a score) and the\nopponent (BR-102); its `group_place` is that of the entry it continues,\nnull for a pair after Monster DYP rounds, which continues no single entry.\n\nAfter a Lord have mercy knockout every row is one player's, by their main\nentry (BR-145): `partner_entry_id` is the main entry of the partner of\nthe player's last knockout match, null for a player who did not qualify\nand everywhere else; `opponent_entry_id` is null; `group_place` is the\nplayer's own. A player who was replaced (BR-151) has `replaced`: placed as\nif knocked out in `round`, the round of the seat their replacement gave\nup, with `partner_entry_id` the other player of that pair now and no\n`score`.",
+        "description": "Why an entry has its place (\u00a77.13).\n\nAn entry that did not go through to the knockout, or every entry of a\ngroup phase without one, has `group_place`: its place in the standings\nand the phase's format (BR-103). A knockout entry has the final, the\nthird-place match or `lost_in_round` with the `round` it went out in, the\n`score` of that match (the entry's first: a BO1 game's goals, else the\ngames won; null for a walkover or a game without a score) and the\nopponent (BR-102); its `group_place` is that of the entry it continues,\nnull for a pair after Monster DYP rounds, which continues no single entry.\n\nAfter a Lord have mercy knockout every row is one player's, by their main\nentry (BR-145): `partner_entry_id` is the main entry of the partner of\nthe player's last knockout match, null for a player who did not qualify\nand everywhere else; `opponent_entry_id` is null; `group_place` is the\nplayer's own. A player who left and was replaced (BR-151) has `replaced`:\nthey keep the worst place their spot could still finish, the place of the\npairs losing `round`, the round their replacement was drawn into (the\nfinal's round also for a semifinal loser replaced in the third-place\nmatch, who keeps 4th), with `partner_entry_id` the partner of their last\nmatch, no `score`, and `replaced_by_entry_id` the main entry of the player\nwho came in for them. A kept place does not count as shared. A\nreplacement has `came_in_for_entry_id`, the main entry of the player they\ncame in for, and the reason of their last match; they earn their own\npoints plus what the spot gained (BR-151). A replacement who left in turn\nhas both. Both are null everywhere else.",
         "properties": {
+          "came_in_for_entry_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Came In For Entry Id"
+          },
           "group_format": {
             "anyOf": [
               {
@@ -2051,6 +2066,18 @@
             ],
             "title": "Partner Entry Id"
           },
+          "replaced_by_entry_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Replaced By Entry Id"
+          },
           "round": {
             "anyOf": [
               {
@@ -2090,7 +2117,9 @@
           "opponent_entry_id",
           "group_place",
           "group_format",
-          "partner_entry_id"
+          "partner_entry_id",
+          "replaced_by_entry_id",
+          "came_in_for_entry_id"
         ],
         "title": "PlaceReasonRead",
         "type": "object"
@@ -2855,6 +2884,18 @@
       "PublicPlaceReasonRead": {
         "description": "Why an entry has its place, for viewers (\u00a77.13): the organizer's reason.",
         "properties": {
+          "came_in_for_entry_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Came In For Entry Id"
+          },
           "group_format": {
             "anyOf": [
               {
@@ -2903,6 +2944,18 @@
             ],
             "title": "Partner Entry Id"
           },
+          "replaced_by_entry_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Replaced By Entry Id"
+          },
           "round": {
             "anyOf": [
               {
@@ -2942,7 +2995,9 @@
           "opponent_entry_id",
           "group_place",
           "group_format",
-          "partner_entry_id"
+          "partner_entry_id",
+          "replaced_by_entry_id",
+          "came_in_for_entry_id"
         ],
         "title": "PublicPlaceReasonRead",
         "type": "object"
@@ -3498,7 +3553,7 @@
         "type": "object"
       },
       "RemixKnockoutRead": {
-        "description": "A Lord have mercy knockout round by round, computed on read (D4, BR-155).\n\n`size` is twice the round-1 matches and `round_count` the rounds the\nknockout will have; `rounds` holds those drawn so far. `can_draw_next` says\nthe next round can be drawn (BR-140). `left_player_ids` are all the players\nwho have left but stay in (FR-049). The final plays `final_match_format`,\nor `match_format` when it is null (BR-120). `next_draw` previews the next\ndraw's replacements, null unless the tournament is in progress and the\nnext round can be drawn (FR-049). `players` lists the knockout's players by\ngroup-phase standing.",
+        "description": "A Lord have mercy knockout round by round, computed on read (D4, BR-155).\n\n`size` is twice the round-1 matches and `round_count` the rounds the\nknockout will have; `rounds` holds those drawn so far. `can_draw_next` says\nthe next round can be drawn (BR-140). `left_player_ids` are all the players\nwho have left but stay in (FR-049). The final plays `final_match_format`,\nor `match_format` when it is null (BR-120). `next_draw` holds the\norganizer's choices for the next draw, null unless the tournament is in\nprogress and the next round can be drawn (FR-049). `players` lists every\nplayer of the tournament by group-phase standing, the ones who did not\nqualify too.",
         "properties": {
           "can_draw_next": {
             "title": "Can Draw Next",
@@ -3707,33 +3762,34 @@
         "type": "string"
       },
       "RemixNextDrawRead": {
-        "description": "What drawing the next round would do now (FR-049, BR-148, BR-149).\n\n`replacements` would come in for players who left, the replaced player\nwith the best group-phase standing first; `staying_player_ids` have left\nbut would stay in the draw without one, since nobody is available, and\ntheir pair loses by walkover (BR-149). Disabling or re-enabling a player\nchanges it; the draw makes exactly this plan.",
+        "description": "The organizer's choices for the next draw (FR-049, BR-148, BR-149).\n\n`players_to_replace` have left (their main entry is disabled) and are in\nthe next draw, best group-phase standing first; the semifinal losers\namong them would play the third-place match. `candidate_ids` are the\nplayers who can come in for them: knocked out (the ones whose last match\nwas later first), then the players who did not qualify, each part by\ngroup-phase standing; never a player still in, disabled or replaced\n(BR-147, BR-153). The organizer picks any of `players_to_replace` to\nreplace, each with a different candidate, in `POST \u2026/knockout/rounds`; a\nplayer without a pick stays in the draw, and their pair loses by walkover\n(BR-149). Disabling or re-enabling a player changes both lists.",
         "properties": {
-          "replacements": {
-            "items": {
-              "$ref": "#/components/schemas/RemixReplacementRead"
-            },
-            "title": "Replacements",
-            "type": "array"
-          },
-          "staying_player_ids": {
+          "candidate_ids": {
             "items": {
               "format": "uuid",
               "type": "string"
             },
-            "title": "Staying Player Ids",
+            "title": "Candidate Ids",
+            "type": "array"
+          },
+          "players_to_replace": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Players To Replace",
             "type": "array"
           }
         },
         "required": [
-          "replacements",
-          "staying_player_ids"
+          "players_to_replace",
+          "candidate_ids"
         ],
         "title": "RemixNextDrawRead",
         "type": "object"
       },
       "RemixPlayerRead": {
-        "description": "A player of the knockout, for the disable switch (FR-044, BR-147).\n\n`entry_id` is the player's main entry, which `PUT \u2026/entries/{entry_id}/\ndisabled` takes. `status`: `still_in` (their latest pair won, had a bye or\nhas no result yet, or waits for the third-place match), `knocked_out`, or\n`replaced` once a replacement came in for them (BR-153). `is_disabled` is\nthe main entry's flag; a disabled player who is still in has left.",
+        "description": "A player of the tournament, for the disable switch (FR-044, BR-147).\n\n`entry_id` is the player's main entry, which `PUT \u2026/entries/{entry_id}/\ndisabled` takes. `status`: `still_in` (their latest pair won, had a bye or\nhas no result yet, or waits for the third-place match), `knocked_out`,\n`replaced` once a replacement came in for them (BR-153), or\n`not_qualified` for a player who has not played in the knockout, who can\nstill be picked as a replacement (BR-148). `is_disabled` is the main\nentry's flag; a disabled player who is still in has left, and a disabled\nplayer who is not is skipped as a replacement.",
         "properties": {
           "entry_id": {
             "format": "uuid",
@@ -3766,7 +3822,8 @@
         "enum": [
           "still_in",
           "knocked_out",
-          "replaced"
+          "replaced",
+          "not_qualified"
         ],
         "type": "string"
       },
@@ -3789,6 +3846,32 @@
           "replaced_player_id"
         ],
         "title": "RemixReplacementRead",
+        "type": "object"
+      },
+      "RemixRoundCreate": {
+        "additionalProperties": false,
+        "description": "The next Lord have mercy round, with the organizer's picks (FR-049, ADR-008).\n\n`expected_round_no` is the newest round's number plus one, so a repeat\ngets 409 `round_number_changed` instead of a second round. `replacements`\nare the organizer's picks, empty when nobody is replaced (BR-148, BR-149).",
+        "properties": {
+          "expected_round_no": {
+            "maximum": 2147483647.0,
+            "minimum": 1.0,
+            "title": "Expected Round No",
+            "type": "integer"
+          },
+          "replacements": {
+            "items": {
+              "$ref": "#/components/schemas/ReplacementWrite"
+            },
+            "maxItems": 1000,
+            "title": "Replacements",
+            "type": "array"
+          }
+        },
+        "required": [
+          "expected_round_no",
+          "replacements"
+        ],
+        "title": "RemixRoundCreate",
         "type": "object"
       },
       "RemixRoundRead": {
@@ -3879,6 +3962,28 @@
           "replacements"
         ],
         "title": "RemixSideRead",
+        "type": "object"
+      },
+      "ReplacementWrite": {
+        "additionalProperties": false,
+        "description": "One of the organizer's picks: `player_id` comes in for `replaced_player_id`.\n\nBR-148, FR-049.",
+        "properties": {
+          "player_id": {
+            "format": "uuid",
+            "title": "Player Id",
+            "type": "string"
+          },
+          "replaced_player_id": {
+            "format": "uuid",
+            "title": "Replaced Player Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "player_id",
+          "replaced_player_id"
+        ],
+        "title": "ReplacementWrite",
         "type": "object"
       },
       "ResultWrite": {
@@ -9064,7 +9169,7 @@
         ]
       },
       "post": {
-        "description": "Draw the next round of a Lord have mercy knockout (BR-140 to BR-144, BR-156).\n\nThe round before must be complete (BR-140). The players who went through\nare paired by lot; the final's round is drawn the same way (BR-141,\nBR-142) with the third-place match among the semifinal losers (BR-144).\nThe lots hold no draw counter, so the same players always give the same\npairs (BR-156, ADR-010). Disabled players still in are drawn like everyone\nelse (BR-149). The new matches take the free fields, the third-place match\nafter the final (BR-130), and the winners of the round before are locked\n(BR-146). Returns the knockout round by round.\n\n404 `knockout_not_found` without a knockout. 409: `round_number_changed`\n(`expected_round_no` is not the rounds drawn plus one; detail\n`current_round_no`, the newest round's), `tournament_not_in_progress`\n(detail `state`) or `season_closed`. 422: `format_not_supported` (a\nfixed-pair knockout; detail `format`, `mode`) or `round_not_complete` (a\nmatch of the newest round has no result; detail `matches_left`).",
+        "description": "Draw the next round of a Lord have mercy knockout (BR-140 to BR-144, BR-156).\n\nThe round before must be complete (BR-140). The players who went through\nare paired by lot; the final's round is drawn the same way (BR-141,\nBR-142) with the third-place match among the semifinal losers (BR-144).\nThe lots hold no draw counter, so the same players always give the same\npairs (BR-156, ADR-010). Each of `replacements`, the organizer's picks\nfrom `next_draw`, comes in for a player who left (BR-148); a player who\nleft without a pick is drawn like everyone else, and their pair loses by\nwalkover (BR-149). The new matches take the free fields, the third-place\nmatch after the final (BR-130), and the winners of the round before are\nlocked (BR-146). Returns the knockout round by round.\n\n404 `knockout_not_found` without a knockout. 409: `round_number_changed`\n(`expected_round_no` is not the rounds drawn plus one; detail\n`current_round_no`, the newest round's), `tournament_not_in_progress`\n(detail `state`) or `season_closed`. 422: `format_not_supported` (a\nfixed-pair knockout; detail `format`, `mode`), `round_not_complete` (a\nmatch of the newest round has no result; detail `matches_left`), or a\nrefused pick, with detail `player_ids`, the players at fault, lowest id\nfirst: `replacement_given_twice` (a player picked or replaced twice, or\nboth), `replaced_player_not_left` (not disabled, or not in the next\ndraw) or `not_a_replacement_candidate` (still in, disabled, replaced, or\nnot a player of the tournament) (FR-049, BR-148, BR-153).",
         "operationId": "draw_knockout_round",
         "parameters": [
           {
@@ -9092,7 +9197,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/RoundCreate"
+                "$ref": "#/components/schemas/RemixRoundCreate"
               }
             }
           },

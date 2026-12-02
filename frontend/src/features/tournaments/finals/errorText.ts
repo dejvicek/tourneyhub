@@ -83,3 +83,43 @@ export function finishErrorText(t: TFunction, error: unknown): string {
     ? t("roundRobin.done.finishChanged")
     : t("roundRobin.done.finishFailed");
 }
+
+/** The refused picks of a Lord have mercy draw (FR-049, BR-148, BR-153). */
+const PICK_TEXTS = {
+  replacement_given_twice: "finals.errors.replacementGivenTwice",
+  replaced_player_not_left: "finals.errors.replacedPlayerNotLeft",
+  not_a_replacement_candidate: "finals.errors.notAReplacementCandidate",
+} as const satisfies Partial<Record<ErrorCode, string>>;
+
+function isPickCode(
+  code: ErrorCode | undefined,
+): code is keyof typeof PICK_TEXTS {
+  return code !== undefined && code in PICK_TEXTS;
+}
+
+/**
+ * What a failed Lord have mercy draw says: a refused pick names the players
+ * at fault (detail `player_ids`), anything else reads as `errorText`.
+ */
+export function drawErrorText(
+  t: TFunction,
+  error: unknown,
+  playerName: (playerId: string) => string,
+  language: string | undefined,
+): string {
+  if (error instanceof ApiError && isPickCode(error.code)) {
+    const ids = error.detail.player_ids;
+    const names = (Array.isArray(ids) ? ids : [])
+      .filter((id): id is string => typeof id === "string")
+      .map(playerName);
+    const list = new Intl.ListFormat(language, {
+      style: "long",
+      type: "conjunction",
+    });
+    return t(PICK_TEXTS[error.code], {
+      count: names.length,
+      names: list.format(names),
+    });
+  }
+  return errorText(t, error);
+}

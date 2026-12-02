@@ -12,7 +12,6 @@ import {
   tournamentOf,
 } from "../setupTestHelpers";
 import { TEST_LEAGUE_ID, TEST_SHARE_TOKEN, testId } from "./ids";
-import { planReplacements } from "./remixEngine";
 import { db } from "./store";
 
 // Ids of the finals seed (seedFinals.ts).
@@ -874,11 +873,14 @@ describe("the Lord have mercy knockout in the fake API", () => {
     );
   const readRounds = () =>
     dataOf(api.GET(remixRoot, { params: { path: remixBase } }));
-  const drawRound = (expected: number) =>
+  const drawRound = (
+    expected: number,
+    replacements: { player_id: string; replaced_player_id: string }[] = [],
+  ) =>
     dataOf(
       api.POST(remixRoot, {
         params: { path: remixBase },
-        body: { expected_round_no: expected },
+        body: { expected_round_no: expected, replacements },
       }),
     );
   const resultPath = (matchId: string) => ({
@@ -1224,11 +1226,17 @@ describe("the Lord have mercy knockout in the fake API", () => {
     const sidesOf = (read: Read) =>
       read.rounds.flatMap((r) => r.matches).flatMap((m) => m.sides);
 
-    it("lists the knockout's players with their status and no plan while a round is open (FR-044, BR-147)", async () => {
+    const ids = (players: { player_id: string }[]) =>
+      players.map((p) => p.player_id);
+
+    it("lists every player with their status and no choices while a round is open (FR-044, BR-147, BR-148)", async () => {
       await startPlain();
       const read = await readRounds();
-      expect(read.players).toHaveLength(8);
-      expect(read.players.every((p) => p.status === "still_in")).toBe(true);
+      // The 8 qualifiers are in; everyone else did not qualify.
+      expect(withStatus(read, "still_in")).toHaveLength(8);
+      const rest = read.players.filter((p) => p.status !== "still_in");
+      expect(rest.length).toBeGreaterThan(0);
+      expect(rest.every((p) => p.status === "not_qualified")).toBe(true);
       expect(read.next_draw).toBeNull();
       expect(sidesOf(read).every((s) => s.replacements.length === 0)).toBe(
         true,
@@ -1237,44 +1245,120 @@ describe("the Lord have mercy knockout in the fake API", () => {
       const done = await readRounds();
       expect(withStatus(done, "still_in")).toHaveLength(4);
       expect(withStatus(done, "knocked_out")).toHaveLength(4);
+      // Knocked out first, then the players who did not qualify.
       expect(done.next_draw).toEqual({
-        replacements: [],
-        staying_player_ids: [],
+        players_to_replace: [],
+        candidate_ids: [
+          ...ids(withStatus(done, "knocked_out")),
+          ...ids(withStatus(done, "not_qualified")),
+        ],
       });
     });
 
-    it("plans the best-standing knocked-out player for a player who left, and draws them in (BR-148, FR-049, BR-155)", async () => {
+    it("offers the player who left and the candidates, and draws the organizer's pick in (BR-148, FR-049, BR-155)", async () => {
       await startPlain();
       await playNewest();
       const before = await readRounds();
       const [leaving] = withStatus(before, "still_in");
-      const [best] = withStatus(before, "knocked_out");
-      if (leaving === undefined || best === undefined) {
+      const [best, picked] = withStatus(before, "knocked_out");
+      if (leaving === undefined || best === undefined || picked === undefined) {
         throw new Error("The knockout has players in and out.");
       }
       await setDisabled(leaving.entry_id, true);
-      const planned = await readRounds();
-      expect(planned.next_draw).toEqual({
-        replacements: [
-          { player_id: best.player_id, replaced_player_id: leaving.player_id },
-        ],
-        staying_player_ids: [],
-      });
-      expect(planned.left_player_ids).toEqual([leaving.player_id]);
+      const offered = await readRounds();
+      expect(offered.next_draw?.players_to_replace).toEqual([
+        leaving.player_id,
+      ]);
+      expect(offered.next_draw?.candidate_ids.slice(0, 2)).toEqual([
+        best.player_id,
+        picked.player_id,
+      ]);
+      expect(offered.left_player_ids).toEqual([leaving.player_id]);
 
-      const drawn = await drawRound(2);
+      const pick = {
+        player_id: picked.player_id,
+        replaced_player_id: leaving.player_id,
+      };
+      const drawn = await drawRound(2, [pick]);
       const final = drawn.rounds[1]?.matches[0];
       const players = final?.sides.flatMap((s) => s.player_ids) ?? [];
-      expect(players).toContain(best.player_id);
+      expect(players).toContain(picked.player_id);
+      expect(players).not.toContain(best.player_id);
       expect(players).not.toContain(leaving.player_id);
-      expect(final?.sides.flatMap((s) => s.replacements)).toEqual([
-        { player_id: best.player_id, replaced_player_id: leaving.player_id },
-      ]);
+      expect(final?.sides.flatMap((s) => s.replacements)).toEqual([pick]);
       expect(statusOf(drawn, leaving.player_id)).toBe("replaced");
-      expect(statusOf(drawn, best.player_id)).toBe("still_in");
+      expect(statusOf(drawn, picked.player_id)).toBe("still_in");
       // BR-153: a replaced player is not still in, so they have not "left".
       expect(drawn.left_player_ids).toEqual([]);
       expect(drawn.next_draw).toBeNull();
+    });
+
+    it("lets a player who did not qualify come in (BR-148)", async () => {
+      await startPlain();
+      await playNewest();
+      const before = await readRounds();
+      const [leaving] = withStatus(before, "still_in");
+      const [outsider] = withStatus(before, "not_qualified");
+      if (leaving === undefined || outsider === undefined) {
+        throw new Error("The tournament has players in and outside.");
+      }
+      await setDisabled(leaving.entry_id, true);
+      const drawn = await drawRound(2, [
+        {
+          player_id: outsider.player_id,
+          replaced_player_id: leaving.player_id,
+        },
+      ]);
+      expect(statusOf(drawn, outsider.player_id)).toBe("still_in");
+      expect(statusOf(drawn, leaving.player_id)).toBe("replaced");
+    });
+
+    it("refuses picks the backend refuses, naming the players (FR-049, BR-148, BR-153)", async () => {
+      await startPlain();
+      await playNewest();
+      const before = await readRounds();
+      const [leaving, staying] = withStatus(before, "still_in");
+      const [out] = withStatus(before, "knocked_out");
+      if (leaving === undefined || staying === undefined || out === undefined) {
+        throw new Error("The knockout has players in and out.");
+      }
+      await setDisabled(leaving.entry_id, true);
+      const sorted = (...players: string[]) => players.sort();
+      await expect(
+        drawRound(2, [
+          { player_id: out.player_id, replaced_player_id: leaving.player_id },
+          { player_id: out.player_id, replaced_player_id: leaving.player_id },
+        ]),
+      ).rejects.toMatchObject({
+        status: 422,
+        code: "replacement_given_twice",
+        detail: { player_ids: sorted(leaving.player_id, out.player_id) },
+      });
+      await expect(
+        drawRound(2, [
+          { player_id: out.player_id, replaced_player_id: staying.player_id },
+        ]),
+      ).rejects.toMatchObject({
+        status: 422,
+        code: "replaced_player_not_left",
+        detail: { player_ids: [staying.player_id] },
+      });
+      await expect(
+        drawRound(2, [
+          {
+            player_id: staying.player_id,
+            replaced_player_id: leaving.player_id,
+          },
+        ]),
+      ).rejects.toMatchObject({
+        status: 422,
+        code: "not_a_replacement_candidate",
+        detail: { player_ids: [staying.player_id] },
+      });
+      expect((await readRounds()).rounds).toHaveLength(1);
+      // Nobody picked: the player who left stays in the draw (BR-149).
+      const drawn = await drawRound(2);
+      expect(drawn.left_player_ids).toEqual([leaving.player_id]);
     });
 
     it("keeps a replaced player out when re-enabled, until the round is deleted (BR-153, BR-154)", async () => {
@@ -1284,7 +1368,10 @@ describe("the Lord have mercy knockout in the fake API", () => {
       const [leaving] = withStatus(before, "still_in");
       if (leaving === undefined) throw new Error("Nobody is still in.");
       await setDisabled(leaving.entry_id, true);
-      const drawn = await drawRound(2);
+      const candidate = (await readRounds()).next_draw?.candidate_ids[0] ?? "";
+      const drawn = await drawRound(2, [
+        { player_id: candidate, replaced_player_id: leaving.player_id },
+      ]);
       await setDisabled(leaving.entry_id, false);
       expect(statusOf(await readRounds(), leaving.player_id)).toBe("replaced");
 
@@ -1297,7 +1384,7 @@ describe("the Lord have mercy knockout in the fake API", () => {
       );
       const after = await readRounds();
       expect(statusOf(after, leaving.player_id)).toBe("still_in");
-      expect(after.next_draw?.replacements).toEqual([]);
+      expect(after.next_draw?.players_to_replace).toEqual([]);
       const again = await drawRound(2);
       expect(
         again.rounds[1]?.matches[0]?.sides.flatMap((s) => s.player_ids),
@@ -1319,43 +1406,37 @@ describe("the Lord have mercy knockout in the fake API", () => {
       await setDisabled(leaving.entry_id, true);
       await setDisabled(best.entry_id, true);
       const read = await readRounds();
-      expect(read.next_draw?.replacements).toEqual([
-        { player_id: next.player_id, replaced_player_id: leaving.player_id },
-      ]);
+      expect(read.next_draw?.candidate_ids).not.toContain(best.player_id);
+      expect(read.next_draw?.candidate_ids[0]).toBe(next.player_id);
       // Disabling a knocked-out player leaves their status as it is.
       expect(statusOf(read, best.player_id)).toBe("knocked_out");
     });
 
-    it("leaves the best-standing leavers in the draw when too few can come in (BR-148, BR-149)", async () => {
+    it("draws a player who left without a pick into the round (BR-148, BR-149)", async () => {
       await startPlain();
       await playNewest();
       const before = await readRounds();
       const [first, second] = withStatus(before, "still_in");
-      const out = withStatus(before, "knocked_out");
-      if (first === undefined || second === undefined) {
+      const [out] = withStatus(before, "knocked_out");
+      if (first === undefined || second === undefined || out === undefined) {
         throw new Error("Two players are still in.");
       }
-      for (const player of out.slice(1)) {
-        await setDisabled(player.entry_id, true);
-      }
-      await setDisabled(first.entry_id, true);
       await setDisabled(second.entry_id, true);
+      await setDisabled(first.entry_id, true);
       const read = await readRounds();
-      expect(read.next_draw).toEqual({
-        replacements: [
-          {
-            player_id: out[0]?.player_id,
-            replaced_player_id: second.player_id,
-          },
-        ],
-        staying_player_ids: [first.player_id],
-      });
-      const drawn = await drawRound(2);
+      // Best group-phase standing first.
+      expect(read.next_draw?.players_to_replace).toEqual([
+        first.player_id,
+        second.player_id,
+      ]);
+      const drawn = await drawRound(2, [
+        { player_id: out.player_id, replaced_player_id: second.player_id },
+      ]);
       expect(drawn.left_player_ids).toEqual([first.player_id]);
       expect(statusOf(drawn, second.player_id)).toBe("replaced");
     });
 
-    it("has nobody to come in before the final with a third-place match (BR-147, BR-149)", async () => {
+    it("offers only the players who did not qualify before the final with a third-place match (BR-147, BR-148)", async () => {
       await startRemix();
       await playNewest();
       const before = await readRounds();
@@ -1365,12 +1446,12 @@ describe("the Lord have mercy knockout in the fake API", () => {
       expect(withStatus(before, "knocked_out")).toEqual([]);
       await setDisabled(leaving.entry_id, true);
       expect((await readRounds()).next_draw).toEqual({
-        replacements: [],
-        staying_player_ids: [leaving.player_id],
+        players_to_replace: [leaving.player_id],
+        candidate_ids: ids(withStatus(before, "not_qualified")),
       });
     });
 
-    it("places a replaced player in the seat their replacement gave up (BR-145, BR-151)", async () => {
+    it("keeps a replaced player the worst place their spot could finish, and names who came in (BR-145, BR-151)", async () => {
       await startPlain();
       await playNewest();
       const before = await readRounds();
@@ -1379,16 +1460,15 @@ describe("the Lord have mercy knockout in the fake API", () => {
       if (leaving === undefined || best === undefined) {
         throw new Error("The knockout has players in and out.");
       }
-      // The replacement's partner in the semifinal they lost.
-      const lost = before.rounds[0]?.matches.find((m) =>
-        m.sides.some((s) => s.player_ids.includes(best.player_id)),
-      );
-      const partner =
-        lost?.sides
-          .find((s) => s.player_ids.includes(best.player_id))
-          ?.player_ids.find((p) => p !== best.player_id) ?? "";
+      const partnerIn = (playerId: string) =>
+        before.rounds[0]?.matches
+          .flatMap((m) => m.sides)
+          .find((s) => s.player_ids.includes(playerId))
+          ?.player_ids.find((p) => p !== playerId) ?? "";
       await setDisabled(leaving.entry_id, true);
-      const drawn = await drawRound(2);
+      const drawn = await drawRound(2, [
+        { player_id: best.player_id, replaced_player_id: leaving.player_id },
+      ]);
       await enter(drawn.rounds[1]?.matches[0]?.match_id ?? "");
       const result = await places(MONSTER);
 
@@ -1397,24 +1477,39 @@ describe("the Lord have mercy knockout in the fake API", () => {
       ).entries.filter((e) => e.stage === "main");
       expect(result.rows).toHaveLength(main.length);
       const byEntry = new Map(result.rows.map((r) => [r.entry_id, r]));
-      const replaced = byEntry.get(entryOf(drawn, leaving.player_id));
-      expect(replaced?.reason).toMatchObject({
+      // Left after winning a semifinal, without a third-place match: 2nd.
+      const kept = byEntry.get(entryOf(drawn, leaving.player_id));
+      expect(kept?.reason).toMatchObject({
         kind: "replaced",
-        round: "semifinal",
+        round: "final",
         score: null,
         opponent_entry_id: null,
-        partner_entry_id: entryOf(drawn, partner),
+        partner_entry_id: entryOf(drawn, partnerIn(leaving.player_id)),
+        replaced_by_entry_id: entryOf(drawn, best.player_id),
+        came_in_for_entry_id: null,
       });
-      expect(replaced?.place).toBe(3);
-      expect(byEntry.get(entryOf(drawn, partner))?.reason).toMatchObject({
+      expect(kept?.place).toBe(2);
+      expect(byEntry.get(entryOf(drawn, best.player_id))?.reason).toMatchObject(
+        {
+          came_in_for_entry_id: entryOf(drawn, leaving.player_id),
+          replaced_by_entry_id: null,
+        },
+      );
+      // The replacement's semifinal partner keeps the semifinal loss alone.
+      expect(
+        byEntry.get(entryOf(drawn, partnerIn(best.player_id)))?.reason,
+      ).toMatchObject({
         kind: "lost_in_round",
-        partner_entry_id: entryOf(drawn, leaving.player_id),
+        partner_entry_id: entryOf(drawn, best.player_id),
       });
-      // Every place keeps its number of players: 2, 2 and 4.
+      // The kept place is outside the numbering: 2 pairs share 3rd.
       const knockout = result.rows.filter(
         (r) => r.reason.kind !== "group_place",
       );
-      expect(knockout.map((r) => r.place)).toEqual([1, 1, 2, 2, 3, 3, 3, 3]);
+      expect(knockout.map((r) => r.place)).toEqual([1, 1, 2, 2, 2, 3, 3, 3]);
+      expect(
+        result.rows.find((r) => r.reason.kind === "group_place")?.place,
+      ).toBe(5);
     });
 
     it("shows the share link who came in for whom, without the plan (FR-070, BR-155)", async () => {
@@ -1424,7 +1519,10 @@ describe("the Lord have mercy knockout in the fake API", () => {
       const [leaving] = withStatus(before, "still_in");
       if (leaving === undefined) throw new Error("Nobody is still in.");
       await setDisabled(leaving.entry_id, true);
-      await drawRound(2);
+      const candidate = (await readRounds()).next_draw?.candidate_ids[0] ?? "";
+      await drawRound(2, [
+        { player_id: candidate, replaced_player_id: leaving.player_id },
+      ]);
       const read = await dataOf(
         api.GET(
           "/api/v1/public/{share_token}/tournaments/{tournament_id}/knockout/rounds",
@@ -1444,53 +1542,6 @@ describe("the Lord have mercy knockout in the fake API", () => {
       expect(replacements.map((r) => r.replaced_player_id)).toEqual([
         leaving.player_id,
       ]);
-    });
-  });
-});
-
-describe("planReplacements (BR-148, BR-149)", () => {
-  const standing = new Map([
-    ["a", 1],
-    ["b", 2],
-    ["c", 3],
-    ["d", 4],
-    ["e", 5],
-    ["f", 6],
-  ]);
-
-  it("takes the player last knocked out in a later round first, then the better standing", () => {
-    const plan = planReplacements({
-      leaving: ["b"],
-      candidates: ["c", "e", "f"],
-      standing,
-      knockedOutIn: new Map([
-        ["c", 1],
-        ["e", 2],
-        ["f", 2],
-      ]),
-    });
-    expect(plan).toEqual({
-      replacements: [{ player_id: "e", replaced_player_id: "b" }],
-      staying: [],
-    });
-  });
-
-  it("gives the better standing the better replacement and leaves the best without one", () => {
-    const plan = planReplacements({
-      leaving: ["d", "a", "b"],
-      candidates: ["f", "e"],
-      standing,
-      knockedOutIn: new Map([
-        ["e", 1],
-        ["f", 1],
-      ]),
-    });
-    expect(plan).toEqual({
-      replacements: [
-        { player_id: "e", replaced_player_id: "b" },
-        { player_id: "f", replaced_player_id: "d" },
-      ],
-      staying: ["a"],
     });
   });
 });

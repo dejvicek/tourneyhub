@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import axe from "axe-core";
 import { delay, http, HttpResponse } from "msw";
 import { generatePath } from "react-router";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import { api } from "@/api/client";
 import { finalsMutations, finalsQueries } from "@/features/finals/api";
@@ -341,7 +341,7 @@ describe("Knockout in Lord have mercy (screen 9, BR-155)", () => {
     return new MutationObserver(
       queryClient,
       finalsMutations.drawKnockoutRound(queryClient, TEST_LEAGUE_ID, LHM),
-    ).mutate({ expected_round_no: expected });
+    ).mutate({ expected_round_no: expected, replacements: [] });
   };
   const knockoutPath = () => at(paths.knockout, LHM);
 
@@ -474,7 +474,7 @@ describe("Knockout in Lord have mercy (screen 9, BR-155)", () => {
     await user.click(screen.getByRole("button", { name: "Draw the final" }));
 
     expect(await screen.findByText("Third place")).toBeInTheDocument();
-    expect(sent).toEqual([{ expected_round_no: 2 }]);
+    expect(sent).toEqual([{ expected_round_no: 2, replacements: [] }]);
     expect(
       screen.queryByRole("button", { name: /^Draw the/ }),
     ).not.toBeInTheDocument();
@@ -796,9 +796,58 @@ describe("Knockout in Lord have mercy (screen 9, BR-155)", () => {
         finalsMutations.setDisabled(queryClient, TEST_LEAGUE_ID, LHM),
       ).mutate({ entryId, disabled });
     };
+    // jsdom lacks the pointer-capture and scrolling methods Radix Select calls.
+    beforeAll(() => {
+      Element.prototype.hasPointerCapture = () => false;
+      Element.prototype.setPointerCapture = () => undefined;
+      Element.prototype.releasePointerCapture = () => undefined;
+      Element.prototype.scrollIntoView = () => undefined;
+    });
+    /** Disables the first player still in once the semifinals are complete. */
+    async function oneLeft(): Promise<{
+      leaving: string;
+      candidates: string[];
+    }> {
+      withoutThirdPlace();
+      await finishNewestRound();
+      const leaving = (await readRounds()).players.find(
+        (p) => p.status === "still_in",
+      );
+      if (leaving === undefined) throw new Error("Somebody is still in.");
+      await setDisabled(leaving.entry_id);
+      return {
+        leaving: leaving.player_id,
+        candidates: (await readRounds()).next_draw?.candidate_ids ?? [],
+      };
+    }
+    /** Records the bodies of the draws; the fake API still answers them. */
+    function recordDraws(): unknown[] {
+      const sent: unknown[] = [];
+      server.use(
+        http.post(
+          "/api/v1/leagues/:leagueId/tournaments/:tournamentId/knockout/rounds",
+          async ({ request }) => {
+            sent.push(await request.clone().json());
+          },
+        ),
+      );
+      return sent;
+    }
+    const pick = async (
+      user: ReturnType<typeof userEvent.setup>,
+      leaving: string,
+      option: string,
+    ) => {
+      await user.click(
+        await screen.findByRole("combobox", {
+          name: `Replacement for ${nameOf(leaving)}`,
+        }),
+      );
+      await user.click(await screen.findByRole("option", { name: option }));
+    };
     const openPlayers = async (user: ReturnType<typeof userEvent.setup>) => {
       const toggle = await screen.findByRole("button", {
-        name: "Players in the knockout",
+        name: "Players",
       });
       await user.click(toggle);
       return toggle;
@@ -810,7 +859,7 @@ describe("Knockout in Lord have mercy (screen 9, BR-155)", () => {
       renderAt(knockoutPath());
 
       const toggle = await screen.findByRole("button", {
-        name: "Players in the knockout",
+        name: "Players",
       });
       expect(toggle).toHaveAttribute("aria-expanded", "false");
       expect(screen.queryByRole("button", { name: /^Disable / })).toBeNull();
@@ -879,62 +928,176 @@ describe("Knockout in Lord have mercy (screen 9, BR-155)", () => {
       ).toBeInTheDocument();
     });
 
-    it("previews who comes in, skips one who is not here, and draws the plan shown (FR-049, BR-148, BR-155)", async () => {
-      withoutThirdPlace();
-      await finishNewestRound();
-      const before = await readRounds();
-      const leaving = before.players.find((p) => p.status === "still_in");
-      const [first, second] = before.players.filter(
-        (p) => p.status === "knocked_out",
-      );
-      if (
-        leaving === undefined ||
-        first === undefined ||
-        second === undefined
-      ) {
-        throw new Error("The knockout has players in and out.");
+    it("picks a replacement by name and draws with the pick (FR-049, BR-148, BR-155)", async () => {
+      const { leaving, candidates } = await oneLeft();
+      const [first, second] = candidates;
+      if (first === undefined || second === undefined) {
+        throw new Error("Two players can come in.");
       }
-      await setDisabled(leaving.entry_id);
-      const out = nameOf(leaving.player_id);
+      const sent = recordDraws();
       const user = userEvent.setup();
       renderAt(knockoutPath());
 
-      expect(await screen.findByText("At this draw:")).toBeInTheDocument();
       expect(
-        screen.getByText(`${nameOf(first.player_id)} comes in for ${out}`),
+        await screen.findByText("Pick who comes in for each player who left."),
       ).toBeInTheDocument();
-      // The plan replaces the general "stays in the draw" notice.
-      expect(screen.queryByText(/stays in the draw/)).toBeNull();
+      // Nobody comes in unless the organizer picks them (BR-148).
+      expect(
+        screen.getByRole("combobox", {
+          name: `Replacement for ${nameOf(leaving)}`,
+        }),
+      ).toHaveTextContent("No replacement");
+      // The picks replace the general "stays in the draw" notice.
+      expect(screen.queryByText(/no longer plays/)).toBeNull();
+      await pick(user, leaving, nameOf(second));
+      expect(
+        screen.queryByText(/stays in the draw, and their pair loses/),
+      ).toBeNull();
+      await user.click(screen.getByRole("button", { name: "Draw the final" }));
 
+      expect(
+        await screen.findByText(`${nameOf(second)} in for ${nameOf(leaving)}`),
+      ).toBeInTheDocument();
+      expect(sent).toEqual([
+        {
+          expected_round_no: 2,
+          replacements: [{ player_id: second, replaced_player_id: leaving }],
+        },
+      ]);
+      await openPlayers(user);
+      expect(
+        screen.getByText(
+          `Replaced by ${nameOf(second)} in the final. Can come back only if you delete that round.`,
+        ),
+      ).toBeInTheDocument();
+    });
+
+    it("draws with no replacement, the player who left staying in the draw (FR-049, BR-149)", async () => {
+      const { leaving, candidates } = await oneLeft();
+      const sent = recordDraws();
+      const user = userEvent.setup();
+      renderAt(knockoutPath());
+
+      await pick(user, leaving, nameOf(candidates[0] ?? ""));
+      await pick(user, leaving, "No replacement");
+      expect(
+        screen.getByText(
+          `${nameOf(leaving)} stays in the draw, and their pair loses by walkover.`,
+        ),
+      ).toBeInTheDocument();
+      await user.click(screen.getByRole("button", { name: "Draw the final" }));
+
+      expect(
+        await screen.findByText(/no longer plays but stays in the draw/),
+      ).toBeInTheDocument();
+      expect(sent).toEqual([{ expected_round_no: 2, replacements: [] }]);
+    });
+
+    it("does not let one candidate come in for two players who left (FR-049, BR-148)", async () => {
+      withoutThirdPlace();
+      await finishNewestRound();
+      const [one, two] = (await readRounds()).players.filter(
+        (p) => p.status === "still_in",
+      );
+      if (one === undefined || two === undefined) {
+        throw new Error("Two players are still in.");
+      }
+      await setDisabled(one.entry_id);
+      await setDisabled(two.entry_id);
+      const [candidate] = (await readRounds()).next_draw?.candidate_ids ?? [];
+      const user = userEvent.setup();
+      renderAt(knockoutPath());
+
+      await pick(user, one.player_id, nameOf(candidate ?? ""));
       await user.click(
-        screen.getByRole("button", {
-          name: `${nameOf(first.player_id)} is not here`,
+        screen.getByRole("combobox", {
+          name: `Replacement for ${nameOf(two.player_id)}`,
         }),
       );
 
       expect(
-        await screen.findByText(
-          `${nameOf(second.player_id)} comes in for ${out}`,
-        ),
-      ).toBeInTheDocument();
+        await screen.findByRole("option", { name: nameOf(candidate ?? "") }),
+      ).toHaveAttribute("aria-disabled", "true");
       expect(
-        await screen.findByText(
-          `${nameOf(first.player_id)} is skipped as a replacement.`,
+        screen.getByRole("option", { name: "No replacement" }),
+      ).not.toHaveAttribute("aria-disabled");
+    });
+
+    it.each([
+      [
+        "replacement_given_twice",
+        (name: string) =>
+          `${name} is picked or replaced more than once. Check the picks and draw again.`,
+      ],
+      [
+        "replaced_player_not_left",
+        (name: string) =>
+          `${name} can't be replaced: they are no longer disabled or don't play the next round. Check the picks and draw again.`,
+      ],
+      [
+        "not_a_replacement_candidate",
+        (name: string) =>
+          `${name} can't come in: they are still in, disabled or already replaced. Check the picks and draw again.`,
+      ],
+    ])(
+      "names the player of a refused pick for 422 %s (FR-049, BR-148, BR-153)",
+      async (code, text) => {
+        const { leaving } = await oneLeft();
+        server.use(
+          http.post(
+            "/api/v1/leagues/:leagueId/tournaments/:tournamentId/knockout/rounds",
+            () =>
+              HttpResponse.json(
+                { code, detail: { player_ids: [leaving] } },
+                { status: 422 },
+              ),
+          ),
+        );
+        const user = userEvent.setup();
+        renderAt(knockoutPath());
+
+        await user.click(
+          await screen.findByRole("button", { name: "Draw the final" }),
+        );
+
+        expect(await screen.findByRole("alert")).toHaveTextContent(
+          text(nameOf(leaving)),
+        );
+      },
+    );
+
+    it("names several players of a refused pick in Czech (FR-049)", async () => {
+      await i18n.changeLanguage("cs");
+      const { leaving, candidates } = await oneLeft();
+      const other = candidates[0] ?? "";
+      server.use(
+        http.post(
+          "/api/v1/leagues/:leagueId/tournaments/:tournamentId/knockout/rounds",
+          () =>
+            HttpResponse.json(
+              {
+                code: "not_a_replacement_candidate",
+                detail: { player_ids: [leaving, other] },
+              },
+              { status: 422 },
+            ),
         ),
-      ).toBeInTheDocument();
-      await user.click(
-        await screen.findByRole("button", { name: "Draw the final" }),
       );
+      const user = userEvent.setup();
+      renderAt(knockoutPath());
 
       expect(
-        await screen.findByText(`${nameOf(second.player_id)} in for ${out}`),
-      ).toBeInTheDocument();
-      await openPlayers(user);
-      expect(
-        screen.getByText(
-          `Replaced by ${nameOf(second.player_id)} in the final. Can come back only if you delete that round.`,
-        ),
-      ).toBeInTheDocument();
+        await screen.findByRole("combobox", {
+          name: `Náhradník za hráče ${nameOf(leaving)}`,
+        }),
+      ).toHaveTextContent("Bez náhradníka");
+      await user.click(
+        screen.getByRole("button", { name: "Vylosovat: finále" }),
+      );
+
+      expect(await screen.findByRole("alert")).toHaveTextContent(
+        `${nameOf(leaving)} a ${nameOf(other)} nemohou nastoupit jako náhradníci`,
+      );
     });
 
     it("says who stays in the draw with nobody to come in (BR-149)", async () => {
@@ -952,46 +1115,82 @@ describe("Knockout in Lord have mercy (screen 9, BR-155)", () => {
         ),
       ).toBeInTheDocument();
       expect(screen.queryByText(/stays in the draw/)).toBeNull();
+      expect(screen.queryByRole("combobox")).toBeNull();
       await openPlayers(user);
       expect(
         screen.getByText(
-          "Has left. A replacement comes in at the next draw if anyone can.",
+          "Has left. You can pick a replacement before the next draw.",
         ),
       ).toBeInTheDocument();
     });
 
-    it("previews a replacement in Czech (FR-049)", async () => {
-      await i18n.changeLanguage("cs");
-      withoutThirdPlace();
-      await finishNewestRound();
-      const before = await readRounds();
-      const leaving = before.players.find((p) => p.status === "still_in");
-      const first = before.players.find((p) => p.status === "knocked_out");
-      await setDisabled(leaving?.entry_id ?? "");
-      renderAt(knockoutPath());
-
-      expect(
-        await screen.findByText(
-          `Za hráče ${nameOf(leaving?.player_id ?? "")} nastoupí ${nameOf(first?.player_id ?? "")}`,
-        ),
-      ).toBeInTheDocument();
-      expect(
-        screen.getByRole("button", {
-          name: `${nameOf(first?.player_id ?? "")} tu není`,
-        }),
-      ).toBeInTheDocument();
-    });
-
-    it("has no axe violations with the plan and the players shown", async () => {
-      withoutThirdPlace();
-      await finishNewestRound();
-      const leaving = (await readRounds()).players.find(
-        (p) => p.status === "still_in",
-      );
-      await setDisabled(leaving?.entry_id ?? "");
+    it("says next to the disable buttons what a player who leaves and their replacement earn (FR-049, BR-151)", async () => {
       const user = userEvent.setup();
       renderAt(knockoutPath());
-      await screen.findByText("At this draw:");
+      await openPlayers(user);
+
+      expect(
+        screen.getByText(
+          "A player who leaves and is replaced earns the points of the worst place they are already sure of. Their replacement earns only what the spot gains on top.",
+        ),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByText(
+          "Disable a player who has left. If they are still in, you can pick a replacement for them before the next draw. If they are out, they are skipped as a replacement.",
+        ),
+      ).toBeInTheDocument();
+    });
+
+    it("says it in Czech (FR-049, BR-151)", async () => {
+      await i18n.changeLanguage("cs");
+      const user = userEvent.setup();
+      renderAt(knockoutPath());
+      await user.click(await screen.findByRole("button", { name: "Hráči" }));
+
+      expect(
+        screen.getByText(
+          "Hráč, který odejde a je nahrazen, dostane body za nejhorší umístění, které už má jisté. Náhradník dostane ke svým bodům jen to, o co se umístění ještě zlepší.",
+        ),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByText(/můžete mu před dalším losováním vybrat náhradníka/),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByText(/Pokud už nehraje, jako náhradník/),
+      ).toBeInTheDocument();
+    });
+
+    it("lists the players who did not qualify, who can come in (FR-044, BR-148)", async () => {
+      const read = await readRounds();
+      const last = read.players.at(-1);
+      if (last === undefined) throw new Error("The knockout has players.");
+      server.use(
+        http.get(
+          "/api/v1/leagues/:leagueId/tournaments/:tournamentId/knockout/rounds",
+          () =>
+            HttpResponse.json({
+              ...read,
+              players: [
+                ...read.players.slice(0, -1),
+                { ...last, status: "not_qualified" },
+              ],
+            }),
+        ),
+      );
+      const user = userEvent.setup();
+      renderAt(knockoutPath());
+      await openPlayers(user);
+
+      expect(
+        screen.getByText("Did not qualify. Can come in as a replacement."),
+      ).toBeInTheDocument();
+    });
+
+    it("has no axe violations with the picks and the players shown", async () => {
+      await oneLeft();
+      const user = userEvent.setup();
+      renderAt(knockoutPath());
+      await screen.findByRole("combobox");
       await openPlayers(user);
 
       expect(await violations()).toEqual([]);
@@ -1014,6 +1213,11 @@ describe("Knockout in Lord have mercy (screen 9, BR-155)", () => {
       expect(screen.getByText("Not here.")).toBeInTheDocument();
       expect(screen.queryByText(/as a replacement/)).toBeNull();
       expect(screen.queryByText(/next draw/)).toBeNull();
+      // FR-049: the line stays next to the disable buttons, as BR-152 lets the
+      // organizer delete the drawn round and draw it again with a replacement.
+      expect(
+        screen.getByText(/^A player who leaves and is replaced earns/),
+      ).toBeInTheDocument();
     });
 
     it("says a final winner who left has left, with no next draw (BR-147)", async () => {
@@ -1079,13 +1283,8 @@ describe("Knockout in Lord have mercy (screen 9, BR-155)", () => {
       });
     });
 
-    it("holds the draw and the not-here buttons while a change is saved (FR-049)", async () => {
-      withoutThirdPlace();
-      await finishNewestRound();
-      const leaving = (await readRounds()).players.find(
-        (p) => p.status === "still_in",
-      );
-      await setDisabled(leaving?.entry_id ?? "");
+    it("holds the draw and the picks while a change is saved (FR-049)", async () => {
+      await oneLeft();
       const release = holdDisableRequests();
       const user = userEvent.setup();
       renderAt(knockoutPath());
@@ -1102,9 +1301,7 @@ describe("Knockout in Lord have mercy (screen 9, BR-155)", () => {
       await waitFor(() => {
         expect(draw).toBeDisabled();
       });
-      expect(
-        screen.getByRole("button", { name: / is not here$/ }),
-      ).toBeDisabled();
+      expect(screen.getByRole("combobox")).toBeDisabled();
       release();
       await waitFor(() => {
         expect(
@@ -1125,9 +1322,7 @@ describe("Knockout in Lord have mercy (screen 9, BR-155)", () => {
       expect(
         await screen.findByText("The knockout is finished"),
       ).toBeInTheDocument();
-      expect(
-        screen.queryByRole("button", { name: "Players in the knockout" }),
-      ).toBeNull();
+      expect(screen.queryByRole("button", { name: "Players" })).toBeNull();
     });
   });
 });
@@ -1277,8 +1472,16 @@ describe("Lots in the bracket (BR-074, ADR-009)", () => {
 });
 
 describe("Finished in Lord have mercy (screen 10, BR-145)", () => {
-  /** Per-player place rows, partners sharing a place, as the backend sends them. */
-  function lordHaveMercyPlaces(replacedSeventh = false) {
+  /**
+   * Per-player place rows, partners sharing a place, as the backend sends
+   * them. With `replaced`, the 8th player left after winning a semifinal and
+   * keeps 2nd (BR-151); the 2nd came in for them, won the final with the
+   * 1st and earns their own 1 plus 10 - 8.
+   */
+  function lordHaveMercyPlaces(
+    variant: "plain" | "replaced" | "thirdPlace" = "plain",
+    cameInPoints = 3,
+  ) {
     const tournament = db().tournaments.find((t) => t.id === LHM);
     const singles = (tournament?.entries ?? []).filter(
       (e) => e.player_ids.length === 1,
@@ -1288,26 +1491,32 @@ describe("Finished in Lord have mercy (screen 10, BR-145)", () => {
       const player = db().players.find((p) => p.id === id);
       return shortName(player?.name ?? "");
     };
+    const idOf = (index: number | null) =>
+      index === null ? null : (singles[index]?.id ?? null);
     const row = (
       index: number,
       place: number,
       partner: number,
       kind: "won_final" | "lost_final" | "lost_in_round" | "replaced",
+      extra: {
+        points?: number;
+        replacedBy?: number;
+        cameInFor?: number;
+      } = {},
     ) => ({
       entry_id: singles[index]?.id ?? "",
       place,
-      points_per_player: 10 - place,
+      points_per_player: extra.points ?? 10 - place,
       reason: {
         kind,
-        round:
-          kind === "lost_in_round" || kind === "replaced"
-            ? "semifinal"
-            : "final",
+        round: kind === "lost_in_round" ? "semifinal" : "final",
         score: kind === "won_final" ? [10, 3] : null,
         opponent_entry_id: null,
         partner_entry_id: singles[partner]?.id ?? null,
         group_place: null,
         group_format: null,
+        replaced_by_entry_id: idOf(extra.replacedBy ?? null),
+        came_in_for_entry_id: idOf(extra.cameInFor ?? null),
       },
     });
     server.use(
@@ -1321,16 +1530,43 @@ describe("Finished in Lord have mercy (screen 10, BR-145)", () => {
       http.get("*/api/v1/leagues/:league/tournaments/:tournament/places", () =>
         HttpResponse.json({
           complete: true,
-          rows: [
-            row(0, 1, 1, "won_final"),
-            row(1, 1, 0, "won_final"),
-            row(2, 2, 3, "lost_final"),
-            row(3, 2, 2, "lost_final"),
-            row(4, 3, 5, "lost_in_round"),
-            row(5, 3, 4, "lost_in_round"),
-            row(6, 3, 7, replacedSeventh ? "replaced" : "lost_in_round"),
-            row(7, 3, 6, "lost_in_round"),
-          ],
+          rows:
+            variant === "thirdPlace"
+              ? [
+                  row(0, 1, 1, "won_final"),
+                  row(1, 1, 0, "won_final"),
+                  row(2, 2, 3, "lost_final"),
+                  row(3, 2, 2, "lost_final"),
+                  row(4, 3, 5, "lost_in_round"),
+                  row(5, 3, 4, "lost_in_round"),
+                  row(6, 4, 4, "lost_in_round"),
+                  // A semifinal loser replaced in the third-place match keeps 4th.
+                  row(7, 4, 4, "replaced", { replacedBy: 6 }),
+                ]
+              : variant === "replaced"
+                ? [
+                    row(0, 1, 1, "won_final"),
+                    row(1, 1, 0, "won_final", {
+                      points: cameInPoints,
+                      cameInFor: 7,
+                    }),
+                    row(2, 2, 3, "lost_final"),
+                    row(3, 2, 2, "lost_final"),
+                    row(7, 2, 6, "replaced", { replacedBy: 1 }),
+                    row(4, 3, 5, "lost_in_round"),
+                    row(5, 3, 4, "lost_in_round"),
+                    row(6, 3, 7, "lost_in_round"),
+                  ]
+                : [
+                    row(0, 1, 1, "won_final"),
+                    row(1, 1, 0, "won_final"),
+                    row(2, 2, 3, "lost_final"),
+                    row(3, 2, 2, "lost_final"),
+                    row(4, 3, 5, "lost_in_round"),
+                    row(5, 3, 4, "lost_in_round"),
+                    row(6, 3, 7, "lost_in_round"),
+                    row(7, 3, 6, "lost_in_round"),
+                  ],
         }),
       ),
     );
@@ -1365,29 +1601,80 @@ describe("Finished in Lord have mercy (screen 10, BR-145)", () => {
     expect(rows[2]).toHaveTextContent("Shared. Lost in the semifinals.");
   });
 
-  it("says a replaced player is placed as knocked out in the round of the seat they took (BR-151)", async () => {
-    const { name } = lordHaveMercyPlaces(true);
+  it("shows the place a player who left keeps and who came in for them, with their own points (BR-151)", async () => {
+    const { name } = lordHaveMercyPlaces("replaced");
     renderAt(at(paths.finished, LHM));
 
     const places = await screen.findByRole("region", { name: "Final places" });
-    const third = within(places).getAllByRole("listitem")[2];
-    expect(third).toHaveTextContent(`${name(6)} / ${name(7)}`);
-    // The place reads by the others' reason; the replaced player has a line.
+    const [first, second, third] = within(places).getAllByRole("listitem");
+    expect(first).toHaveTextContent(`${name(0)} / ${name(1)}`);
+    expect(first).toHaveTextContent(`${name(1)}: Came in for ${name(7)} (+3)`);
+    // The replacement earns less, so the place's points are not "each".
+    expect(first).not.toHaveTextContent("each");
+    expect(first).toHaveTextContent(/\+9$/);
+    // The kept 2nd is not shared, and the player who left is not a partner.
+    expect(second).toHaveTextContent(`${name(2)} / ${name(3)}`);
+    expect(second).toHaveTextContent(name(7));
+    expect(second).not.toHaveTextContent(`${name(7)} / `);
+    expect(second).not.toHaveTextContent("Shared");
+    expect(second).toHaveTextContent("Lost the final");
+    expect(second).toHaveTextContent(
+      `${name(7)}: Left before the final, replaced by ${name(1)}`,
+    );
     expect(third).toHaveTextContent("Shared. Lost in the semifinals.");
-    expect(third).toHaveTextContent(
-      `${name(6)}: Replaced, placed as knocked out in the semifinals`,
+    expect(third).not.toHaveTextContent("Came in");
+    const winners = screen.getByRole("region", { name: "Winners" });
+    expect(winners).toHaveTextContent(
+      `${name(0)}: Gets 9 season points. ${name(1)}: Gets 3 season points.`,
     );
   });
 
-  it("says it in Czech (BR-151)", async () => {
+  it("shows 0, not (+0), for a replacement who earns nothing on top (BR-151)", async () => {
+    const { name } = lordHaveMercyPlaces("replaced", 0);
+    renderAt(at(paths.finished, LHM));
+
+    const places = await screen.findByRole("region", { name: "Final places" });
+    const [first] = within(places).getAllByRole("listitem");
+    expect(first).toHaveTextContent(`${name(1)}: Came in for ${name(7)} (0)`);
+    expect(first).not.toHaveTextContent("+0");
+  });
+
+  it("says a semifinal loser replaced in the third-place match left before it (BR-151)", async () => {
+    const { name } = lordHaveMercyPlaces("thirdPlace");
+    renderAt(at(paths.finished, LHM));
+
+    const places = await screen.findByRole("region", { name: "Final places" });
+    const fourth = within(places).getAllByRole("listitem")[3];
+    expect(fourth).toHaveTextContent(
+      `${name(7)}: Left before the third-place match, replaced by ${name(6)}`,
+    );
+    expect(fourth).not.toHaveTextContent("Left before the final");
+  });
+
+  it("says it in Czech before the third-place match (BR-151)", async () => {
     await i18n.changeLanguage("cs");
-    const { name } = lordHaveMercyPlaces(true);
+    const { name } = lordHaveMercyPlaces("thirdPlace");
     renderAt(at(paths.finished, LHM));
 
     expect(
       await screen.findByText(
-        `${name(6)}: Nahrazen náhradníkem, umístěn jako při konci v semifinále`,
+        `${name(7)}: Odešel před zápasem o 3. místo, nahradil ho ${name(6)}`,
       ),
+    ).toBeInTheDocument();
+  });
+
+  it("says it in Czech (BR-151)", async () => {
+    await i18n.changeLanguage("cs");
+    const { name } = lordHaveMercyPlaces("replaced");
+    renderAt(at(paths.finished, LHM));
+
+    expect(
+      await screen.findByText(
+        `${name(7)}: Odešel před finále, nahradil ho ${name(1)}`,
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(`${name(1)}: Nastoupil za hráče ${name(7)} (+3)`),
     ).toBeInTheDocument();
   });
 });

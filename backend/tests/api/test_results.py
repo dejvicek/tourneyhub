@@ -790,6 +790,8 @@ def test_fr040_finishing_turns_the_standings_into_places_and_points(
         "score": None,
         "opponent_entry_id": None,
         "partner_entry_id": None,
+        "replaced_by_entry_id": None,
+        "came_in_for_entry_id": None,
         "group_place": 1,
         "group_format": "round_robin",
     }

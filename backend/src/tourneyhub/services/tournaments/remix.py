@@ -21,10 +21,10 @@ from tourneyhub.engine.remix import (
     RemixMatch,
     RemixState,
     Replacement,
-    ReplacementPlan,
-    plan_replacements,
+    players_to_replace,
     players_who_left,
     remix_state,
+    replacement_candidates,
 )
 from tourneyhub.engine.tournaments import MonsterKnockoutMode, TournamentState
 from tourneyhub.services.tournaments.play import group_standings, tie_groups
@@ -162,22 +162,56 @@ def standing_players(tournament: Tournament) -> tuple[tuple[PlayerId, ...], ...]
     )
 
 
-def next_draw_plan(
+def tournament_players(tournament: Tournament) -> frozenset[PlayerId]:
+    """Every player of the tournament, by their main entry (BR-148)."""
+    return frozenset(
+        PlayerId(member.player_id)
+        for entry in _main_entries(tournament)
+        for member in entry.members
+    )
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class ReplacementOptions:
+    """Whom the organizer can replace in the next draw, and by whom (FR-049, BR-148).
+
+    `players_to_replace` have left and are in the next draw's pools, best
+    group-phase standing first; `candidates` can come in for them: the
+    players knocked out, the ones whose last match was later first, then the
+    players who did not qualify, each part by standing (ties by lot, BR-074).
+    """
+
+    players_to_replace: tuple[PlayerId, ...]
+    candidates: tuple[PlayerId, ...]
+
+
+def replacement_options(
     tournament: Tournament, remix: RemixKnockout
-) -> ReplacementPlan | None:
-    """The replacements the next draw would make now, if it can be drawn (FR-049).
+) -> ReplacementOptions | None:
+    """The organizer's choices for the next draw, if it can be drawn now (FR-049).
 
     None unless the tournament is in progress and the next round can be drawn
-    (BR-140). The draw itself makes the same plan (`plan_replacements`).
+    (BR-140). A player who left and gets no pick stays in the draw (BR-149).
     """
     if (
         tournament.state is not TournamentState.IN_PROGRESS
         or not remix.state.can_draw_next
     ):
         return None
-    return plan_replacements(
-        remix.state,
-        disabled=disabled_players(tournament),
-        standing=standing_players(tournament),
-        rng_seed=tournament.rng_seed,
+    disabled = disabled_players(tournament)
+    standing = standing_players(tournament)
+    return ReplacementOptions(
+        players_to_replace=players_to_replace(
+            remix.state,
+            disabled=disabled,
+            standing=standing,
+            rng_seed=tournament.rng_seed,
+        ),
+        candidates=replacement_candidates(
+            remix.state,
+            players=tournament_players(tournament),
+            disabled=disabled,
+            standing=standing,
+            rng_seed=tournament.rng_seed,
+        ),
     )

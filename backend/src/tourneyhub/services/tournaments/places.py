@@ -160,9 +160,15 @@ class PlaceView:
     player's last knockout match, null for a player who did not qualify;
     `opponent_entry_id` is null, since the opponents are two players; and
     `group_place` is the player's own place in the group phase. A player who
-    was replaced has `replaced`, with the `round` of the seat they took: they
-    are placed as if knocked out in it, and `partner_entry_id` is the other
-    player of that pair now (BR-151); `score` is null.
+    left and was replaced has `replaced`: they keep the worst place their spot
+    could still finish, the place of the pairs losing `round`, the round their
+    replacement was drawn into (the final's round for a semifinal loser
+    replaced in the third-place match), without a `score`;
+    `replaced_by_entry_id` is the main entry of the player who came in for them (BR-151). A
+    replacement has `came_in_for_entry_id`, the main entry of the player they
+    came in for, and the reason of their last match; they earn their own
+    points plus what the spot gained (BR-151). A replacement who left in turn
+    has both. Both are null everywhere else.
     """
 
     place: int
@@ -174,6 +180,8 @@ class PlaceView:
     opponent_entry_id: UUID | None
     group_place: int | None
     partner_entry_id: UUID | None
+    replaced_by_entry_id: UUID | None = None
+    came_in_for_entry_id: UUID | None = None
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -314,7 +322,9 @@ def _placed(tournament: Tournament, placement_points: Sequence[int]) -> _Placed:
     rounded down (BR-110, BR-111). A Monster DYP's places are one player's
     each, by their main entry (BR-100, BR-103). So is a Lord have mercy
     knockout's: its pairs change every round, so the players are placed one by
-    one with the partner of their last match (BR-145).
+    one with the partner of their last match (BR-145); a player who left and
+    was replaced keeps a place, and their replacement earns their own points
+    plus what the spot gained (BR-151).
     """
     remix = remix_knockout(tournament)
     if remix is not None:
@@ -349,6 +359,10 @@ def _placed_remix(
     Only the main entries go to the engine: the pair entries of the knockout
     are not single players (BR-084). The knockout players take the top places
     by pair (BR-102); the others follow in their group-phase order (BR-103).
+    A player who left and was replaced keeps the worst place their spot could
+    still finish, which counts as not shared; the points are summed from each
+    row's terms (BR-151). A replacement who wins the final is 1st, so counts
+    as a tournament winner; a kept place is never 1st (BR-113, BR-020).
     """
     group = _require_played_group(tournament)
     standings = group_standings(tournament, group)
@@ -386,14 +400,14 @@ def _remix_reason(
     """Why a knockout player has their place: their last match (BR-102, BR-145).
 
     None for a player who did not qualify. A player plays at most one match
-    a round, so the last is the one of the highest round. A player who was
-    replaced is placed by the seat they took instead, as if knocked out in
-    its round, without a score (BR-151).
+    a round, so the last is the one of the highest round. A player who left
+    and was replaced keeps the place of the pairs losing the round their
+    replacement was drawn into, named by that round, without a score (BR-151).
     """
-    if row.seat_round_no is not None:
+    if row.replaced_in_round is not None:
         return (
             "replaced",
-            round_name(row.seat_round_no, remix.state.round_count),
+            round_name(row.replaced_in_round, remix.state.round_count),
             None,
         )
     played = [
@@ -534,6 +548,12 @@ def _remix_place_views(
                 group_place=group_place.get(row.entry_id),
                 partner_entry_id=(
                     None if row.partner_id is None else entry_of[row.partner_id]
+                ),
+                replaced_by_entry_id=(
+                    None if row.replaced_by is None else entry_of[row.replaced_by]
+                ),
+                came_in_for_entry_id=(
+                    None if row.came_in_for is None else entry_of[row.came_in_for]
                 ),
             )
         )

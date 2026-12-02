@@ -132,6 +132,8 @@ class PublicPlaceReasonRead(ResponseModel):
     group_place: int | None
     group_format: PhaseFormat | None
     partner_entry_id: UUID | None
+    replaced_by_entry_id: UUID | None
+    came_in_for_entry_id: UUID | None
 
 
 class PublicPlaceRead(ResponseModel):
@@ -170,6 +172,8 @@ def _public_places(places: PlacesView) -> PublicPlacesRead:
                     group_place=row.group_place,
                     group_format=places.group_format,
                     partner_entry_id=row.partner_entry_id,
+                    replaced_by_entry_id=row.replaced_by_entry_id,
+                    came_in_for_entry_id=row.came_in_for_entry_id,
                 ),
             )
             for row in places.rows

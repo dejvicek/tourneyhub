@@ -4,16 +4,26 @@ from tourneyhub.engine.errors import (
     EngineError,
     GameScoreMismatchError,
     NoByeFreeError,
+    NotAReplacementCandidateError,
     NotEnoughEntriesError,
     NotEnoughPlayersError,
     OddQualifierCountError,
     PlayerOnAnotherFieldError,
     QualifierCountError,
+    ReplacedPlayerNotLeftError,
+    ReplacementGivenTwiceError,
     ResultDoesNotFitFormatError,
     ScoresRequiredError,
     TooManyLeftOutError,
 )
 from tourneyhub.errors import ErrorCode, RuleViolationError
+
+_PICK_CODES: dict[type[EngineError], ErrorCode] = {
+    ReplacementGivenTwiceError: ErrorCode.REPLACEMENT_GIVEN_TWICE,
+    ReplacedPlayerNotLeftError: ErrorCode.REPLACED_PLAYER_NOT_LEFT,
+    NotAReplacementCandidateError: ErrorCode.NOT_A_REPLACEMENT_CANDIDATE,
+}
+"""The organizer's Lord have mercy picks refused (FR-049, BR-148, BR-153)."""
 
 
 def to_app_error(error: EngineError) -> RuleViolationError:  # noqa: PLR0911, PLR0912  (one case per error)
@@ -59,6 +69,15 @@ def to_app_error(error: EngineError) -> RuleViolationError:  # noqa: PLR0911, PL
                 ErrorCode.PLAYER_ON_ANOTHER_FIELD,
                 player_ids=[str(player_id) for player_id in player_ids],
                 field_ids=[str(field_id) for field_id in field_ids],
+            )
+        case (
+            ReplacementGivenTwiceError(player_ids=player_ids)
+            | ReplacedPlayerNotLeftError(player_ids=player_ids)
+            | NotAReplacementCandidateError(player_ids=player_ids)
+        ):
+            return RuleViolationError(
+                _PICK_CODES[type(error)],
+                player_ids=[str(player_id) for player_id in player_ids],
             )
         case NoByeFreeError():
             return RuleViolationError(ErrorCode.NO_BYE_FREE)
