@@ -261,5 +261,5 @@ test("a simple result takes three taps from the bracket (FR-082)", async ({
   const played = bracket.rounds
     .flatMap((round) => round.matches)
     .find((match) => match.match_id === matchId);
-  expect(played?.state).not.toMatch(/^(ready|on_field)$/);
+  expect(played?.state).toBe("played");
 });
