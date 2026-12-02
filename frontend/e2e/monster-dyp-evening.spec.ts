@@ -12,6 +12,7 @@ import {
   remixKnockoutOf,
   signUp,
 } from "./support/api";
+import { logIn } from "./support/session";
 import { setSignupCode } from "./support/stack";
 
 // A Monster DYP evening (P16, #119) on a phone, driven through the real UI
@@ -56,7 +57,7 @@ const MATCHES_PER_ROUND = 2;
 const QUALIFIERS = 8;
 const NAME = "Monster night";
 
-const run = Date.now().toString(36);
+const run = `${Date.now().toString(36)}-${crypto.randomUUID().slice(0, 8)}`;
 const organizer: Organizer = {
   email: `monster-${run}@example.test`,
   password: `pw-${crypto.randomUUID()}`,
@@ -74,17 +75,11 @@ const evening = {
   leaver: "",
   replacement: "",
   otherNonQualifier: "",
+  /** The replacement's partner in the final. */
+  partner: "",
   /** Each player's place in the group phase's standings, by name. */
   groupPlace: new Map<string, number>(),
 };
-
-async function logIn(page: Page) {
-  await page.goto("/login");
-  await page.getByLabel("Email").fill(organizer.email);
-  await page.getByLabel("Password", { exact: true }).fill(organizer.password);
-  await page.getByRole("button", { name: "Log in", exact: true }).click();
-  await expect(page).toHaveURL("/leagues");
-}
 
 const tournamentPath = (screen: string) =>
   `/leagues/${evening.leagueId}/tournaments/${evening.tournamentId}/${screen}`;
@@ -137,10 +132,17 @@ async function saveWin(page: Page, winner: string | null) {
  * were level in the standings (BR-103, BR-104).
  */
 function otherNonQualifierPlace(): string {
-  const level =
-    evening.groupPlace.get(evening.otherNonQualifier) ===
-    evening.groupPlace.get(evening.replacement);
-  return level ? "5th" : "6th";
+  return groupPlaceOf(evening.otherNonQualifier) ===
+    groupPlaceOf(evening.replacement)
+    ? "5th"
+    : "6th";
+}
+
+/** A player's group-phase place; the standings list every player. */
+function groupPlaceOf(name: string): number {
+  const place = evening.groupPlace.get(name);
+  expect(place, `${name} has a place in the group standings`).toBeDefined();
+  return place ?? Number.NaN;
 }
 
 /** A player's row in the knockout's list of players (FR-044). */
@@ -199,7 +201,7 @@ test("the organizer's league has ten players", async ({ request }) => {
 test("the organizer sets up and starts a Monster DYP (FR-041)", async ({
   page,
 }) => {
-  await logIn(page);
+  await logIn(page, organizer);
 
   await test.step("Monster DYP plays its own rounds", async () => {
     await page.goto(`/leagues/${evening.leagueId}/tournaments/new`);
@@ -254,7 +256,7 @@ test("the organizer sets up and starts a Monster DYP (FR-041)", async ({
 test(`${n(ROUNDS)} Monster DYP rounds are played (FR-040)`, async ({
   page,
 }) => {
-  await logIn(page);
+  await logIn(page, organizer);
   const token = await accessTokenOf(page.request, organizer);
   await page.goto(tournamentPath("rounds"));
 
@@ -308,7 +310,7 @@ test(`${n(ROUNDS)} Monster DYP rounds are played (FR-040)`, async ({
 test("a Lord have mercy knockout of 4 pairs with a third-place match is drawn (FR-045, BR-084)", async ({
   page,
 }) => {
-  await logIn(page);
+  await logIn(page, organizer);
   await page.goto(tournamentPath("rounds"));
 
   // The standings the knockout follows (BR-103), as the screen shows them.
@@ -323,6 +325,11 @@ test("a Lord have mercy knockout of 4 pairs with a third-place match is drawn (F
   evening.groupPlace = new Map(
     standing.map(([place, name]) => [name ?? "", Number(place)]),
   );
+  // Every player once, each with a place.
+  expect([...evening.groupPlace.keys()].toSorted()).toEqual(
+    [...evening.names.values()].toSorted(),
+  );
+  expect([...evening.groupPlace.values()].every(Number.isInteger)).toBe(true);
 
   await page.getByRole("link", { name: "Start the knockout" }).click();
   await expect(page).toHaveURL(tournamentPath("knockout/start"));
@@ -368,7 +375,7 @@ test("a Lord have mercy knockout of 4 pairs with a third-place match is drawn (F
 test("a semifinal winner leaves and the organizer picks a non-qualifier to replace them (FR-049, BR-147, BR-148)", async ({
   page,
 }) => {
-  await logIn(page);
+  await logIn(page, organizer);
   await page.goto(tournamentPath("knockout"));
 
   await test.step("both semifinals are won by their first pair", async () => {
@@ -395,11 +402,17 @@ test("a semifinal winner leaves and the organizer picks a non-qualifier to repla
     .map(nameOf)
     .toSorted((a, b) => a.localeCompare(b));
   expect(nonQualifiers).toHaveLength(PLAYERS.length - QUALIFIERS);
+  // The best 8 of the standings went through (BR-080, BR-103): no player
+  // who qualified stands below one who did not.
+  const worstQualifier = Math.max(
+    ...[...inKnockout].map((id) => groupPlaceOf(nameOf(id))),
+  );
+  for (const name of nonQualifiers) {
+    expect(groupPlaceOf(name)).toBeGreaterThanOrEqual(worstQualifier);
+  }
   // The organizer picks the better of the two, as in #129.
-  const groupPlace = (name: string) =>
-    evening.groupPlace.get(name) ?? Number.NaN;
   const [replacement = "", other = ""] = nonQualifiers.toSorted(
-    (a, b) => groupPlace(a) - groupPlace(b) || a.localeCompare(b),
+    (a, b) => groupPlaceOf(a) - groupPlaceOf(b) || a.localeCompare(b),
   );
   evening.replacement = replacement;
   evening.otherNonQualifier = other;
@@ -476,19 +489,23 @@ test("a semifinal winner leaves and the organizer picks a non-qualifier to repla
 test("the replacement's pair wins the final; the places and points follow BR-151 and BR-110", async ({
   page,
 }) => {
-  await logIn(page);
+  await logIn(page, organizer);
   await page.goto(tournamentPath("knockout"));
-  const finalSides =
-    (await knockout(page)).rounds[1]?.matches.find(
-      (match) => match.kind === "standard",
-    )?.sides ?? [];
-  const winners =
-    finalSides.find((side) =>
-      side.player_ids.map(nameOf).includes(evening.replacement),
-    )?.player_ids ?? [];
-  const partner = nameOf(
-    winners.find((id) => nameOf(id) !== evening.replacement) ?? "",
+  const lastRound = (await knockout(page)).rounds[1]?.matches ?? [];
+  const sidesOf = (kind: string) =>
+    lastRound.find((match) => match.kind === kind)?.sides ?? [];
+  const finalSides = sidesOf("standard");
+  const names = (side: { player_ids: string[] } | undefined) =>
+    (side?.player_ids ?? []).map(nameOf);
+  const winners = finalSides.find((side) =>
+    names(side).includes(evening.replacement),
   );
+  const losers = finalSides.find((side) => side !== winners);
+  // The third-place match's first pair wins it (saveWin with null).
+  const [thirdWinners, thirdLosers] = sidesOf("third_place");
+  const partner =
+    names(winners).find((name) => name !== evening.replacement) ?? "";
+  evening.partner = partner;
 
   await test.step("the third-place match and the final finish the tournament (FR-037)", async () => {
     await page.getByRole("link", { name: "Enter result, Third place" }).click();
@@ -534,6 +551,9 @@ test("the replacement's pair wins the final; the places and points follow BR-151
     // BR-151: the player who left keeps 2nd, the worst a finalist finishes,
     // without sharing it with the final's losers.
     const second = rows.nth(1);
+    for (const name of [...names(losers), evening.leaver]) {
+      await expect(second).toContainText(name);
+    }
     await expect(second).toContainText("Lost the final");
     await expect(second).not.toContainText("Shared");
     await expect(second).toContainText(
@@ -541,6 +561,12 @@ test("the replacement's pair wins the final; the places and points follow BR-151
     );
     await expect(second).toHaveText(/\+8 each$/);
 
+    for (const name of names(thirdWinners)) {
+      await expect(rows.nth(2)).toContainText(name);
+    }
+    for (const name of names(thirdLosers)) {
+      await expect(rows.nth(3)).toContainText(name);
+    }
     await expect(rows.nth(2)).toContainText("Won the third-place match");
     await expect(rows.nth(2)).toHaveText(/\+6 each$/);
     await expect(rows.nth(3)).toContainText("Lost the third-place match");
@@ -561,7 +587,7 @@ test("the replacement's pair wins the final; the places and points follow BR-151
 test("the season standings count the split points and the replacement's win (BR-151, BR-113)", async ({
   page,
 }) => {
-  await logIn(page);
+  await logIn(page, organizer);
   await page.goto(`/leagues/${evening.leagueId}/standings`);
   await expect(
     page.getByRole("heading", { level: 1, name: "Season standings" }),
@@ -574,6 +600,13 @@ test("the season standings count the split points and the replacement's win (BR-
     wins: 1,
     points: 2,
   });
+  // The partner earns the full 10: the spot's 10 is split between the
+  // replacement (2) and the player who left (8), never paid twice.
+  expect(rows.get(evening.partner)).toEqual({
+    played: 1,
+    wins: 1,
+    points: 10,
+  });
   expect(rows.get(evening.leaver)).toEqual({ played: 1, wins: 0, points: 8 });
   expect(rows.get(evening.otherNonQualifier)).toEqual({
     played: 1,
@@ -583,4 +616,9 @@ test("the season standings count the split points and the replacement's win (BR-
   // Both winners count a win, the replacement and their partner.
   const wins = [...rows.values()].reduce((sum, row) => sum + row.wins, 0);
   expect(wins).toBe(2);
+  // 1st 10 + 2, 2nd 8 + 8 + 8 (the kept place), 3rd 6 + 6, 4th 4 + 4 and
+  // the other non-qualifier 0: the table's points once each, plus the kept
+  // 2nd (BR-151).
+  const total = [...rows.values()].reduce((sum, row) => sum + row.points, 0);
+  expect(total).toBe(56);
 });
