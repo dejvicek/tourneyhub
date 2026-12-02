@@ -335,7 +335,7 @@ Caddy adds three headers to every response: a Content-Security-Policy that allow
 
 **Decision.**
 - Playwright tests run against the production images (`compose.prod.yaml`, ADR-004: Caddy, built frontend, API, PostgreSQL), both locally and in CI.
-- Browsers are added in stages. Every pull request runs desktop Chromium. Mobile emulation in Chromium (Android) and in WebKit (iPhone Safari) is added before the pilot, since players and organizers mostly use phones.
+- Browsers are added in stages. Every pull request runs desktop Chromium. Mobile emulation in Chromium (Android) and in WebKit (iPhone Safari) is added before the pilot, since players and organizers mostly use phones. Those two run on every push to `main`, not on pull requests.
 - Scenarios grow with the features. The first two are the DYP evening from PRD §5.1 and the Monster DYP night from §5.2, end to end, checking the standings and season points the PRD states. The server draws the seed (ADR-010), so the Monster DYP night checks the rules (at most one top player per group among the players of rounds 1 and 2, standings consistent with the results) rather than the exact grouping, which the engine tests cover (ADR-012). Further scenarios follow their features:
   - Sign-up with and without a valid code; login, logout and staying logged in after a reload; password change.
   - The admin flow: setting the sign-up code and resetting an organizer's password, after which the organizer's old login can no longer be refreshed and their next login asks for a new password before anything else (ADR-006).
