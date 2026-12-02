@@ -175,13 +175,24 @@ views "III. Flows" {
       tourneyhub.api.tournamentsApi -> tourneyhub.db.tournaments "stores the phase's tiebreakers; a finished tournament 409, a knockout drawn 422"
       tourneyhub.spa.organizerUi <- tourneyhub.api.tournamentsApi "200: the tournament; GET …/play shows the new order"
     }
+    opt "the organizer changes goals per game (BR-123)" {
+      tourneyhub.spa.organizerUi -> tourneyhub.api.tournamentsApi "PUT …/goals-per-game with the new number, from the tournament menu"
+      tourneyhub.api.tournamentsApi -> tourneyhub.db.tournaments "sets tournaments.goals_per_game, in setup or while running; a finished tournament 409; no stored score is checked"
+      tourneyhub.spa.organizerUi <- tourneyhub.api.tournamentsApi "200: the tournament; the score counter uses the new number"
+    }
   }
 
   dynamic view shareLink {
     variant sequence
     title "12. Viewer through the share link"
     order 14
-    description "FR-070 to FR-072: no account, read-only. The league, a season's tournaments and a tournament (P11); the season standings, a round robin's or a Swiss's standings and the places (P10a, P12) and the bracket (P10b), computed on every read (ADR-009). Every answer carries Cache-Control: no-store and Referrer-Policy: no-referrer, and the api logs the path as /public/***."
+    description "FR-070 to FR-072: no account, read-only. The league, a season's tournaments and a tournament (P11); the season standings, a round robin's or a Swiss's standings and the places (P10a, P12) and the bracket (P10b), computed on every read (ADR-009). Every answer carries Cache-Control: no-store and Referrer-Policy: no-referrer, and the api logs the path as /public/***. FR-102: the app shows the link only after the organizer's confirmation; the public routes do not depend on it."
+    opt "the organizer's first copy of the link (FR-102)" {
+      organizer -> tourneyhub.spa.organizerUi "confirms that the players know the link makes their names and results public"
+      tourneyhub.spa.organizerUi -> tourneyhub.api.leaguesApi "POST /api/v1/leagues/{league_id}/share-link/confirm"
+      tourneyhub.api.leaguesApi -> tourneyhub.db.leagues "locks the league, sets share_link_confirmed_at once; a repeat keeps it"
+      organizer -> tourneyhub.spa.organizerUi "copies the link and passes it on"
+    }
     viewer -> tourneyhub.spa.publicUi "opens the link from the organizer"
     tourneyhub.spa.publicUi -> tourneyhub.api.publicApi "GET /api/v1/public/{share_token}, …/seasons/{season_id}/tournaments, …/seasons/{season_id}/standings, …/tournaments/{tournament_id}, …/tournaments/{tournament_id}/standings, …/tournaments/{tournament_id}/places, …/tournaments/{tournament_id}/bracket, …/tournaments/{tournament_id}/knockout/rounds"
     tourneyhub.api.publicApi -> tourneyhub.db.leagues "finds the league by share token: one lookup on the unique index"
@@ -310,7 +321,7 @@ views "III. Flows" {
     tourneyhub.api.tournamentsApi -> tourneyhub.api.engine "bracket 1st v 4th and 2nd v 3rd, progression derived by itself"
     organizer -> tourneyhub.spa.organizerUi "enters the semifinals and the final"
     tourneyhub.spa.organizerUi -> tourneyhub.api.tournamentsApi "final's result, tournament finishes"
-    tourneyhub.api.tournamentsApi -> tourneyhub.api.engine "places and season points per player: 10, 8, 5, 2, 0"
+    tourneyhub.api.tournamentsApi -> tourneyhub.api.engine "places and season points per player: 10, 8, 5, 0, 0"
     viewer -> tourneyhub.spa.publicUi "opens the league's share link"
     tourneyhub.spa.publicUi -> tourneyhub.api.publicApi "GET by share token" {
       navigateTo shareLink

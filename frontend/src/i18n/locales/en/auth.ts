@@ -24,6 +24,7 @@ export const auth = {
     submitting: "Creating the account…",
     haveAccount: "Already have an account?",
     logIn: "Log in",
+    privacy: "How your data is handled:",
   },
   changePassword: {
     title: "Change your password",

@@ -766,6 +766,16 @@ class TiebreakersWrite(RequestModel):
     ]
 
 
+class GoalsPerGameWrite(RequestModel):
+    """The goals per game of a tournament (BR-123).
+
+    A guide for the score counter, not a rule: scores of other values stay
+    valid. The organizer can set it in setup and while the tournament runs.
+    """
+
+    goals_per_game: GoalsPerGame
+
+
 class FinishWrite(RequestModel):
     """Finish the tournament, from the state the screen showed (FR-040, ADR-008)."""
 

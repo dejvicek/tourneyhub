@@ -3,7 +3,7 @@ import { configure, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { generatePath } from "react-router";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import { finalsMutations } from "@/features/finals/api";
 import { resultMutations } from "@/features/results/api";
@@ -16,6 +16,21 @@ import { server } from "@/test/server";
 
 // The first screen of a file loads its lazy route, slowly under a full run.
 configure({ asyncUtilTimeout: 3000 });
+
+// The screens' lazy modules load once per file. Loaded inside the first test,
+// they used its 5 s, which a busy machine (CI, a full check) can exceed; here
+// they get their own time limit.
+beforeAll(async () => {
+  await Promise.all([
+    import("@/features/leagues/LeagueShell"),
+    import("@/features/tournaments/TournamentLayout"),
+    import("@/features/tournaments/TournamentGuard"),
+    import("@/features/tournaments/RoundRobinPage"),
+    import("@/features/tournaments/KnockoutPage"),
+    import("@/features/tournaments/BetweenRoundsPage"),
+    import("@/features/results/EnterResultPage"),
+  ]);
+}, 30_000);
 
 describe("result entry (screens 7 and 7b)", () => {
   beforeEach(async () => {
@@ -79,6 +94,82 @@ describe("result entry (screens 7 and 7b)", () => {
     await waitFor(() => {
       expect(match.games[0]).toMatchObject({ score_1: 7, score_2: 10 });
     });
+  });
+
+  it("warns when no side reached goals per game and saves the score in the same taps (BR-123, FR-082)", async () => {
+    const user = userEvent.setup();
+    const { match } = onField(2);
+    renderAt(playPath(paths.scheduleResult, { matchId: match.id }));
+
+    // 1 and 2: the match is open; each pair's goals are typed. 3: save.
+    const sheet = await screen.findByRole("dialog");
+    const [a, b] = await within(sheet).findAllByRole("textbox");
+    expect(
+      within(sheet).queryByText(/Neither side reached/),
+    ).not.toBeInTheDocument();
+    await user.type(a ?? sheet, "5");
+    await user.type(b ?? sheet, "3");
+
+    expect(
+      within(sheet).getByText(
+        "Neither side reached 10 goals. The result is saved anyway.",
+      ),
+    ).toBeInTheDocument();
+    await user.click(
+      within(sheet).getByRole("button", { name: "Save result" }),
+    );
+    await waitFor(() => {
+      expect(match.games[0]).toMatchObject({ score_1: 5, score_2: 3 });
+    });
+  });
+
+  it("does not warn when a side reached goals per game (BR-123)", async () => {
+    const user = userEvent.setup();
+    const { match } = onField(2);
+    renderAt(playPath(paths.scheduleResult, { matchId: match.id }));
+
+    const sheet = await screen.findByRole("dialog");
+    const [a, b] = await within(sheet).findAllByRole("textbox");
+    await user.type(a ?? sheet, "10");
+    await user.type(b ?? sheet, "3");
+
+    expect(within(sheet).getByRole("status")).toHaveTextContent(/win 10:3/);
+    expect(
+      within(sheet).queryByText(/Neither side reached/),
+    ).not.toBeInTheDocument();
+  });
+
+  it("changes goals per game while the tournament runs (BR-123)", async () => {
+    const user = userEvent.setup();
+    onField(1);
+    renderAt(playPath(paths.schedule));
+
+    await user.click(
+      await screen.findByRole(
+        "button",
+        { name: "Tournament menu" },
+        { timeout: 3000 },
+      ),
+    );
+    await user.click(
+      await screen.findByRole("menuitem", { name: "Goals per game: 10" }),
+    );
+    const sheet = await screen.findByRole("dialog");
+    await user.click(
+      within(sheet).getByRole("button", { name: "Fewer goals per game" }),
+    );
+    await user.click(within(sheet).getByRole("button", { name: "Save" }));
+
+    await waitFor(() => {
+      expect(runningDyp().goals_per_game).toBe(9);
+    });
+    await user.click(
+      await screen.findByRole("button", { name: "Tournament menu" }),
+    );
+    expect(
+      await screen.findByRole("menuitem", { name: "Goals per game: 9" }),
+    ).toBeInTheDocument();
+    expect(runningDyp().goals_per_game).toBe(9);
   });
 
   it("rejects a draw in a league without draws (BR-090)", async () => {
@@ -217,6 +308,28 @@ describe("result entry (screens 7 and 7b)", () => {
       score_1: 10,
       score_2: 6,
     });
+  });
+
+  it("keeps warning about a game below goals per game after the next game is selected (BR-123)", async () => {
+    const user = userEvent.setup();
+    for (const phase of runningDyp().phases) {
+      phase.match_format = "bo3";
+    }
+    const { match } = onField(1);
+    renderAt(playPath(paths.scheduleResult, { matchId: match.id }));
+
+    const sheet = await screen.findByRole("dialog");
+    const [a, b] = await within(sheet).findAllByRole("textbox");
+    await user.type(a ?? sheet, "5");
+    await user.type(b ?? sheet, "3");
+
+    // Entering game 1 moved on to game 2, and game 1 is still flagged.
+    expect(
+      within(sheet).getByRole("button", { name: /Game 2/ }),
+    ).toHaveAttribute("aria-pressed", "true");
+    expect(within(sheet).getByRole("status")).toHaveTextContent(
+      "Game 1: neither side reached 10 goals. The result is saved anyway.",
+    );
   });
 
   it.each([

@@ -399,6 +399,8 @@ export function createSeed(today: Date = new Date()): FakeState {
         default_match_format: "bo1",
         default_goals_per_game: 10,
         share_token: TEST_SHARE_TOKEN,
+        // Confirmed (FR-102), so the seed's share link shows at once.
+        share_link_confirmed_at: "2026-09-01T18:05:00Z",
         created_at: "2026-09-01T18:00:00Z",
         updated_at: null,
         owner_id: TEST_USER_ID,

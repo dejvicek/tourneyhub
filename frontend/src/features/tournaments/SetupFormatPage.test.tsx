@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { generatePath } from "react-router";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import { i18n } from "@/i18n";
 import { paths } from "@/lib/paths";
@@ -18,6 +18,19 @@ import {
 
 const leagueId = TEST_LEAGUE_ID;
 const newTournament = generatePath(paths.newTournament, { leagueId });
+
+// The screens' lazy modules load once per file. Loaded inside the first test,
+// they used its 5 s, which a busy machine (CI, a full check) can exceed; here
+// they get their own time limit.
+beforeAll(async () => {
+  await Promise.all([
+    import("@/features/leagues/LeagueShell"),
+    import("@/features/tournaments/TournamentLayout"),
+    import("@/features/tournaments/SetupFormatPage"),
+    import("@/features/tournaments/TournamentGuard"),
+    import("@/features/tournaments/SetupPlayersPage"),
+  ]);
+}, 30_000);
 
 describe("setup: format (screen 2)", () => {
   beforeEach(async () => {
@@ -306,6 +319,25 @@ describe("setup: format (screen 2)", () => {
     expect(name).toHaveFocus();
     expect(name).toHaveAccessibleDescription(/Give the tournament a name\./);
     expect(await tournamentsOfSeason()).toHaveLength(before);
+  });
+
+  it("Cancel leaves the tournament in setup and opens the tournaments list (FR-030)", async () => {
+    stubViewport(1280);
+    const user = userEvent.setup();
+    const id = await createDraft({ name: "Friday DYP" });
+    const before = (await tournamentsOfSeason()).length;
+    const view = renderAt(`${newTournament}?tournament=${id}`);
+
+    await user.click(await screen.findByRole("link", { name: "Cancel" }));
+
+    await waitFor(() => {
+      expect(view.state.location.pathname).toBe(
+        generatePath(paths.tournaments, { leagueId }),
+      );
+    });
+    const all = await tournamentsOfSeason();
+    expect(all).toHaveLength(before);
+    expect(all.find((t) => t.id === id)?.state).toBe("setup");
   });
 
   it("changes the tournament it was opened for instead of creating another", async () => {

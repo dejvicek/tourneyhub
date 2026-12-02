@@ -5,6 +5,7 @@ import { fields } from "./cs/fields";
 import { finals } from "./cs/finals";
 import { leagues } from "./cs/leagues";
 import { players } from "./cs/players";
+import { privacy } from "./cs/privacy";
 import { publicView } from "./cs/publicView";
 import { results } from "./cs/results";
 import { roundRobin } from "./cs/roundRobin";
@@ -25,6 +26,7 @@ export const cs: CsMessages = {
   fields,
   results,
   publicView,
+  privacy,
   // play
   roundRobin,
   finals,

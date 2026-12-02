@@ -96,6 +96,8 @@ class LeagueRead(ResponseModel):
     """A league as its organizer sees it, with every season, oldest first.
 
     `share_token` is the secret of the league's share link (FR-070, FR-071).
+    The app shows the link only once `share_link_confirmed_at` is set, when the
+    organizer has confirmed that the players know it is public (FR-102).
     """
 
     id: UUID
@@ -105,6 +107,7 @@ class LeagueRead(ResponseModel):
     default_match_format: DefaultMatchFormat
     default_goals_per_game: int
     share_token: str
+    share_link_confirmed_at: datetime | None
     created_at: datetime
     updated_at: datetime | None
     seasons: list[SeasonRead]
@@ -175,6 +178,23 @@ def update_league(
         default_match_format=body.default_match_format,
         default_goals_per_game=body.default_goals_per_game,
         now=now,
+    )
+    return LeagueRead.model_validate(league)
+
+
+@router.post(
+    "/{league_id}/share-link/confirm",
+    responses={HTTPStatus.NOT_FOUND: {"model": ErrorResponse}},
+)
+def confirm_share_link(
+    league_id: UUID, session: SessionDep, user: CurrentUserDep, now: NowDep
+) -> LeagueRead:
+    """Confirm that the league's players know the share link is public (FR-102).
+
+    Sets `share_link_confirmed_at` once; a repeat returns the league unchanged.
+    """
+    league = league_service.confirm_share_link(
+        session, league_id=league_id, user_id=user.id, now=now
     )
     return LeagueRead.model_validate(league)
 

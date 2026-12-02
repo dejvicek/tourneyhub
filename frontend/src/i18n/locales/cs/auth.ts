@@ -24,6 +24,7 @@ export const auth: CsMessages<Messages["auth"]> = {
     submitting: "Vytváření účtu…",
     haveAccount: "Už účet máte?",
     logIn: "Přihlásit se",
+    privacy: "Jak zacházíme s vašimi údaji:",
   },
   changePassword: {
     title: "Změna hesla",

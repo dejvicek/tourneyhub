@@ -12,6 +12,7 @@ from tourneyhub.api.tournament_models import (
     FieldCreate,
     FieldRead,
     FinishWrite,
+    GoalsPerGameWrite,
     HalvesWrite,
     LateEntryWrite,
     MatchRead,
@@ -651,6 +652,34 @@ def set_tiebreakers(
         tournament_id=tournament_id,
         user_id=user.id,
         tiebreakers=body.tiebreakers,
+        clock=clock,
+    )
+    return TournamentRead.model_validate(tournament)
+
+
+@router.put("/tournaments/{tournament_id}/goals-per-game", responses=_WRITE_ERRORS)
+def set_goals_per_game(
+    league_id: UUID,
+    tournament_id: UUID,
+    body: GoalsPerGameWrite,
+    session: SessionDep,
+    user: CurrentUserDep,
+    clock: ClockDep,
+) -> TournamentRead:
+    """Set the goals per game, in setup or while the tournament runs (BR-123).
+
+    The number is a guide for the score counter, so no entered score is
+    checked against it. Returns the whole tournament.
+
+    409: `tournament_not_in_progress` (the tournament is finished; detail
+    `state`) or `season_closed`.
+    """
+    tournament = tournament_service.set_goals_per_game(
+        session,
+        league_id=league_id,
+        tournament_id=tournament_id,
+        user_id=user.id,
+        goals_per_game=body.goals_per_game,
         clock=clock,
     )
     return TournamentRead.model_validate(tournament)

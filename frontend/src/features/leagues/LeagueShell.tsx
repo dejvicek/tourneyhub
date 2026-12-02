@@ -7,6 +7,7 @@ import { ApiError } from "@/api/client";
 import { LanguageSwitch } from "@/components/LanguageSwitch";
 import { LeagueNav } from "@/components/LeagueNav";
 import { NotFoundPage } from "@/components/NotFoundPage";
+import { SiteFooter } from "@/components/SiteFooter";
 import { authQueries } from "@/features/auth/api";
 import { leagueQueries } from "@/features/leagues/api";
 import { CopyShareLink } from "@/features/leagues/CopyShareLink";
@@ -24,7 +25,8 @@ import { cn } from "@/lib/utils";
  * sections, "Copy share link" and the user. The language switch stays in the
  * header, as everywhere else. Inside a tournament the phone shows neither
  * the header nor the bottom bar; the tournament's own header takes their
- * place (TournamentLayout).
+ * place (TournamentLayout). Every layout ends with the footer and its link
+ * to the Privacy page (FR-101).
  *
  * `account` is the signed-in user's menu, which the route table passes in:
  * in the sidebar's user area on a desktop, in the header on a phone or
@@ -45,9 +47,12 @@ export function LeagueShell({ account }: { account?: ReactNode }) {
   // An unknown league: say so, rather than wait for data that never comes.
   if (league.error instanceof ApiError && league.error.status === 404) {
     return (
-      <main className="mx-auto w-full max-w-3xl px-4 py-6">
-        <NotFoundPage />
-      </main>
+      <div className="flex min-h-dvh flex-col">
+        <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-6">
+          <NotFoundPage />
+        </main>
+        <SiteFooter className="mx-auto w-full max-w-3xl" />
+      </div>
     );
   }
 
@@ -82,9 +87,12 @@ export function LeagueShell({ account }: { account?: ReactNode }) {
             {account ?? <UserName />}
           </div>
         </header>
-        <main className="min-w-0 flex-1 space-y-6 px-8 py-6">
-          <Outlet />
-        </main>
+        <div className="flex min-w-0 flex-1 flex-col">
+          <main className="flex-1 space-y-6 px-8 py-6">
+            <Outlet />
+          </main>
+          <SiteFooter className="px-8" />
+        </div>
       </div>
     );
   }
@@ -118,15 +126,16 @@ export function LeagueShell({ account }: { account?: ReactNode }) {
           )}
         </header>
       )}
-      <main
-        className={cn(
-          "flex-1 space-y-6 px-4 py-6",
-          bottomBar &&
-            "pb-[calc(var(--spacing-bottom-bar)+env(safe-area-inset-bottom)+1.5rem)]",
-        )}
-      >
+      <main className="flex-1 space-y-6 px-4 py-6">
         <Outlet />
       </main>
+      {/* The bottom bar is fixed: the footer keeps clear of it. */}
+      <SiteFooter
+        className={cn(
+          bottomBar &&
+            "pb-[calc(var(--spacing-bottom-bar)+env(safe-area-inset-bottom)+0.5rem)]",
+        )}
+      />
       {bottomBar && <LeagueNav leagueId={leagueId} variant="bottom" />}
     </div>
   );

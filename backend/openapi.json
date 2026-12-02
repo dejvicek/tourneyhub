@@ -814,6 +814,20 @@
         "minimum": 1.0,
         "type": "integer"
       },
+      "GoalsPerGameWrite": {
+        "additionalProperties": false,
+        "description": "The goals per game of a tournament (BR-123).\n\nA guide for the score counter, not a rule: scores of other values stay\nvalid. The organizer can set it in setup and while the tournament runs.",
+        "properties": {
+          "goals_per_game": {
+            "$ref": "#/components/schemas/GoalsPerGame"
+          }
+        },
+        "required": [
+          "goals_per_game"
+        ],
+        "title": "GoalsPerGameWrite",
+        "type": "object"
+      },
       "GroupPhase": {
         "description": "The group phase chosen in setup, or none (FR-031).\n\nMonster DYP always plays `monster_dyp`, and the other types never do.",
         "enum": [
@@ -1215,7 +1229,7 @@
         "type": "string"
       },
       "LeagueRead": {
-        "description": "A league as its organizer sees it, with every season, oldest first.\n\n`share_token` is the secret of the league's share link (FR-070, FR-071).",
+        "description": "A league as its organizer sees it, with every season, oldest first.\n\n`share_token` is the secret of the league's share link (FR-070, FR-071).\nThe app shows the link only once `share_link_confirmed_at` is set, when the\norganizer has confirmed that the players know it is public (FR-102).",
         "properties": {
           "created_at": {
             "format": "date-time",
@@ -1253,6 +1267,18 @@
             "title": "Seasons",
             "type": "array"
           },
+          "share_link_confirmed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Share Link Confirmed At"
+          },
           "share_token": {
             "title": "Share Token",
             "type": "string"
@@ -1278,6 +1304,7 @@
           "default_match_format",
           "default_goals_per_game",
           "share_token",
+          "share_link_confirmed_at",
           "created_at",
           "updated_at",
           "seasons"
@@ -7361,6 +7388,75 @@
         ]
       }
     },
+    "/api/v1/leagues/{league_id}/share-link/confirm": {
+      "post": {
+        "description": "Confirm that the league's players know the share link is public (FR-102).\n\nSets `share_link_confirmed_at` once; a repeat returns the league unchanged.",
+        "operationId": "confirm_share_link",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "league_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "League Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LeagueRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Confirm Share Link",
+        "tags": [
+          "leagues"
+        ]
+      }
+    },
     "/api/v1/leagues/{league_id}/tournaments": {
       "post": {
         "description": "Create a tournament in setup in the league's active season (FR-030).\n\nA repeat gets the tournament back. An id that another tournament has, in\nanother season or with another type, is 409 `tournament_id_taken`. BO2 in a\nleague without draws is 422 `draws_not_allowed` (BR-121). Points for sitting\nout in a round robin are 422 `sit_out_points_not_applicable` (BR-071).",
@@ -8478,6 +8574,105 @@
           }
         ],
         "summary": "Set Tournament Format",
+        "tags": [
+          "tournaments"
+        ]
+      }
+    },
+    "/api/v1/leagues/{league_id}/tournaments/{tournament_id}/goals-per-game": {
+      "put": {
+        "description": "Set the goals per game, in setup or while the tournament runs (BR-123).\n\nThe number is a guide for the score counter, so no entered score is\nchecked against it. Returns the whole tournament.\n\n409: `tournament_not_in_progress` (the tournament is finished; detail\n`state`) or `season_closed`.",
+        "operationId": "set_goals_per_game",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "league_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "League Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "tournament_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Tournament Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GoalsPerGameWrite"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TournamentRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Set Goals Per Game",
         "tags": [
           "tournaments"
         ]
