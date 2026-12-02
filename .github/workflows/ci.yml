@@ -196,8 +196,10 @@ jobs:
       # apt download that stalled for 3 minutes in run 42843187096.
       - run: pnpm exec playwright install chromium
         working-directory: frontend
-      # WebKit's system libraries are not on the runner image (ADR-013).
-      - run: pnpm exec playwright install --with-deps webkit
+      # Only a push to main runs the phones, among them WebKit, whose system
+      # libraries are not on the runner image (ADR-013).
+      - if: github.event_name == 'push'
+        run: pnpm exec playwright install --with-deps webkit
         working-directory: frontend
       # Bake reads the Compose files but not COMPOSE_ENV_FILES, so the dummy
       # configuration goes into the environment of the later steps.
@@ -223,7 +225,17 @@ jobs:
       # after the api's healthcheck passes.
       - name: Start the production stack
         run: docker compose up --no-build --detach --wait --wait-timeout 300
-      - run: pnpm e2e
+      # A pull request runs desktop Chromium; a push to main runs every project,
+      # Android Chromium and iPhone WebKit too (ADR-013).
+      - name: Run the e2e tests
+        env:
+          ALL_BROWSERS: ${{ github.event_name == 'push' }}
+        run: |
+          if [ "$ALL_BROWSERS" = true ]; then
+            pnpm e2e
+          else
+            pnpm e2e --project desktop-chromium
+          fi
         working-directory: frontend
       # The axe report does not fail the build until RM-11 (ADR-013); the job's
       # summary shows it on every run.
