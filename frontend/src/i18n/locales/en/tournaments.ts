@@ -11,8 +11,7 @@ export const tournaments = {
     tabs: "Views of this tournament",
     goals: "Goals per game: {{count}}",
     goalsTitle: "Goals per game",
-    goalsLead:
-      "Sets the beads on the score counter. Other scores can still be entered, and games already played keep their scores.",
+    goalsLead: "Games already played keep their scores.",
     goalsSave: "Save",
   },
   tabs: {

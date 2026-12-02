@@ -11,8 +11,7 @@ export const tournaments: CsMessages<Messages["tournaments"]> = {
     tabs: "Pohledy na turnaj",
     goals: "Branek ve hře: {{count}}",
     goalsTitle: "Branek ve hře",
-    goalsLead:
-      "Určuje počet korálků na počítadle skóre. Jiné skóre lze stále zadat a odehrané hry si skóre ponechají.",
+    goalsLead: "Už odehrané hry si skóre ponechají.",
     goalsSave: "Uložit",
   },
   tabs: {
