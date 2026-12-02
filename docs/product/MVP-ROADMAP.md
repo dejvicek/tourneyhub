@@ -24,7 +24,7 @@ The MVP is split into 16 packages, P1 to P16. The critical path is P1 → P5 →
 - [x] Sit-out order: not the round before, then fewest sit-outs (BR-058, BR-063) ([#60](https://github.com/dejvicek/tourneyhub/issues/60), [#87](https://github.com/dejvicek/tourneyhub/pull/87)).
 - [x] Game difference in round-robin standings, column only in best of 3 and best of 5 (BR-101) ([#61](https://github.com/dejvicek/tourneyhub/issues/61), [#85](https://github.com/dejvicek/tourneyhub/pull/85)).
 - [ ] Code for the answers from issue #48 ([#75](https://github.com/dejvicek/tourneyhub/issues/75)); its 19 items Q1–Q46 are ticked there. Q2 is done: a round robin takes at most 16 entries and no late entries ([#131](https://github.com/dejvicek/tourneyhub/pull/131)).
-- [ ] [#106](https://github.com/dejvicek/tourneyhub/issues/106) (sit-out column in the standings, FR-060)
+- [x] [#106](https://github.com/dejvicek/tourneyhub/issues/106) (sit-out column in the standings, FR-060) ([#148](https://github.com/dejvicek/tourneyhub/pull/148))
 - [x] [#109](https://github.com/dejvicek/tourneyhub/issues/109) (flaky fake test: Monster DYP round-2 top player by league ranking) ([#110](https://github.com/dejvicek/tourneyhub/pull/110))
 - [x] [#128](https://github.com/dejvicek/tourneyhub/issues/128) (a shared 5th place earns 1 point with the default table, BR-111): the rule ([#130](https://github.com/dejvicek/tourneyhub/pull/130)) and the engine's points ([#132](https://github.com/dejvicek/tourneyhub/pull/132)).
 
@@ -39,8 +39,8 @@ The MVP is split into 16 packages, P1 to P16. The critical path is P1 → P5 →
     - [x] Step 1, services, API and screens: drawing and deleting a knockout round, finishing, the round-by-round view on the organizer's screen and on the share link, and the option on the start-knockout screen ([#107](https://github.com/dejvicek/tourneyhub/pull/107), [#108](https://github.com/dejvicek/tourneyhub/pull/108)).
     - [x] Step 1, disabling a player in the knockout: the control on the knockout screen, through P14's disable route (decision A; FR-044, BR-147) ([#118](https://github.com/dejvicek/tourneyhub/pull/118)).
     - [x] Step 2: replacements ([#118](https://github.com/dejvicek/tourneyhub/pull/118)).
-    - [x] Order of re-mixed pairs sharing a place ([#94](https://github.com/dejvicek/tourneyhub/issues/94)): answered, by the better group-phase place of their players (BR-145) ([#130](https://github.com/dejvicek/tourneyhub/pull/130)); the order in `engine/remix.py` is done ([#PR_NUMBER](https://github.com/dejvicek/tourneyhub/pull/PR_NUMBER)).
-    - [x] Decisions of the replacements PR ([#119](https://github.com/dejvicek/tourneyhub/issues/119)): answered, the organizer picks each replacement and a spot's points are split (BR-148, BR-151) ([#130](https://github.com/dejvicek/tourneyhub/pull/130)). Done: the organizer's pick on the draw's preview, the BR-151 split and the help line on the knockout screen (FR-049) ([#PR_NUMBER](https://github.com/dejvicek/tourneyhub/pull/PR_NUMBER)). The Czech labels "Vypnout" / "Zapnout" / "Mimo hru" are done ([#137](https://github.com/dejvicek/tourneyhub/pull/137)). The e2e spec is part of P16's Monster DYP evening.
+    - [x] Order of re-mixed pairs sharing a place ([#94](https://github.com/dejvicek/tourneyhub/issues/94)): answered, by the better group-phase place of their players (BR-145) ([#130](https://github.com/dejvicek/tourneyhub/pull/130)); the order in `engine/remix.py` is done ([#141](https://github.com/dejvicek/tourneyhub/pull/141)).
+    - [x] Decisions of the replacements PR ([#119](https://github.com/dejvicek/tourneyhub/issues/119)): answered, the organizer picks each replacement and a spot's points are split (BR-148, BR-151) ([#130](https://github.com/dejvicek/tourneyhub/pull/130)). Done: the organizer's pick on the draw's preview, the BR-151 split and the help line on the knockout screen (FR-049) ([#141](https://github.com/dejvicek/tourneyhub/pull/141)). The Czech labels "Vypnout" / "Zapnout" / "Mimo hru" are done ([#137](https://github.com/dejvicek/tourneyhub/pull/137)). The e2e spec is part of P16's Monster DYP evening.
     - [ ] A non-qualifier who comes in, and a leaver without a replacement ([#129](https://github.com/dejvicek/tourneyhub/issues/129), waiting for an answer).
     - [x] Check the bracket size of round 1 in `remix_state` ([#96](https://github.com/dejvicek/tourneyhub/issues/96)) ([#107](https://github.com/dejvicek/tourneyhub/pull/107)).
   - [x] Screen 13 and marking top players on the real API ([#104](https://github.com/dejvicek/tourneyhub/pull/104), [#105](https://github.com/dejvicek/tourneyhub/pull/105)).
@@ -48,10 +48,11 @@ The MVP is split into 16 packages, P1 to P16. The critical path is P1 → P5 →
 - [ ] **P14 Late players and disabling** (FR-044, FR-047, FR-048; BR-045, BR-054, BR-064, BR-067)
   - [x] Disable and enable a participant (written as a target state, ADR-008). ([#113](https://github.com/dejvicek/tourneyhub/pull/113))
   - [x] Late entries in Swiss and Monster DYP. ([#115](https://github.com/dejvicek/tourneyhub/pull/115))
-  - [ ] A late pair in Doubles (FR-047).
+  - [x] A late pair in Doubles (FR-047). ([#147](https://github.com/dejvicek/tourneyhub/pull/147))
+  - [ ] Several late entries in one step (FR-047) ([#142](https://github.com/dejvicek/tourneyhub/issues/142)).
   - [x] Round robin with late entries: decided, none in the MVP (FR-047); BR-054 moves to the roadmap (RM-35), since an exact search of it is too slow for 16 entries ([#62](https://github.com/dejvicek/tourneyhub/issues/62)) ([#130](https://github.com/dejvicek/tourneyhub/pull/130)).
-  - [ ] Round robin: seeds 1 and 2 as the last match of the last round (BR-051) ([#116](https://github.com/dejvicek/tourneyhub/issues/116)).
-  - [ ] A late entry takes a bye; warning about the Buchholz tie-breakers.
+  - [x] Round robin: seeds 1 and 2 as the last match of the last round (BR-051) ([#116](https://github.com/dejvicek/tourneyhub/issues/116)) ([#143](https://github.com/dejvicek/tourneyhub/pull/143)). Whether the fields hold that match back: [#144](https://github.com/dejvicek/tourneyhub/issues/144).
+  - [x] A late entry takes a bye; warning about the Buchholz tie-breakers. ([#152](https://github.com/dejvicek/tourneyhub/pull/152))
   - [x] Screen 12 on the real API. ([#115](https://github.com/dejvicek/tourneyhub/pull/115))
 - [ ] **P15 Deployment** (ADR-005, ADR-014)
   - [ ] CI pushes the images to GHCR after e2e on `main`.

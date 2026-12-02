@@ -122,11 +122,13 @@ def round_robin(entries: Sequence[EntryId], *, legs: int) -> tuple[ScheduledRoun
     sits out once per leg (BR-051). Seed 1 keeps its slot while the others
     turn one step each round; round 1 pairs the first seed with the last,
     the second with the second last, and so on (8 entries: 1 v 8, 2 v 7,
-    3 v 6, 4 v 5). The lower slot is side 1.
+    3 v 6, 4 v 5). The lower slot is side 1. Seed 2 turns round to meet seed 1
+    in the last round of the leg, and that match is moved to the end of the
+    round, so seeds 1 and 2 meet in the last match of the last round (BR-051).
 
     A second leg repeats the first leg's rounds in order with the sides
     swapped (BR-052), numbered on from the first leg, so every two entries
-    meet once on each side.
+    meet once on each side and seeds 1 and 2 meet last in each half.
 
     Returns:
         The rounds, round 1 first: `legs * (n - 1)` rounds of `n / 2` matches
@@ -162,6 +164,8 @@ def round_robin(entries: Sequence[EntryId], *, legs: int) -> tuple[ScheduledRoun
                 sitting_out = side_2
             else:
                 matches.append(ScheduledMatch(side_1=side_1, side_2=side_2))
+        if index == len(rest) - 1:
+            matches.append(matches.pop(0))  # seed 1 v seed 2 goes last (BR-051)
         first_leg.append(
             ScheduledRound(
                 round_no=index + 1, matches=tuple(matches), sitting_out=sitting_out

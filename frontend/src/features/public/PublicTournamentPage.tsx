@@ -20,6 +20,7 @@ import { type PublicPlayer, publicQueries, type PublicTournament } from "./api";
 import { LiveFields } from "./LiveFields";
 import { PublicKnockout } from "./PublicKnockout";
 import { useNames } from "./useNames";
+import { useRoundLabel } from "./useRoundLabel";
 
 /**
  * The share link's view of one tournament (FR-070): while it runs, the
@@ -68,14 +69,19 @@ export function PublicTournamentPage() {
 function BackLink({
   shareToken,
   league,
+  seasonId,
 }: {
   shareToken: string;
   league: string | undefined;
+  seasonId?: string;
 }) {
   const { t } = useTranslation();
   return (
     <Link
-      to={generatePath(paths.publicLeague, { shareToken })}
+      to={{
+        pathname: generatePath(paths.publicLeague, { shareToken }),
+        search: seasonId === undefined ? "" : `?season=${seasonId}`,
+      }}
       className="inline-flex min-h-11 items-center text-body-md font-bold text-primary underline underline-offset-4"
     >
       {t("publicView.tournament.back", {
@@ -106,7 +112,11 @@ function TournamentView({
     <section className="space-y-8">
       <DocumentTitle screen={tournament.name} />
       <header className="space-y-2">
-        <BackLink shareToken={shareToken} league={leagueName} />
+        <BackLink
+          shareToken={shareToken}
+          league={leagueName}
+          seasonId={tournament.season_id}
+        />
         <p className="flex flex-wrap items-center gap-2 text-body-sm text-muted-foreground">
           <Badge variant={running ? "warning" : "secondary"}>
             {tournament.state === "setup"
@@ -452,20 +462,7 @@ function Results({
 }) {
   const { t } = useTranslation();
   const names = useNames(players, tournament);
-  // Both phases count rounds from 1, so with a knockout each label names its
-  // phase.
-  const hasKnockout = tournament.phases.some(
-    (phase) => phase.kind === "knockout",
-  );
-  const labelOf = (round: PublicTournament["rounds"][number]): string => {
-    const kind = tournament.phases.find((p) => p.id === round.phase_id)?.kind;
-    if (!hasKnockout || kind === undefined) {
-      return t("publicView.tournament.round", { number: round.round_no });
-    }
-    return kind === "knockout"
-      ? t("publicView.tournament.knockoutRound", { number: round.round_no })
-      : t("publicView.tournament.groupRound", { number: round.round_no });
-  };
+  const labelOf = useRoundLabel(tournament);
   const rounds = tournament.rounds
     .map((round) => ({
       ...round,
