@@ -120,3 +120,11 @@ class PlayerOnAnotherFieldError(EngineError):
         super().__init__(player_ids, field_ids)
         self.player_ids = player_ids
         self.field_ids = field_ids
+
+
+class NoByeFreeError(EngineError):
+    """A late entry finds no bye it may take in a knockout (BR-045).
+
+    Every first-round match has a result, or every entry with a bye already
+    has a second-round result, or the bracket has no bye left.
+    """

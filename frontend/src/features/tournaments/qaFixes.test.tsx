@@ -67,6 +67,21 @@ describe("wording and numbers", () => {
     expect(within(rows[4] ?? table).getByText("Disabled")).toBeInTheDocument();
   });
 
+  it("FR-060: the between-rounds standings show each player's sit-outs", async () => {
+    renderAt(at(paths.betweenRounds, "Monster DYP"));
+    const table = await screen.findByRole("table");
+
+    expect(
+      within(table).getByRole("columnheader", { name: "Rounds sat out" }),
+    ).toBeInTheDocument();
+    const rows = within(table).getAllByRole("row").slice(1);
+    for (const row of rows) {
+      expect(within(row).getAllByRole("cell").at(-1)?.textContent).toMatch(
+        /^\d+$/,
+      );
+    }
+  });
+
   it("D22: Czech counts wins and losses with the right plural", async () => {
     await i18n.changeLanguage("cs");
     renderAt(at(paths.groupPhaseDone, "Round robin night"));

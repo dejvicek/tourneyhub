@@ -1,12 +1,19 @@
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { generatePath, Link } from "react-router";
+import { generatePath, Link, useSearchParams } from "react-router";
 
 import type { components } from "@/api/schema";
 import { DocumentTitle } from "@/components/DocumentTitle";
 import { PageFallback } from "@/components/PageFallback";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { EmptyState } from "@/features/leagues/EmptyState";
 import { useSeasonName } from "@/features/leagues/useSeasonName";
 import { useRouteParam } from "@/hooks/useRouteParam";
@@ -24,7 +31,8 @@ type TournamentSummary = components["schemas"]["TournamentSummary"];
  * The share link's view of a league (FR-070–FR-072), for players and
  * spectators without an account: no organizer navigation, nothing to change.
  * The running tournaments with their fields come first, then the season
- * standings and the finished tournaments. Tournaments in setup never appear.
+ * standings and the finished tournaments. A picker switches to any season,
+ * closed ones included. Tournaments in setup never appear.
  */
 export function PublicLeaguePage() {
   const { t } = useTranslation();
@@ -62,16 +70,28 @@ function LeagueView({
 }) {
   const { t } = useTranslation();
   const seasonName = useSeasonName();
+  // The picked season is in the URL, so a link, a reload and the tournament
+  // page's back link keep it; an unknown id shows the active season.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const picked = searchParams.get("season");
   const active = league.seasons.find((season) => season.state === "active");
+  const shown =
+    league.seasons.find((season) => season.id === picked) ??
+    active ??
+    league.seasons.at(-1);
+  const label = (season: SeasonRead) =>
+    season.state === "closed"
+      ? t("publicView.league.seasonClosed", { season: seasonName(season) })
+      : seasonName(season);
 
   return (
     <section className="space-y-8">
       <DocumentTitle screen={league.name} />
       <header className="space-y-2">
         <p className="text-body-sm font-bold text-muted-foreground">
-          {active === undefined
+          {shown === undefined
             ? t("publicView.kicker")
-            : t("publicView.kickerSeason", { season: seasonName(active) })}
+            : t("publicView.kickerSeason", { season: seasonName(shown) })}
         </p>
         <h1 className="font-display text-display-title break-words">
           {league.name}
@@ -80,10 +100,35 @@ function LeagueView({
           {t("publicView.league.refreshed")}
         </p>
       </header>
-      {active !== undefined && (
+      {league.seasons.length > 1 && shown !== undefined && (
+        <div className="space-y-1">
+          <label htmlFor="season-pick" className="text-caption font-bold">
+            {t("publicView.league.pickSeason")}
+          </label>
+          <Select
+            value={shown.id}
+            onValueChange={(id) => {
+              setSearchParams({ season: id }, { replace: true });
+            }}
+          >
+            <SelectTrigger id="season-pick">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {[...league.seasons].reverse().map((season) => (
+                <SelectItem key={season.id} value={season.id}>
+                  {label(season)}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+      )}
+      {shown !== undefined && (
         <SeasonView
+          key={shown.id}
           shareToken={shareToken}
-          season={active}
+          season={shown}
           players={league.players}
         />
       )}
@@ -91,7 +136,7 @@ function LeagueView({
   );
 }
 
-/** The active season: its running tournaments, standings and finished ones. */
+/** A season (FR-070): its running tournaments, standings and finished ones. */
 function SeasonView({
   shareToken,
   season,
@@ -123,25 +168,27 @@ function SeasonView({
 
   return (
     <>
-      <section aria-labelledby="live" className="space-y-3">
-        <h2 id="live" className="font-display text-display-section">
-          {t("publicView.league.liveHeading")}
-        </h2>
-        {running.length === 0 ? (
-          <p className="text-body-md text-muted-foreground">
-            {t("publicView.league.noLive")}
-          </p>
-        ) : (
-          running.map((tournament) => (
-            <LiveTournament
-              key={tournament.id}
-              shareToken={shareToken}
-              summary={tournament}
-              players={players}
-            />
-          ))
-        )}
-      </section>
+      {season.state === "active" && (
+        <section aria-labelledby="live" className="space-y-3">
+          <h2 id="live" className="font-display text-display-section">
+            {t("publicView.league.liveHeading")}
+          </h2>
+          {running.length === 0 ? (
+            <p className="text-body-md text-muted-foreground">
+              {t("publicView.league.noLive")}
+            </p>
+          ) : (
+            running.map((tournament) => (
+              <LiveTournament
+                key={tournament.id}
+                shareToken={shareToken}
+                summary={tournament}
+                players={players}
+              />
+            ))
+          )}
+        </section>
+      )}
 
       <section aria-labelledby="standings" className="space-y-3">
         <h2 id="standings" className="font-display text-display-section">
@@ -156,7 +203,13 @@ function SeasonView({
             {t("publicView.tournament.loadFailed")}
           </p>
         ) : standings.data.length === 0 ? (
-          <EmptyState title={t("publicView.league.noStandings")} />
+          <EmptyState
+            title={t(
+              season.state === "closed"
+                ? "publicView.league.noStandingsClosed"
+                : "publicView.league.noStandings",
+            )}
+          />
         ) : (
           <SeasonStandings rows={standings.data} players={players} />
         )}
@@ -168,7 +221,11 @@ function SeasonView({
         </h2>
         {finished.length === 0 ? (
           <p className="text-body-md text-muted-foreground">
-            {t("publicView.league.noFinished")}
+            {t(
+              season.state === "closed"
+                ? "publicView.league.noFinishedClosed"
+                : "publicView.league.noFinished",
+            )}
           </p>
         ) : (
           <ul className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
@@ -298,7 +355,7 @@ function LiveTournament({
   );
 }
 
-/** FR-070: the active season's standings, as a table that may scroll. */
+/** FR-070: a season's standings, as a table that may scroll. */
 function SeasonStandings({
   rows,
   players,
