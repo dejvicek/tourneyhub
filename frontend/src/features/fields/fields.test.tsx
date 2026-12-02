@@ -147,6 +147,42 @@ describe("fields (screens 6b–6d)", () => {
     expect(again.error?.code).toBe("placement_changed");
   });
 
+  it("marks a held match on the put-on-a-field sheet and on a free field's picker (BR-136)", async () => {
+    const user = userEvent.setup();
+    const one = onField(1);
+    const t = runningDyp();
+    await api.PUT(
+      "/api/v1/leagues/{league_id}/tournaments/{tournament_id}/fields/placements",
+      {
+        params: { path: { league_id: TEST_LEAGUE_ID, tournament_id: t.id } },
+        body: {
+          placements: [
+            {
+              match_id: one.match.id,
+              field_id: null,
+              from_field_id: one.field.id,
+            },
+          ],
+        },
+      },
+    );
+    t.fields.push({ id: "field-3", number: 3, match_id: null });
+
+    const view = renderAt(playPath(paths.moveMatch, { matchId: one.match.id }));
+    const sheet = await screen.findByRole("dialog", {
+      name: "Put this match on a field",
+    });
+    expect(
+      await within(sheet).findByText(/, held: it keeps its place in line/),
+    ).toBeInTheDocument();
+    await view.navigate(playPath(paths.fields));
+    const free = await screen.findByRole("article", { name: /Field 3/ });
+    await user.click(
+      within(free).getByRole("button", { name: "Put a match here" }),
+    );
+    expect(within(free).getByText("Held")).toBeInTheDocument();
+  });
+
   it("does not put a held match on a field that frees up (BR-136)", async () => {
     const one = onField(1);
     const two = onField(2);

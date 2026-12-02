@@ -16,7 +16,7 @@ export const fields = {
   },
   waiting: {
     title: "Waiting for a field",
-    rule: "Nobody plays on two fields at once. When a field frees up, it takes the first match whose players are all free.",
+    rule: "Nobody plays on two fields at once. When a field frees up, it takes the first match whose players are all free and skips held matches.",
     none: "No match is waiting.",
     position: "Number {{position}}: ",
     put: "Put on a field",
@@ -37,6 +37,8 @@ export const fields = {
     putTitle: "Put this match on a field",
     nowOn: "{{match}}, now on Field {{number}}.",
     nowWaiting: "{{match}}, number {{position}} in line.",
+    nowHeld:
+      "{{match}}, held: it keeps its place in line but gets no field until you put it on one or release it.",
     options: "Where it goes",
     here: "Where it is now.",
     busySwap: "Busy with {{match}}; choose it to swap the two matches.",
