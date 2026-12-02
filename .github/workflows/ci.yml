@@ -196,6 +196,9 @@ jobs:
       # apt download that stalled for 3 minutes in run 42843187096.
       - run: pnpm exec playwright install chromium
         working-directory: frontend
+      # WebKit's system libraries are not on the runner image (ADR-013).
+      - run: pnpm exec playwright install --with-deps webkit
+        working-directory: frontend
       # Bake reads the Compose files but not COMPOSE_ENV_FILES, so the dummy
       # configuration goes into the environment of the later steps.
       - name: Read the dummy configuration
