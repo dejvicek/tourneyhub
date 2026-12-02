@@ -52,6 +52,8 @@ export const finals: CsMessages<Messages["finals"]> = {
     lateEntryNotAllowed:
       "Do tohoto turnaje se hráči přihlásit později nemohou.",
     playerAlreadyInTournament: "Tento hráč už v turnaji je.",
+    noByeFree:
+      "Žádný volný los už nezbývá. Pozdní hráč může dostat volný los, jen dokud nemají výsledek všechny zápasy 1. kola.",
   },
   place: {
     label: "{{place}}{{suffix}}",
@@ -398,6 +400,15 @@ export const finals: CsMessages<Messages["finals"]> = {
       "{{name}} zmeškali {{count}} kol, která nic nepřinášejí. Dvojice, které je potkají později, dostanou nižší BH1 a BH2. Přesto je můžete přidat.",
     lateDonePair: "{{name}} jsou přidáni a hrají od kola {{round}}.",
     notAllowed: "Tento turnaj pozdní hráče nepřijímá.",
+    notAllowedBye:
+      "Žádný volný los už nezbývá. Pozdní hráč může dostat volný los, jen dokud nemají výsledek všechny zápasy 1. kola a dokud ten, kdo volný los měl, nehrál 2. kolo.",
+    lateByeLead:
+      "Ze seznamu hráčů ligy. Dostane volný los a v 1. kole hraje s tím, kdo ho měl.",
+    latePairByeLead:
+      "Vyberte dva hráče ze seznamu hráčů ligy. Dvojice dostane volný los a v 1. kole hraje s dvojicí, která ho měla.",
+    addConfirmBye: "Přidat {{name}} místo volného losu",
+    lateByeDone: "{{name}} je přidán a hraje zápas 1. kola.",
+    lateByeDonePair: "{{name}} jsou přidáni a hrají zápas 1. kola.",
   },
   start: {
     title: "Začít vyřazovací část",

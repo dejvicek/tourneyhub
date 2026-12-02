@@ -52,6 +52,8 @@ export const finals = {
       "The knockout is drawn, so the rounds and the tie-breakers are fixed. Delete the knockout first.",
     lateEntryNotAllowed: "This tournament takes no late players.",
     playerAlreadyInTournament: "This player is already in the tournament.",
+    noByeFree:
+      "No bye is free any more. A late player takes a bye only until every first-round match has a result.",
   },
   place: {
     label: "{{place}}{{suffix}}",
@@ -356,6 +358,15 @@ export const finals = {
       "{{name}} missed {{count}} rounds, which earn nothing. Pairs who meet them later get a lower BH1 and BH2. You can add them anyway.",
     lateDonePair: "{{name}} were added and play from round {{round}}.",
     notAllowed: "This tournament takes no late players.",
+    notAllowedBye:
+      "No bye is free any more. A late player takes a bye only until every first-round match has a result, and only while the player with the bye has not played round 2.",
+    lateByeLead:
+      "From the league's player list. They take a bye and play the player who had it in round 1.",
+    latePairByeLead:
+      "Pick two players from the league's player list. The pair takes a bye and plays the pair who had it in round 1.",
+    addConfirmBye: "Add {{name}} in place of a bye",
+    lateByeDone: "{{name}} was added and plays a round 1 match.",
+    lateByeDonePair: "{{name}} were added and play a round 1 match.",
   },
   start: {
     title: "Start the knockout",

@@ -38,6 +38,8 @@ interface FormProps {
   warn: boolean;
   /** FR-047, BR-030: a Doubles Swiss takes a pair of two players. */
   pair: boolean;
+  /** BR-045: the entry takes a bye of a knockout without a group phase. */
+  bye: boolean;
   onAdded: (name: string) => void;
 }
 
@@ -61,6 +63,7 @@ function LateForm({
   fromRound,
   warn,
   pair,
+  bye,
   onAdded,
 }: FormProps) {
   const { t } = useTranslation();
@@ -199,7 +202,9 @@ function LateForm({
           }}
         >
           {name !== undefined &&
-            t("finals.players.addConfirm", { name, round: fromRound })}
+            (bye
+              ? t("finals.players.addConfirmBye", { name })
+              : t("finals.players.addConfirm", { name, round: fromRound }))}
           {name === undefined &&
             (pair
               ? t("finals.players.addLatePair")
@@ -220,13 +225,24 @@ interface LatePlayerSheetProps extends Omit<FormProps, "onAdded"> {
 }
 
 /**
- * FR-047, FR-048: add a late player, or in a Doubles Swiss a late pair, from
- * the league's list, warning when BH makes it unfair.
+ * FR-047, FR-048: add a late player, or in Doubles a late pair, from the
+ * league's list, warning when BH makes it unfair; in a knockout without a
+ * group phase the entry takes a bye (BR-045).
  */
 export function LatePlayerSheet(props: LatePlayerSheetProps) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
-  const { pair } = props;
+  const { pair, bye } = props;
+  let lead: string;
+  if (bye) {
+    lead = pair
+      ? t("finals.players.latePairByeLead")
+      : t("finals.players.lateByeLead");
+  } else {
+    lead = pair
+      ? t("finals.players.latePairLead", { round: props.fromRound })
+      : t("finals.players.lateLead", { round: props.fromRound });
+  }
   return (
     <Sheet open={open} onOpenChange={setOpen}>
       <SheetTrigger asChild>
@@ -241,11 +257,7 @@ export function LatePlayerSheet(props: LatePlayerSheetProps) {
               ? t("finals.players.latePairTitle")
               : t("finals.players.lateTitle")}
           </SheetTitle>
-          <SheetDescription>
-            {pair
-              ? t("finals.players.latePairLead", { round: props.fromRound })
-              : t("finals.players.lateLead", { round: props.fromRound })}
-          </SheetDescription>
+          <SheetDescription>{lead}</SheetDescription>
         </SheetHeader>
         <LateForm
           {...props}

@@ -2158,6 +2158,77 @@ describe("Late and disabled players (screen 12)", () => {
     ).toBeInTheDocument();
   });
 
+  it("adds a late player in place of a bye of a knockout without a group phase (BR-045)", async () => {
+    const user = userEvent.setup();
+    renderAt(at(paths.lateAndDisabled, SPRING_CUP));
+
+    await user.click(
+      await screen.findByRole("button", { name: "Add a late player" }),
+    );
+    const sheet = await screen.findByRole("dialog", {
+      name: "Add a late player",
+    });
+    expect(within(sheet).getByText(/take a bye/)).toBeInTheDocument();
+    expect(
+      within(sheet).queryByText("This may be unfair to others"),
+    ).not.toBeInTheDocument();
+    await user.click(
+      within(sheet).getByRole("button", { name: /^Add .* in place of a bye$/ }),
+    );
+
+    await waitFor(() => {
+      expect(screen.getByRole("status")).toHaveTextContent(
+        /was added and plays a round 1 match\./,
+      );
+    });
+    expect(
+      screen.queryByRole("button", { name: /^Disable / }),
+    ).not.toBeInTheDocument();
+    const spring = db().tournaments.find((t) => t.id === SPRING_CUP);
+    const late = spring?.entries.find((e) => e.seed === 7);
+    const sides = spring?.rounds[0]?.matches[2]?.sides;
+    expect(sides?.map((side) => side.entry_id)).toEqual([
+      spring?.entries.find((e) => e.seed === 2)?.id,
+      late?.id,
+    ]);
+  });
+
+  it("shows the new first-round match in the knockout (BR-045)", async () => {
+    stubViewport(1280);
+    const players = db().players;
+    const spring = db().tournaments.find((t) => t.id === SPRING_CUP);
+    const outsider = players.find(
+      (p) => !spring?.entries.some((e) => e.player_ids.includes(p.id)),
+    );
+    const added = await api.POST(`${root}/entries`, {
+      params: { path: ids(SPRING_CUP) },
+      body: { player_ids: [outsider?.id ?? ""], from_round_no: 1 },
+    });
+    expect(added.response.ok).toBe(true);
+    renderAt(at(paths.knockout, SPRING_CUP));
+
+    const bracket = await screen.findByRole("region", { name: "Bracket" });
+    expect(within(bracket).getAllByText("Bye")).toHaveLength(1);
+    expect(
+      within(bracket).getByText(shortName(outsider?.name ?? "")),
+    ).toBeInTheDocument();
+  });
+
+  it("says no bye is free once every first-round match has a result (BR-045)", async () => {
+    const spring = db().tournaments.find((t) => t.id === SPRING_CUP);
+    for (const match of spring?.rounds[0]?.matches ?? []) {
+      match.outcome ??= "side_1";
+    }
+    renderAt(at(paths.lateAndDisabled, SPRING_CUP));
+
+    expect(
+      await screen.findByText(/^No bye is free any more\./),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /^Add a late/ }),
+    ).not.toBeInTheDocument();
+  });
+
   it("has no axe violations", async () => {
     renderAt(at(paths.lateAndDisabled, MONSTER));
     await screen.findByRole("heading", { name: "15 players, 14 active" });

@@ -10,6 +10,7 @@ import { tournamentQueries } from "@/features/tournaments/api";
 import { useRouteParam } from "@/hooks/useRouteParam";
 
 import { errorText } from "./finals/errorText";
+import { hasFreeBye } from "./finals/lateBye";
 import { LatePlayerSheet } from "./finals/LatePlayerSheet";
 import { localDate, shortName, useRoster } from "./finals/names";
 import { Notice } from "./finals/Notice";
@@ -19,7 +20,9 @@ import { useEntryCount } from "./play/useEntryNoun";
 
 /**
  * Screen 12: the players of a running Swiss or Monster DYP (FR-044, FR-047,
- * FR-048, BR-064, BR-067): disable and enable, and add a late player.
+ * FR-048, BR-064, BR-067): disable and enable, and add a late player. A
+ * Singles or Doubles knockout without a group phase adds one in place of a
+ * bye (BR-045).
  */
 export function LateAndDisabledPage() {
   const { t } = useTranslation();
@@ -39,6 +42,14 @@ function PlayersContent() {
   const leagueId = useRouteParam("leagueId");
   const tournamentId = useRouteParam("tournamentId");
   const tournament = useQuery(tournamentQueries.detail(leagueId, tournamentId));
+  // BR-045: a knockout without a group phase takes a late entry into a bye.
+  const knockoutOnly =
+    tournament.data !== undefined &&
+    !tournament.data.phases.some((phase) => phase.kind === "group");
+  const bracket = useQuery({
+    ...finalsQueries.bracket(leagueId, tournamentId),
+    enabled: knockoutOnly,
+  });
   const participants = useQuery(
     finalsQueries.participants(leagueId, tournamentId),
   );
@@ -52,19 +63,26 @@ function PlayersContent() {
   );
   const [announcement, setAnnouncement] = useState("");
 
-  if (tournament.isError || participants.isError) {
+  if (tournament.isError || participants.isError || bracket.isError) {
     return (
       <LoadError
         onRetry={() => {
           void tournament.refetch();
           void participants.refetch();
+          if (knockoutOnly) {
+            void bracket.refetch();
+          }
         }}
       />
     );
   }
   const data = tournament.data;
   const rows = participants.data;
-  if (data === undefined || rows === undefined) {
+  if (
+    data === undefined ||
+    rows === undefined ||
+    (knockoutOnly && bracket.data === undefined)
+  ) {
     return <Loading />;
   }
 
@@ -78,7 +96,14 @@ function PlayersContent() {
   // FR-047, BR-067: a Singles Swiss or a Monster DYP takes late players, a
   // Doubles Swiss late pairs; a DYP takes none, though its pairs can still be
   // disabled.
-  const takesLate = takesRounds && data.type !== "dyp";
+  const takesBye =
+    knockoutOnly &&
+    (data.type === "singles" || data.type === "doubles") &&
+    bracket.data !== undefined &&
+    hasFreeBye(bracket.data);
+  const takesLate = (takesRounds && data.type !== "dyp") || takesBye;
+  // A late entry in place of a bye plays round 1 (BR-045).
+  const fromRound = takesBye ? 1 : roundsPlayed + 1;
   const pair = data.type === "doubles";
   const activeCount = rows.filter((row) => row.state !== "disabled").length;
   const inTournament = new Set(data.entries.flatMap((e) => e.player_ids));
@@ -172,11 +197,20 @@ function PlayersContent() {
           leagueId={leagueId}
           tournamentId={tournamentId}
           candidates={candidates}
-          fromRound={roundsPlayed + 1}
+          fromRound={fromRound}
           warn={usesBuchholz}
           pair={pair}
+          bye={takesBye}
           onAdded={(name) => {
-            const round = roundsPlayed + 1;
+            const round = fromRound;
+            if (takesBye) {
+              setAnnouncement(
+                pair
+                  ? t("finals.players.lateByeDonePair", { name })
+                  : t("finals.players.lateByeDone", { name }),
+              );
+              return;
+            }
             setAnnouncement(
               pair
                 ? t("finals.players.lateDonePair", { name, round })
@@ -185,7 +219,14 @@ function PlayersContent() {
           }}
         />
       ) : (
-        <Notice tone="info" title={t("finals.players.notAllowed")} />
+        <Notice
+          tone="info"
+          title={
+            knockoutOnly
+              ? t("finals.players.notAllowedBye")
+              : t("finals.players.notAllowed")
+          }
+        />
       )}
       <section aria-labelledby="players-heading" className="space-y-2">
         <h2 id="players-heading" className="font-display text-display-section">
@@ -194,9 +235,11 @@ function PlayersContent() {
             active: activeCount,
           })}
         </h2>
-        <p className="text-body-sm text-muted-foreground">
-          {t("finals.players.help")}
-        </p>
+        {takesRounds && (
+          <p className="text-body-sm text-muted-foreground">
+            {t("finals.players.help")}
+          </p>
+        )}
         <p role="status" className="min-h-5 text-body-sm font-bold">
           {announcement}
         </p>
