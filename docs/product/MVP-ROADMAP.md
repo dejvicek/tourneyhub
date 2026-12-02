@@ -27,6 +27,7 @@ The MVP is split into 16 packages, P1 to P16. The critical path is P1 → P5 →
 - [x] [#106](https://github.com/dejvicek/tourneyhub/issues/106) (sit-out column in the standings, FR-060) ([#148](https://github.com/dejvicek/tourneyhub/pull/148))
 - [x] [#109](https://github.com/dejvicek/tourneyhub/issues/109) (flaky fake test: Monster DYP round-2 top player by league ranking) ([#110](https://github.com/dejvicek/tourneyhub/pull/110))
 - [x] [#128](https://github.com/dejvicek/tourneyhub/issues/128) (a shared 5th place earns 1 point with the default table, BR-111): the rule ([#130](https://github.com/dejvicek/tourneyhub/pull/130)) and the engine's points ([#132](https://github.com/dejvicek/tourneyhub/pull/132)).
+- [ ] Non-qualifiers earn no placement points when a knockout follows the group phase (BR-110, [#129](https://github.com/dejvicek/tourneyhub/issues/129)): the PRD sentence, the engine's points for every format with a knockout, tests; the help line of FR-049 says "and is replaced".
 
 ## 3. Rest of the MVP
 
@@ -41,7 +42,7 @@ The MVP is split into 16 packages, P1 to P16. The critical path is P1 → P5 →
     - [x] Step 2: replacements ([#118](https://github.com/dejvicek/tourneyhub/pull/118)).
     - [ ] Order of re-mixed pairs sharing a place ([#94](https://github.com/dejvicek/tourneyhub/issues/94)): answered, by the better group-phase place of their players (BR-145) ([#130](https://github.com/dejvicek/tourneyhub/pull/130)); the order in `engine/remix.py` is still to do.
     - [ ] Decisions of the replacements PR ([#119](https://github.com/dejvicek/tourneyhub/issues/119)): answered, the organizer picks each replacement and a spot's points are split (BR-148, BR-151) ([#130](https://github.com/dejvicek/tourneyhub/pull/130)). Still to do: the organizer's pick on the draw's preview, the BR-151 split and the help line on the knockout screen (FR-049). The Czech labels "Vypnout" / "Zapnout" / "Mimo hru" are done ([#137](https://github.com/dejvicek/tourneyhub/pull/137)). The e2e spec is part of P16's Monster DYP evening.
-    - [ ] A non-qualifier who comes in, and a leaver without a replacement ([#129](https://github.com/dejvicek/tourneyhub/issues/129), waiting for an answer).
+    - [ ] A non-qualifier who comes in, and a leaver without a replacement ([#129](https://github.com/dejvicek/tourneyhub/issues/129)): answered, a non-qualifier brings 0 points of their own (BR-110, see section 2) and nobody moves up; a leaver without a replacement is placed with their pair, as the replacements PR builds it; the 0 points follow with the BR-110 item in section 2.
     - [x] Check the bracket size of round 1 in `remix_state` ([#96](https://github.com/dejvicek/tourneyhub/issues/96)) ([#107](https://github.com/dejvicek/tourneyhub/pull/107)).
   - [x] Screen 13 and marking top players on the real API ([#104](https://github.com/dejvicek/tourneyhub/pull/104), [#105](https://github.com/dejvicek/tourneyhub/pull/105)).
   - [x] Which draw to use when every grouping repeats a partner ([#79](https://github.com/dejvicek/tourneyhub/issues/79), [#83](https://github.com/dejvicek/tourneyhub/pull/83)).
