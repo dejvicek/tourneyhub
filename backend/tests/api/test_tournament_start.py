@@ -20,6 +20,7 @@ from tourneyhub.engine.tournaments import (
     GroupPhase,
     Outcome,
     SeedingMethod,
+    TournamentState,
     TournamentType,
 )
 from tourneyhub.services import leagues as league_service
@@ -1064,3 +1065,71 @@ def test_fr032_a_round_robin_of_17_entries_is_refused(
         {"code": "too_many_entries_for_round_robin", "detail": {"limit": 16}},
     )
     assert session.scalar(select(func.count()).select_from(Round)) == 0
+
+
+# ---------------------------------------------------------------- goals per game
+
+
+def _goals(
+    client: TestClient,
+    league: League,
+    tournament_id: str,
+    headers: dict[str, str],
+    goals: int,
+) -> tuple[int, Json]:
+    response = client.put(
+        _t_url(league, tournament_id, "/goals-per-game"),
+        json={"goals_per_game": goals},
+        headers=headers,
+    )
+    result: Json = response.json()
+    return response.status_code, result
+
+
+def test_br123_goals_per_game_change_while_the_tournament_runs(
+    client: TestClient, league: League, headers: dict[str, str], players: list[str]
+) -> None:
+    setup = _setup(client, league, headers, players[:4])
+    started = _started(client, league, setup, headers)
+    assert started["goals_per_game"] == 10
+
+    status, body = _goals(client, league, setup["tournament_id"], headers, 7)
+    repeat = _goals(client, league, setup["tournament_id"], headers, 7)
+
+    assert status == 200, body
+    assert body["state"] == "in_progress"
+    assert body["goals_per_game"] == 7
+    assert repeat == (200, body)
+
+
+def test_br123_goals_per_game_cannot_change_once_the_tournament_is_finished(
+    client: TestClient,
+    league: League,
+    headers: dict[str, str],
+    players: list[str],
+    session: Session,
+) -> None:
+    setup = _setup(client, league, headers, players[:4])
+    _started(client, league, setup, headers)
+    tournament = session.get_one(Tournament, UUID(setup["tournament_id"]))
+    tournament.state = TournamentState.FINISHED
+    session.flush()
+
+    result = _goals(client, league, setup["tournament_id"], headers, 7)
+
+    assert result == (
+        409,
+        {"code": "tournament_not_in_progress", "detail": {"state": "finished"}},
+    )
+
+
+def test_br123_goals_per_game_change_in_setup_too(
+    client: TestClient, league: League, headers: dict[str, str], players: list[str]
+) -> None:
+    setup = _setup(client, league, headers, players[:4])
+
+    status, body = _goals(client, league, setup["tournament_id"], headers, 12)
+
+    assert status == 200, body
+    assert body["state"] == "setup"
+    assert body["goals_per_game"] == 12

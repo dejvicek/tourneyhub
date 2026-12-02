@@ -404,3 +404,37 @@ def finish_tournament(
     return read_tournament(
         session, league_id=league_id, tournament_id=tournament.id, user_id=user_id
     )
+
+
+def set_goals_per_game(
+    session: Session,
+    *,
+    league_id: UUID,
+    tournament_id: UUID,
+    user_id: UUID,
+    goals_per_game: int,
+    clock: Clock,
+) -> TournamentView:
+    """Set the goals per game of a tournament, in setup or while it runs (BR-123).
+
+    The number is a guide for the score counter, not a rule, so no stored score
+    is checked against it. A repeat changes nothing (ADR-008). A finished
+    tournament is 409 `tournament_not_in_progress`, a closed season 409
+    `season_closed`.
+    """
+    league, tournament = _lock_tournament(
+        session, league_id=league_id, tournament_id=tournament_id, user_id=user_id
+    )
+    _require_open_season(league, tournament)
+    if tournament.state is TournamentState.FINISHED:
+        raise ConflictError(
+            ErrorCode.TOURNAMENT_NOT_IN_PROGRESS, state=tournament.state
+        )
+    if tournament.goals_per_game != goals_per_game:
+        now = clock()
+        tournament.goals_per_game = goals_per_game
+        tournament.updated_at = now
+        session.flush()
+    return read_tournament(
+        session, league_id=league_id, tournament_id=tournament.id, user_id=user_id
+    )

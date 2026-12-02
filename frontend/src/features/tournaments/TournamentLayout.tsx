@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { generatePath, Link, NavLink, Outlet, useParams } from "react-router";
 
@@ -45,6 +45,11 @@ function ExistingTournamentHeader({ tournamentId }: { tournamentId: string }) {
   return (
     <TournamentHeader
       name={tournament.data?.name}
+      goals={
+        tournament.data?.state === "in_progress"
+          ? { leagueId, tournamentId, value: tournament.data.goals_per_game }
+          : null
+      }
       actions={
         <ShareLinkButton leagueId={leagueId} tournamentId={tournamentId} />
       }
@@ -75,11 +80,14 @@ function ExistingTournamentHeader({ tournamentId }: { tournamentId: string }) {
 function TournamentHeader({
   name,
   actions,
+  goals = null,
   children,
 }: {
   name: string | undefined;
   /** The icons at the right of the name, before the phone's overflow menu. */
   actions?: ReactNode;
+  /** BR-123: goals per game of a running tournament, set from the menu. */
+  goals?: ComponentProps<typeof TournamentMenu>["goals"];
   children?: ReactNode;
 }) {
   const { t } = useTranslation();
@@ -101,8 +109,10 @@ function TournamentHeader({
           {name}
         </p>
         {actions}
-        {/* The phone has no league header here, so no language switch or account. */}
-        {layout === "phone" && <TournamentMenu />}
+        {/* The phone has no league header here, so the menu has the language switch and account. */}
+        {(layout === "phone" || goals !== null) && (
+          <TournamentMenu shell={layout === "phone"} goals={goals} />
+        )}
       </div>
       {children}
     </div>

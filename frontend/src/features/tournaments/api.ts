@@ -228,6 +228,19 @@ export const setupMutations = {
     }),
 };
 
+export const tournamentMutations = {
+  /** BR-123: goals per game, in setup and while the tournament runs. */
+  goalsPerGame: (leagueId: string, tournamentId: string) =>
+    leagueWrite(leagueId, (body: Schemas["GoalsPerGameWrite"]) =>
+      dataOf(
+        api.PUT(
+          "/api/v1/leagues/{league_id}/tournaments/{tournament_id}/goals-per-game",
+          { ...tournamentPath(leagueId, tournamentId), body },
+        ),
+      ),
+    ),
+};
+
 export const tournamentQueries = {
   /** A season's tournaments with their progress (screen 1). Waits while the season is not known yet. */
   ofSeason: (leagueId: string, seasonId: string | undefined) =>

@@ -150,7 +150,7 @@ describe("the standings notes (BR-101)", () => {
     ).toBeGreaterThan(0);
   });
 
-  it("shows both results when two entries met twice (#75 Q35)", async () => {
+  it("shows both results when two entries met twice (BR-101, #75 Q35)", async () => {
     const rounds = clearResults();
     const first = at(at(rounds, 0), 0);
     const [a, b] = first.sides;
