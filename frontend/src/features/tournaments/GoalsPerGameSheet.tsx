@@ -10,7 +10,6 @@ import {
   SheetFooter,
   SheetHeader,
   SheetTitle,
-  SheetTrigger,
 } from "@/components/ui/sheet";
 import { tournamentMutations } from "@/features/tournaments/api";
 import { errorText } from "@/features/tournaments/finals/errorText";
@@ -66,27 +65,26 @@ interface GoalsPerGameSheetProps {
   leagueId: string;
   tournamentId: string;
   goals: number;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
 }
 
 /**
  * BR-123: the organizer can change goals per game while the tournament runs.
- * It is a guide for the score counter, so played games keep their scores.
+ * It is a guide for the score counter, so played games keep their scores. The
+ * tournament menu opens it, so the sheet lives outside the menu.
  */
 export function GoalsPerGameSheet({
   leagueId,
   tournamentId,
   goals,
+  open,
+  onOpenChange,
 }: GoalsPerGameSheetProps) {
   const { t } = useTranslation();
-  const [open, setOpen] = useState(false);
 
   return (
-    <Sheet open={open} onOpenChange={setOpen}>
-      <SheetTrigger asChild>
-        <Button type="button" variant="outline">
-          {t("tournaments.header.goals", { count: goals })}
-        </Button>
-      </SheetTrigger>
+    <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent side="bottom">
         <SheetHeader>
           <SheetTitle>{t("tournaments.header.goalsTitle")}</SheetTitle>
@@ -100,7 +98,7 @@ export function GoalsPerGameSheet({
           tournamentId={tournamentId}
           goals={goals}
           onSaved={() => {
-            setOpen(false);
+            onOpenChange(false);
           }}
         />
       </SheetContent>

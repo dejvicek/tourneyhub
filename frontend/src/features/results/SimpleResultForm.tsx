@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { StickyActions } from "@/components/StickyActions";
 import { Button } from "@/components/ui/button";
 import { sidesOf } from "@/features/tournaments/play/model";
+import { Notice } from "@/features/tournaments/play/Notice";
 import { MATCH_POINTS } from "@/lib/rules";
 
 import type { ResultFormContext } from "./formContext";
@@ -135,15 +136,15 @@ export function SimpleResultForm({ context }: { context: ResultFormContext }) {
           disabled={context.locked}
         />
       </Playfield>
-      <p role="status" className="text-body-lg font-bold">
-        {sentence}
-      </p>
-      {outcome.kind !== "empty" && belowGoals(a, b, goalsPerGame) && (
-        // Not a status: the sentence above is the only one the screen announces.
-        <p aria-live="polite" className="text-body-sm text-muted-foreground">
-          {t("results.belowGoals", { goals: goalsPerGame })}
-        </p>
-      )}
+      {/* One live region, so a warning that appears is announced (BR-123). */}
+      <div role="status" className="space-y-2">
+        <p className="text-body-lg font-bold">{sentence}</p>
+        {belowGoals(a, b, goalsPerGame) && (
+          <Notice variant="warning">
+            {t("results.belowGoals", { goals: goalsPerGame })}
+          </Notice>
+        )}
+      </div>
       <StickyActions>
         <Button
           type="submit"

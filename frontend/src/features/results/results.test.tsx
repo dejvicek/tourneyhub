@@ -90,14 +90,14 @@ describe("result entry (screens 7 and 7b)", () => {
     const sheet = await screen.findByRole("dialog");
     const [a, b] = await within(sheet).findAllByRole("textbox");
     expect(
-      within(sheet).queryByText(/Neither pair reached/),
+      within(sheet).queryByText(/Neither side reached/),
     ).not.toBeInTheDocument();
     await user.type(a ?? sheet, "5");
     await user.type(b ?? sheet, "3");
 
     expect(
       within(sheet).getByText(
-        "Neither pair reached 10 goals. The score is saved as entered.",
+        "Neither side reached 10 goals. The result is saved anyway.",
       ),
     ).toBeInTheDocument();
     await user.click(
@@ -120,7 +120,7 @@ describe("result entry (screens 7 and 7b)", () => {
 
     expect(within(sheet).getByRole("status")).toHaveTextContent(/win 10:3/);
     expect(
-      within(sheet).queryByText(/Neither pair reached/),
+      within(sheet).queryByText(/Neither side reached/),
     ).not.toBeInTheDocument();
   });
 
@@ -132,9 +132,12 @@ describe("result entry (screens 7 and 7b)", () => {
     await user.click(
       await screen.findByRole(
         "button",
-        { name: "Goals per game: 10" },
+        { name: "Menu: language and account" },
         { timeout: 3000 },
       ),
+    );
+    await user.click(
+      await screen.findByRole("menuitem", { name: "Goals per game: 10" }),
     );
     const sheet = await screen.findByRole("dialog");
     await user.click(
@@ -142,8 +145,14 @@ describe("result entry (screens 7 and 7b)", () => {
     );
     await user.click(within(sheet).getByRole("button", { name: "Save" }));
 
+    await waitFor(() => {
+      expect(runningDyp().goals_per_game).toBe(9);
+    });
+    await user.click(
+      await screen.findByRole("button", { name: "Menu: language and account" }),
+    );
     expect(
-      await screen.findByRole("button", { name: "Goals per game: 9" }),
+      await screen.findByRole("menuitem", { name: "Goals per game: 9" }),
     ).toBeInTheDocument();
     expect(runningDyp().goals_per_game).toBe(9);
   });
@@ -284,6 +293,28 @@ describe("result entry (screens 7 and 7b)", () => {
       score_1: 10,
       score_2: 6,
     });
+  });
+
+  it("keeps warning about a game below goals per game after the next game is selected (BR-123)", async () => {
+    const user = userEvent.setup();
+    for (const phase of runningDyp().phases) {
+      phase.match_format = "bo3";
+    }
+    const { match } = onField(1);
+    renderAt(playPath(paths.scheduleResult, { matchId: match.id }));
+
+    const sheet = await screen.findByRole("dialog");
+    const [a, b] = await within(sheet).findAllByRole("textbox");
+    await user.type(a ?? sheet, "5");
+    await user.type(b ?? sheet, "3");
+
+    // Entering game 1 moved on to game 2, and game 1 is still flagged.
+    expect(
+      within(sheet).getByRole("button", { name: /Game 2/ }),
+    ).toHaveAttribute("aria-pressed", "true");
+    expect(within(sheet).getByRole("status")).toHaveTextContent(
+      "Game 1: neither side reached 10 goals. The result is saved anyway.",
+    );
   });
 
   it.each([

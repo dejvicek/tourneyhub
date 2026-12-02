@@ -1,12 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { generatePath, Link, NavLink, Outlet, useParams } from "react-router";
 
 import { Button } from "@/components/ui/button";
 import { ChevronDownIcon } from "@/components/ui/icons";
 import { tournamentQueries } from "@/features/tournaments/api";
-import { GoalsPerGameSheet } from "@/features/tournaments/GoalsPerGameSheet";
 import { ShareLinkButton } from "@/features/tournaments/ShareLinkButton";
 import { TournamentMenu } from "@/features/tournaments/TournamentMenu";
 import { tournamentTabs } from "@/features/tournaments/tournamentViews";
@@ -46,17 +45,13 @@ function ExistingTournamentHeader({ tournamentId }: { tournamentId: string }) {
   return (
     <TournamentHeader
       name={tournament.data?.name}
+      goals={
+        tournament.data?.state === "in_progress"
+          ? { leagueId, tournamentId, value: tournament.data.goals_per_game }
+          : null
+      }
       actions={
-        <>
-          {tournament.data?.state === "in_progress" && (
-            <GoalsPerGameSheet
-              leagueId={leagueId}
-              tournamentId={tournamentId}
-              goals={tournament.data.goals_per_game}
-            />
-          )}
-          <ShareLinkButton leagueId={leagueId} tournamentId={tournamentId} />
-        </>
+        <ShareLinkButton leagueId={leagueId} tournamentId={tournamentId} />
       }
     >
       {tabs.length > 0 && (
@@ -85,11 +80,14 @@ function ExistingTournamentHeader({ tournamentId }: { tournamentId: string }) {
 function TournamentHeader({
   name,
   actions,
+  goals = null,
   children,
 }: {
   name: string | undefined;
   /** The icons at the right of the name, before the phone's overflow menu. */
   actions?: ReactNode;
+  /** BR-123: goals per game of a running tournament, set from the menu. */
+  goals?: ComponentProps<typeof TournamentMenu>["goals"];
   children?: ReactNode;
 }) {
   const { t } = useTranslation();
@@ -111,8 +109,10 @@ function TournamentHeader({
           {name}
         </p>
         {actions}
-        {/* The phone has no league header here, so no language switch or account. */}
-        {layout === "phone" && <TournamentMenu />}
+        {/* The phone has no league header here, so the menu has the language switch and account. */}
+        {(layout === "phone" || goals !== null) && (
+          <TournamentMenu shell={layout === "phone"} goals={goals} />
+        )}
       </div>
       {children}
     </div>
