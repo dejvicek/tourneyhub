@@ -481,9 +481,10 @@ def bye_for_late_entry(bracket: Bracket, outcomes: Mapping[MatchKey, Outcome]) -
 
     A late entry takes a bye only until every first-round match has a result,
     byes aside, and only a bye whose entry has no second-round result yet.
-    Of those, it takes the bye of the lowest-seeded entry that has one: the
-    bracket is then the one a draw with the late entry as the last seed would
-    have given (BR-041, BR-042), so the top seeds keep their byes. The seeds
+    Of those, it takes the bye of the lowest-seeded entry that has one, so
+    the top seeds keep their byes. When that is the lowest-seeded entry with
+    any bye, the bracket is the one a draw with the late entry as the last
+    seed would have given (BR-041, BR-042). The seeds
     are read from the bracket's slots (`seed_slots`), since every first-round
     match keeps the better seed on side 1.
 
