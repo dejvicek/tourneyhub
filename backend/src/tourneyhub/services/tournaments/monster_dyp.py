@@ -226,6 +226,7 @@ def monster_schedule_rows(
                 has_bye=False,
                 has_result=False,
                 requeued_at=None,
+                held=False,
             )
         )
     playing = {p for drawn in draw.groups for p in (*drawn.team_1, *drawn.team_2)}
