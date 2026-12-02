@@ -119,8 +119,8 @@ views "III. Flows" {
     alt {
       when "games or a walkover" {
         tourneyhub.api.tournamentsApi -> tourneyhub.api.engine "outcome from the games: format, draws, scores; else 422 with the rule's code"
-        tourneyhub.api.tournamentsApi -> tourneyhub.db.play "games, outcome and result time (an equal repeat changes nothing)"
-        tourneyhub.api.tournamentsApi -> tourneyhub.api.engine "the freed field takes the first waiting match whose players are free"
+        tourneyhub.api.tournamentsApi -> tourneyhub.db.play "games, outcome and result time (an equal repeat changes nothing); a held match is no longer held (BR-136)"
+        tourneyhub.api.tournamentsApi -> tourneyhub.api.engine "the freed field takes the first waiting match that is not held and whose players are free (BR-136)"
         tourneyhub.api.tournamentsApi -> tourneyhub.db.tournaments "fields hold their new matches"
       }
       when "the empty result" {
