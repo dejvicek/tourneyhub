@@ -1,8 +1,9 @@
 import { QueryClient } from "@tanstack/react-query";
 import { screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { generatePath } from "react-router";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import { api } from "@/api/client";
 import { axeViolations } from "@/features/auth/axeCheck";
@@ -76,6 +77,14 @@ function qualifiersOnTheKnockout(tournamentId: string, qualifiers: number) {
 }
 
 describe("share-link views", () => {
+  // jsdom lacks the pointer-capture and scrolling methods Radix calls.
+  beforeAll(() => {
+    Element.prototype.hasPointerCapture = () => false;
+    Element.prototype.setPointerCapture = () => undefined;
+    Element.prototype.releasePointerCapture = () => undefined;
+    Element.prototype.scrollIntoView = () => undefined;
+  });
+
   beforeEach(async () => {
     await i18n.changeLanguage("en");
   });
@@ -142,6 +151,55 @@ describe("share-link views", () => {
       screen.queryByRole("navigation", { name: "Main" }),
     ).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Account/ })).toBeNull();
+  });
+
+  it("FR-070: each waiting match shows its round", async () => {
+    renderAt(running);
+
+    await screen.findByRole("heading", { name: "Waiting for a field" });
+    // A queue item starts with its position, then the players, then the round.
+    const items = (await screen.findAllByRole("listitem")).filter((item) =>
+      /^\d+\D.*Round \d+$/.test(item.textContent),
+    );
+    expect(items.length).toBeGreaterThan(0);
+  });
+
+  it("FR-070: closed seasons are listed in the picker, with their standings and tournaments", async () => {
+    const [season] = db().seasons;
+    if (season === undefined) {
+      throw new Error("The seed has a season");
+    }
+    season.state = "closed";
+    season.closed_at = "2026-10-01T18:00:00Z";
+    db().seasons.push({
+      ...season,
+      id: testId(4502, "outside"),
+      number: 2,
+      state: "active",
+      closed_at: null,
+    });
+    const user = userEvent.setup();
+    renderAt(league);
+
+    // The new, active season is shown first and is still empty.
+    const picker = await screen.findByRole("combobox", {
+      name: "Pick a season",
+    });
+    expect(picker).toHaveTextContent("Season 2");
+    await user.click(picker);
+    await user.click(
+      await screen.findByRole("option", { name: "Season 1 (closed)" }),
+    );
+
+    expect(
+      await screen.findByRole("link", { name: /October Singles/ }),
+    ).toBeVisible();
+    expect(
+      within(await screen.findByRole("table")).getAllByRole("row").length,
+    ).toBeGreaterThan(1);
+    expect(
+      screen.queryByRole("heading", { name: "Running now" }),
+    ).not.toBeInTheDocument();
   });
 
   it.each([

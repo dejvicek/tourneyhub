@@ -25,6 +25,11 @@ export function LiveFields({
       round.matches.map((match) => [match.id, match]),
     ),
   );
+  const roundOf = new Map<string, number>(
+    tournament.rounds.flatMap((round) =>
+      round.matches.map((match) => [match.id, round.round_no]),
+    ),
+  );
   const Heading = headingLevel === 2 ? "h2" : "h3";
   const waiting = tournament.waiting.flatMap((id) => matches.get(id) ?? []);
 
@@ -81,7 +86,14 @@ export function LiveFields({
                 >
                   {index + 1}
                 </span>
-                <span className="text-body-md">{names.ofMatch(match)}</span>
+                <span className="text-body-md">
+                  {names.ofMatch(match)}
+                  <span className="block text-caption text-muted-foreground">
+                    {t("publicView.tournament.round", {
+                      number: roundOf.get(match.id),
+                    })}
+                  </span>
+                </span>
               </li>
             ))}
           </ol>

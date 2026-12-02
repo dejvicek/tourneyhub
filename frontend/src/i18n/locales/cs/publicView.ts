@@ -11,6 +11,8 @@ export const publicView: CsMessages<Messages["publicView"]> = {
     noStandings: "V této sezóně zatím neskončil žádný turnaj.",
     finishedHeading: "Dokončené",
     noFinished: "Zatím žádné dokončené turnaje.",
+    pickSeason: "Sezóna",
+    seasonClosed: "{{season}} (uzavřená)",
     open: "Otevřít {{name}}",
     notFound: "Tento odkaz nefunguje. Požádejte organizátora o nový.",
     refreshed: "Obnovuje se samo každých pár sekund.",

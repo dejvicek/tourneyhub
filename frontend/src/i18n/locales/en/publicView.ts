@@ -10,6 +10,8 @@ export const publicView = {
     noStandings: "No finished tournament in this season yet.",
     finishedHeading: "Finished",
     noFinished: "No finished tournaments yet.",
+    pickSeason: "Pick a season",
+    seasonClosed: "{{season}} (closed)",
     open: "Open {{name}}",
     notFound: "This share link does not work. Ask the organizer for a new one.",
     refreshed: "Updates on its own every few seconds.",
