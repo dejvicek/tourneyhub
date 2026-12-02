@@ -60,6 +60,8 @@ describe("FR-101: the Privacy page", () => {
       ),
     ).toBeInTheDocument();
     expect(screen.queryByText(/^Contact:/)).not.toBeInTheDocument();
+    expect(screen.getByText(/^Server logs: /)).toBeInTheDocument();
+    expect(screen.getByText(/^The legal basis is /)).toBeInTheDocument();
   });
 
   it("FR-101: names the controller and the contact this instance is built with", async () => {

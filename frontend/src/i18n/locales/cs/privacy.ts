@@ -17,15 +17,20 @@ export const privacy: CsMessages<Messages["privacy"]> = {
     leagues:
       "Ligy: jejich nastavení, sezóny, turnaje a výsledky a jména hráčů tak, jak je zadali organizátoři.",
     security:
-      "Kvůli bezpečnosti: nedávné pokusy o přihlášení a registraci s e-mailem nebo IP adresou a přihlášení na zařízeních.",
+      "Kvůli bezpečnosti: nedávné pokusy o přihlášení a registraci s e-mailem nebo IP adresou a aktivní přihlášení na vašich zařízeních.",
+    logs: "Záznamy serveru: čas, adresa a IP adresa každého požadavku, kvůli hledání chyb a zneužití. Uchovávají se po omezenou dobu.",
+    admin:
+      "Úkony správce, například obnovení hesla správcem: kdo co udělal s kterým účtem a kdy.",
   },
   why: {
     heading: "Proč",
     body: "Aby šly vést ligy a turnaje a jejich dlouhodobé statistiky. Bezpečnostní údaje chrání účty před hádáním hesel.",
+    legalBasis:
+      "Právním základem je oprávněný zájem provozovatele na vedení lig a jejich statistik. U účtu organizátora je to služba, ke které se zaregistroval.",
   },
   duration: {
     heading: "Jak dlouho",
-    body: "Účty, ligy, hráči a výsledky zůstávají, dokud účet nebo liga existuje. Pokusy o přihlášení se mažou, jakmile už se nepočítají do limitů, a přihlášení na zařízení skončí nejpozději po 90 dnech bez použití.",
+    body: "Účty, ligy, hráči a výsledky zůstávají, dokud účet nebo liga existuje. Pokusy o přihlášení a registraci se pravidelně mažou, když se už nepočítají do limitů, a přihlášení na zařízení skončí nejpozději po 90 dnech bez použití.",
   },
   shareLink: {
     heading: "Odkaz ke sdílení zveřejňuje výsledky",
@@ -33,12 +38,12 @@ export const privacy: CsMessages<Messages["privacy"]> = {
   },
   rights: {
     heading: "Vaše práva",
-    body: "Můžete požádat o přístup ke svým údajům, o jejich opravu i o jejich výmaz.",
+    body: "Můžete požádat o přístup ke svým údajům, o jejich opravu i o jejich výmaz a můžete vznést námitku proti jejich zpracování.",
     organizers: "Organizátoři: účet nebo ligu na žádost smaže provozovatel.",
     players:
       "Hráči: vaše jméno zadal organizátor vaší ligy, obraťte se proto na něj. Může vás přejmenovat na neutrální jméno; výsledky, umístění a body z turnajů zůstanou.",
     complaint:
-      "Můžete si také stěžovat u úřadu pro ochranu osobních údajů ve své zemi.",
+      "Můžete také podat stížnost u dozorového úřadu ve své zemi, v Česku u Úřadu pro ochranu osobních údajů.",
   },
   cookies: {
     heading: "Cookies",
@@ -46,6 +51,6 @@ export const privacy: CsMessages<Messages["privacy"]> = {
   },
   hosting: {
     heading: "Kde údaje jsou",
-    body: "Aplikace, její databáze i zálohy běží v Evropské unii.",
+    body: "Aplikace, její databáze i zálohy běží v Evropské unii. Poskytovatel hostingu zpracovává údaje jménem provozovatele.",
   },
 };

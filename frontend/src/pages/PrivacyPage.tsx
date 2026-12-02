@@ -58,10 +58,13 @@ export function PrivacyPage() {
           <li>{t("privacy.stored.accounts")}</li>
           <li>{t("privacy.stored.leagues")}</li>
           <li>{t("privacy.stored.security")}</li>
+          <li>{t("privacy.stored.logs")}</li>
+          <li>{t("privacy.stored.admin")}</li>
         </ul>
       </Section>
       <Section title={t("privacy.why.heading")}>
         <p className={text}>{t("privacy.why.body")}</p>
+        <p className={text}>{t("privacy.why.legalBasis")}</p>
       </Section>
       <Section title={t("privacy.duration.heading")}>
         <p className={text}>{t("privacy.duration.body")}</p>
