@@ -26,6 +26,8 @@ beforeAll(async () => {
     import("@/features/tournaments/TournamentLayout"),
     import("@/features/tournaments/TournamentGuard"),
     import("@/features/tournaments/RoundRobinPage"),
+    import("@/features/tournaments/KnockoutPage"),
+    import("@/features/tournaments/BetweenRoundsPage"),
     import("@/features/results/EnterResultPage"),
   ]);
 }, 30_000);
