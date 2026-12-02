@@ -24,7 +24,10 @@ export const leagueQueries = {
       queryKey: ["leagues"],
       queryFn: ({ signal }) => dataOf(api.GET("/api/v1/leagues", { signal })),
     }),
-  /** The league with its settings, share token and seasons (LeagueRead). */
+  /**
+   * The league with its settings, share token and seasons (LeagueRead). The
+   * share link is shown only once `share_link_confirmed_at` is set (FR-102).
+   */
   detail: (leagueId: string) =>
     queryOptions({
       queryKey: ["leagues", leagueId],
@@ -78,6 +81,18 @@ export const leagueMutations = {
           }),
         ),
       onSettled: () => queryClient.invalidateQueries({ queryKey: ["leagues"] }),
+      scope: scope(leagueId),
+    }),
+  /** FR-102: once per league, before its share link is first shown. */
+  confirmShareLink: (queryClient: QueryClient, leagueId: string) =>
+    mutationOptions({
+      mutationFn: () =>
+        dataOf(
+          api.POST("/api/v1/leagues/{league_id}/share-link/confirm", {
+            params: { path: { league_id: leagueId } },
+          }),
+        ),
+      onSettled: reload(queryClient, leagueId),
       scope: scope(leagueId),
     }),
   /** FR-013: everything in the league goes; the confirmation is the UI's. */

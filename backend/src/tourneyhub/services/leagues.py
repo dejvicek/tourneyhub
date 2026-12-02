@@ -165,6 +165,22 @@ def update_league(
     return league
 
 
+def confirm_share_link(
+    session: Session, *, league_id: UUID, user_id: UUID, now: datetime
+) -> League:
+    """Record that the league's players know the share link is public (FR-102).
+
+    The first confirmation sets `share_link_confirmed_at`; a repeat keeps that
+    time and changes nothing (ADR-008). The public routes do not read it.
+    """
+    league = lock_league(session, league_id=league_id, user_id=user_id)
+    if league.share_link_confirmed_at is None:
+        league.share_link_confirmed_at = now
+        league.updated_at = now
+        session.flush()
+    return league
+
+
 def delete_league(session: Session, *, league_id: UUID, user_id: UUID) -> None:
     """Delete a league and everything in it, closed seasons too (FR-013, BR-011).
 

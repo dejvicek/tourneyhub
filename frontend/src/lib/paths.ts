@@ -12,6 +12,7 @@ export const paths = {
   changePassword: "/account/password",
   admin: "/admin",
   myLeagues: "/leagues",
+  privacy: "/privacy", // FR-101, without an account
 
   league: "/leagues/:leagueId",
   tournaments: "/leagues/:leagueId/tournaments", // 1

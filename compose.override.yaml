@@ -29,6 +29,10 @@ services:
     environment:
       # Vite proxies /api here, so the browser sees one origin (ADR-005).
       API_PROXY_TARGET: http://api:8000
+      # The Privacy page's data controller and contact (FR-101); Vite reads
+      # VITE_ variables from its environment.
+      VITE_PRIVACY_CONTROLLER: ${VITE_PRIVACY_CONTROLLER:-}
+      VITE_PRIVACY_CONTACT: ${VITE_PRIVACY_CONTACT:-}
     # node_modules is a named volume: the macOS host and the Linux container
     # need different native binaries. `pnpm generate:api` reads the schema
     # from ../backend (ADR-008).

@@ -186,7 +186,13 @@ views "III. Flows" {
     variant sequence
     title "12. Viewer through the share link"
     order 14
-    description "FR-070 to FR-072: no account, read-only. The league, a season's tournaments and a tournament (P11); the season standings, a round robin's or a Swiss's standings and the places (P10a, P12) and the bracket (P10b), computed on every read (ADR-009). Every answer carries Cache-Control: no-store and Referrer-Policy: no-referrer, and the api logs the path as /public/***."
+    description "FR-070 to FR-072: no account, read-only. The league, a season's tournaments and a tournament (P11); the season standings, a round robin's or a Swiss's standings and the places (P10a, P12) and the bracket (P10b), computed on every read (ADR-009). Every answer carries Cache-Control: no-store and Referrer-Policy: no-referrer, and the api logs the path as /public/***. FR-102: the app shows the link only after the organizer's confirmation; the public routes do not depend on it."
+    opt "the organizer's first copy of the link (FR-102)" {
+      organizer -> tourneyhub.spa.organizerUi "confirms that the players know the link makes their names and results public"
+      tourneyhub.spa.organizerUi -> tourneyhub.api.leaguesApi "POST /api/v1/leagues/{league_id}/share-link/confirm"
+      tourneyhub.api.leaguesApi -> tourneyhub.db.leagues "locks the league, sets share_link_confirmed_at once; a repeat keeps it"
+      organizer -> tourneyhub.spa.organizerUi "copies the link and passes it on"
+    }
     viewer -> tourneyhub.spa.publicUi "opens the link from the organizer"
     tourneyhub.spa.publicUi -> tourneyhub.api.publicApi "GET /api/v1/public/{share_token}, …/seasons/{season_id}/tournaments, …/seasons/{season_id}/standings, …/tournaments/{tournament_id}, …/tournaments/{tournament_id}/standings, …/tournaments/{tournament_id}/places, …/tournaments/{tournament_id}/bracket, …/tournaments/{tournament_id}/knockout/rounds"
     tourneyhub.api.publicApi -> tourneyhub.db.leagues "finds the league by share token: one lookup on the unique index"

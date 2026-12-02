@@ -51,6 +51,7 @@ const SCREENS: Screen[] = [
   ["changePassword", "Change your password", "Změna hesla"],
   ["admin", "Administration", "Správa"],
   ["myLeagues", "My leagues", "Moje ligy"],
+  ["privacy", "Privacy", "Ochrana osobních údajů"],
   ["tournaments", "Tournaments", "Turnaje"],
   ["newTournament", "Choose the format", "Zvolte formát"],
   // A screen needs a tournament in the state that has it (TournamentGuard).

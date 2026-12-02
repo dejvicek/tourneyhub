@@ -162,7 +162,7 @@ model {
         link https://github.com/dejvicek/tourneyhub/blob/main/docs/architecture/DATA-MODEL.md#41-accounts-and-administration "DATA-MODEL §4.1"
       }
       leagues = tableGroup "Leagues, players and seasons" {
-        description "leagues (settings, share token), players, seasons (placement points table; one active per league)"
+        description "leagues (settings, share token, share link confirmation), players, seasons (placement points table; one active per league)"
         link https://github.com/dejvicek/tourneyhub/blob/main/docs/architecture/DATA-MODEL.md#42-leagues-players-and-seasons "DATA-MODEL §4.2"
       }
       tournaments = tableGroup "Tournaments and entries" {

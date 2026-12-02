@@ -37,6 +37,12 @@ COPY . .
 # The build runs generate:api first, which reads ../backend/openapi.json
 # (ADR-008).
 COPY --from=backend openapi.json /src/backend/openapi.json
+# The instance's data controller and contact for the Privacy page (FR-101);
+# Vite builds them in from these VITE_ variables, and empty ones give a
+# neutral wording. They are fixed when the image is built: CI passes them for
+# the production image (ADR-014), compose.prod.yaml from .env for a local build.
+ARG VITE_PRIVACY_CONTROLLER=""
+ARG VITE_PRIVACY_CONTACT=""
 RUN pnpm build
 
 
