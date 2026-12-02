@@ -53,7 +53,7 @@ export const finals: CsMessages<Messages["finals"]> = {
       "Do tohoto turnaje se hráči přihlásit později nemohou.",
     playerAlreadyInTournament: "Tento hráč už v turnaji je.",
     noByeFree:
-      "Žádný volný los už nezbývá. Pozdní hráč může dostat volný los, jen dokud nemají výsledek všechny zápasy 1. kola.",
+      "Žádný volný los není k dispozici. Pozdní hráč může nastoupit místo volného losu, jen dokud nemají výsledek všechny zápasy 1. kola.",
   },
   place: {
     label: "{{place}}{{suffix}}",
@@ -400,15 +400,27 @@ export const finals: CsMessages<Messages["finals"]> = {
       "{{name}} zmeškali {{count}} kol, která nic nepřinášejí. Dvojice, které je potkají později, dostanou nižší BH1 a BH2. Přesto je můžete přidat.",
     lateDonePair: "{{name}} jsou přidáni a hrají od kola {{round}}.",
     notAllowed: "Tento turnaj pozdní hráče nepřijímá.",
-    notAllowedBye:
-      "Žádný volný los už nezbývá. Pozdní hráč může dostat volný los, jen dokud nemají výsledek všechny zápasy 1. kola a dokud ten, kdo volný los měl, nehrál 2. kolo.",
+    noByeTitle: "Žádný volný los není k dispozici",
+    noByeBody:
+      "Pozdní hráč může nastoupit místo volného losu, jen dokud nemají výsledek všechny zápasy 1. kola a dokud hráč s volným losem nehrál 2. kolo.",
+    noByeBodyPair:
+      "Pozdní dvojice může nastoupit místo volného losu, jen dokud nemají výsledek všechny zápasy 1. kola a dokud dvojice s volným losem nehrála 2. kolo.",
+    noByeLeft:
+      "Pozdní hráč může nastoupit jen místo volného losu a tento pavouk žádný nemá.",
+    noByeLeftPair:
+      "Pozdní dvojice může nastoupit jen místo volného losu a tento pavouk žádný nemá.",
+    stillIn: "Ve hře.",
+    stillInPair: "Ve hře.",
+    knockedOut: "Vypadl.",
+    knockedOutPair: "Vypadli.",
     lateByeLead:
-      "Ze seznamu hráčů ligy. Dostane volný los a v 1. kole hraje s tím, kdo ho měl.",
+      "Ze seznamu hráčů ligy. Nastoupí místo volného losu nejníže nasazeného hráče, který ho má ({{opponent}}), a v 1. kole hraje proti němu. Pokud je jeho zápas 2. kola na hřišti, uvolní hřiště a počká.",
     latePairByeLead:
-      "Vyberte dva hráče ze seznamu hráčů ligy. Dvojice dostane volný los a v 1. kole hraje s dvojicí, která ho měla.",
+      "Vyberte dva hráče ze seznamu hráčů ligy. Dvojice nastoupí místo volného losu nejníže nasazené dvojice, která ho má ({{opponent}}), a v 1. kole hraje proti ní. Pokud je její zápas 2. kola na hřišti, uvolní hřiště a počká.",
     addConfirmBye: "Přidat {{name}} místo volného losu",
-    lateByeDone: "{{name}} je přidán a hraje zápas 1. kola.",
-    lateByeDonePair: "{{name}} jsou přidáni a hrají zápas 1. kola.",
+    lateByeDone: "{{name}} je přidán. V 1. kole hraje proti: {{opponent}}.",
+    lateByeDonePair:
+      "{{name}} jsou přidáni. V 1. kole hrají proti: {{opponent}}.",
   },
   start: {
     title: "Začít vyřazovací část",

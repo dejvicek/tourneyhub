@@ -24,12 +24,12 @@ describe("errorText", () => {
     [
       "en",
       "no_bye_free",
-      "No bye is free any more. A late player takes a bye only until every first-round match has a result.",
+      "No bye is free. A late player plays in place of a bye only until every first-round match has a result.",
     ],
     [
       "cs",
       "no_bye_free",
-      "Žádný volný los už nezbývá. Pozdní hráč může dostat volný los, jen dokud nemají výsledek všechny zápasy 1. kola.",
+      "Žádný volný los není k dispozici. Pozdní hráč může nastoupit místo volného losu, jen dokud nemají výsledek všechny zápasy 1. kola.",
     ],
   ])(
     "shows its own text in %s for %s (FR-047, BR-045)",

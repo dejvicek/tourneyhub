@@ -2168,7 +2168,17 @@ describe("Late and disabled players (screen 12)", () => {
     const sheet = await screen.findByRole("dialog", {
       name: "Add a late player",
     });
-    expect(within(sheet).getByText(/take a bye/)).toBeInTheDocument();
+    // The bye of seed 2, the lowest seed with one, goes (BR-045).
+    const spring = db().tournaments.find((t) => t.id === SPRING_CUP);
+    const seedTwo = spring?.entries.find((e) => e.seed === 2);
+    const holder = shortName(
+      db().players.find((p) => p.id === seedTwo?.player_ids[0])?.name ?? "",
+    );
+    expect(
+      within(sheet).getByText(
+        `From the league's player list. They play in place of the bye of ${holder}, the lowest seed with one, and meet ${holder} in round 1. If the round 2 match of ${holder} is on a field, it leaves the field and waits.`,
+      ),
+    ).toBeInTheDocument();
     expect(
       within(sheet).queryByText("This may be unfair to others"),
     ).not.toBeInTheDocument();
@@ -2178,13 +2188,12 @@ describe("Late and disabled players (screen 12)", () => {
 
     await waitFor(() => {
       expect(screen.getByRole("status")).toHaveTextContent(
-        /was added and plays a round 1 match\./,
+        `was added and plays ${holder} in round 1.`,
       );
     });
     expect(
       screen.queryByRole("button", { name: /^Disable / }),
     ).not.toBeInTheDocument();
-    const spring = db().tournaments.find((t) => t.id === SPRING_CUP);
     const late = spring?.entries.find((e) => e.seed === 7);
     const sides = spring?.rounds[0]?.matches[2]?.sides;
     expect(sides?.map((side) => side.entry_id)).toEqual([
@@ -2214,6 +2223,15 @@ describe("Late and disabled players (screen 12)", () => {
     ).toBeInTheDocument();
   });
 
+  it("shows who is still in and who is knocked out of a knockout (BR-043)", async () => {
+    renderAt(at(paths.lateAndDisabled, SPRING_CUP));
+
+    // 4 v 5 has a result: one of them is out, the other five are still in.
+    expect(await screen.findAllByText("Knocked out.")).toHaveLength(1);
+    expect(screen.getAllByText("Still in.")).toHaveLength(5);
+    expect(screen.queryByText("Playing.")).not.toBeInTheDocument();
+  });
+
   it("says no bye is free once every first-round match has a result (BR-045)", async () => {
     const spring = db().tournaments.find((t) => t.id === SPRING_CUP);
     for (const match of spring?.rounds[0]?.matches ?? []) {
@@ -2221,8 +2239,9 @@ describe("Late and disabled players (screen 12)", () => {
     }
     renderAt(at(paths.lateAndDisabled, SPRING_CUP));
 
+    expect(await screen.findByText("No bye is free")).toBeInTheDocument();
     expect(
-      await screen.findByText(/^No bye is free any more\./),
+      screen.getByText(/^A late player plays in place of a bye only until/),
     ).toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: /^Add a late/ }),

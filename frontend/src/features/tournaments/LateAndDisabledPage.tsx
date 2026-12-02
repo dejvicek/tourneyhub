@@ -10,7 +10,7 @@ import { tournamentQueries } from "@/features/tournaments/api";
 import { useRouteParam } from "@/hooks/useRouteParam";
 
 import { errorText } from "./finals/errorText";
-import { hasFreeBye } from "./finals/lateBye";
+import { freeByeHolder, hasBye, knockedOut } from "./finals/lateBye";
 import { LatePlayerSheet } from "./finals/LatePlayerSheet";
 import { localDate, shortName, useRoster } from "./finals/names";
 import { Notice } from "./finals/Notice";
@@ -96,11 +96,19 @@ function PlayersContent() {
   // FR-047, BR-067: a Singles Swiss or a Monster DYP takes late players, a
   // Doubles Swiss late pairs; a DYP takes none, though its pairs can still be
   // disabled.
-  const takesBye =
+  // BR-045: whose bye a late entry takes, in a Singles or Doubles knockout.
+  const byeHolder =
     knockoutOnly &&
     (data.type === "singles" || data.type === "doubles") &&
-    bracket.data !== undefined &&
-    hasFreeBye(bracket.data);
+    bracket.data !== undefined
+      ? freeByeHolder(bracket.data)
+      : null;
+  const takesBye = byeHolder !== null;
+  const byeOpponent = byeHolder === null ? null : roster.entry(byeHolder);
+  const out =
+    knockoutOnly && bracket.data !== undefined
+      ? knockedOut(bracket.data)
+      : new Set<string>();
   const takesLate = (takesRounds && data.type !== "dyp") || takesBye;
   // A late entry in place of a bye plays round 1 (BR-045).
   const fromRound = takesBye ? 1 : roundsPlayed + 1;
@@ -139,6 +147,18 @@ function PlayersContent() {
     data.entries.filter((e) => e.player_ids.length === 2).map((e) => e.id),
   );
 
+  // BR-045: why no late entry can play in place of a bye now.
+  let noByeBody: string;
+  if (bracket.data !== undefined && hasBye(bracket.data)) {
+    noByeBody = pair
+      ? t("finals.players.noByeBodyPair")
+      : t("finals.players.noByeBody");
+  } else {
+    noByeBody = pair
+      ? t("finals.players.noByeLeftPair")
+      : t("finals.players.noByeLeft");
+  }
+
   const statusLine = (row: (typeof rows)[number], isPair: boolean): string => {
     if (row.state === "disabled") {
       return t("finals.players.disabledSince", {
@@ -156,6 +176,17 @@ function PlayersContent() {
       return isPair
         ? t("finals.players.satOutPair", { round })
         : t("finals.players.satOut", { round });
+    }
+    if (knockoutOnly) {
+      // BR-043: the loser is out of a knockout.
+      if (out.has(row.entry_id)) {
+        return isPair
+          ? t("finals.players.knockedOutPair")
+          : t("finals.players.knockedOut");
+      }
+      return isPair
+        ? t("finals.players.stillInPair")
+        : t("finals.players.stillIn");
     }
     return isPair
       ? t("finals.players.playingPair")
@@ -200,14 +231,15 @@ function PlayersContent() {
           fromRound={fromRound}
           warn={usesBuchholz}
           pair={pair}
-          bye={takesBye}
+          byeOpponent={byeOpponent}
           onAdded={(name) => {
             const round = fromRound;
-            if (takesBye) {
+            if (byeOpponent !== null) {
+              const opponent = byeOpponent;
               setAnnouncement(
                 pair
-                  ? t("finals.players.lateByeDonePair", { name })
-                  : t("finals.players.lateByeDone", { name }),
+                  ? t("finals.players.lateByeDonePair", { name, opponent })
+                  : t("finals.players.lateByeDone", { name, opponent }),
               );
               return;
             }
@@ -223,10 +255,12 @@ function PlayersContent() {
           tone="info"
           title={
             knockoutOnly
-              ? t("finals.players.notAllowedBye")
+              ? t("finals.players.noByeTitle")
               : t("finals.players.notAllowed")
           }
-        />
+        >
+          {knockoutOnly ? noByeBody : undefined}
+        </Notice>
       )}
       <section aria-labelledby="players-heading" className="space-y-2">
         <h2 id="players-heading" className="font-display text-display-section">

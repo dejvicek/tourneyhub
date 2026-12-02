@@ -53,7 +53,7 @@ export const finals = {
     lateEntryNotAllowed: "This tournament takes no late players.",
     playerAlreadyInTournament: "This player is already in the tournament.",
     noByeFree:
-      "No bye is free any more. A late player takes a bye only until every first-round match has a result.",
+      "No bye is free. A late player plays in place of a bye only until every first-round match has a result.",
   },
   place: {
     label: "{{place}}{{suffix}}",
@@ -358,15 +358,26 @@ export const finals = {
       "{{name}} missed {{count}} rounds, which earn nothing. Pairs who meet them later get a lower BH1 and BH2. You can add them anyway.",
     lateDonePair: "{{name}} were added and play from round {{round}}.",
     notAllowed: "This tournament takes no late players.",
-    notAllowedBye:
-      "No bye is free any more. A late player takes a bye only until every first-round match has a result, and only while the player with the bye has not played round 2.",
+    noByeTitle: "No bye is free",
+    noByeBody:
+      "A late player plays in place of a bye only until every first-round match has a result, and only while the player with the bye has not played round 2.",
+    noByeBodyPair:
+      "A late pair plays in place of a bye only until every first-round match has a result, and only while the pair with the bye has not played round 2.",
+    noByeLeft:
+      "A late player can only play in place of a bye, and this bracket has none.",
+    noByeLeftPair:
+      "A late pair can only play in place of a bye, and this bracket has none.",
+    stillIn: "Still in.",
+    stillInPair: "Still in.",
+    knockedOut: "Knocked out.",
+    knockedOutPair: "Knocked out.",
     lateByeLead:
-      "From the league's player list. They take a bye and play the player who had it in round 1.",
+      "From the league's player list. They play in place of the bye of {{opponent}}, the lowest seed with one, and meet {{opponent}} in round 1. If the round 2 match of {{opponent}} is on a field, it leaves the field and waits.",
     latePairByeLead:
-      "Pick two players from the league's player list. The pair takes a bye and plays the pair who had it in round 1.",
+      "Pick two players from the league's player list. The pair plays in place of the bye of {{opponent}}, the lowest seed with one, and meets {{opponent}} in round 1. If the round 2 match of {{opponent}} is on a field, it leaves the field and waits.",
     addConfirmBye: "Add {{name}} in place of a bye",
-    lateByeDone: "{{name}} was added and plays a round 1 match.",
-    lateByeDonePair: "{{name}} were added and play a round 1 match.",
+    lateByeDone: "{{name}} was added and plays {{opponent}} in round 1.",
+    lateByeDonePair: "{{name}} were added and play {{opponent}} in round 1.",
   },
   start: {
     title: "Start the knockout",

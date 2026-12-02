@@ -38,8 +38,11 @@ interface FormProps {
   warn: boolean;
   /** FR-047, BR-030: a Doubles Swiss takes a pair of two players. */
   pair: boolean;
-  /** BR-045: the entry takes a bye of a knockout without a group phase. */
-  bye: boolean;
+  /**
+   * BR-045: in a knockout without a group phase, the entry whose bye the late
+   * entry plays in place of; null for a Swiss or Monster DYP.
+   */
+  byeOpponent: string | null;
   onAdded: (name: string) => void;
 }
 
@@ -63,7 +66,7 @@ function LateForm({
   fromRound,
   warn,
   pair,
-  bye,
+  byeOpponent,
   onAdded,
 }: FormProps) {
   const { t } = useTranslation();
@@ -202,7 +205,7 @@ function LateForm({
           }}
         >
           {name !== undefined &&
-            (bye
+            (byeOpponent !== null
               ? t("finals.players.addConfirmBye", { name })
               : t("finals.players.addConfirm", { name, round: fromRound }))}
           {name === undefined &&
@@ -227,17 +230,18 @@ interface LatePlayerSheetProps extends Omit<FormProps, "onAdded"> {
 /**
  * FR-047, FR-048: add a late player, or in Doubles a late pair, from the
  * league's list, warning when BH makes it unfair; in a knockout without a
- * group phase the entry takes a bye (BR-045).
+ * group phase the entry plays in place of a bye (BR-045).
  */
 export function LatePlayerSheet(props: LatePlayerSheetProps) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
-  const { pair, bye } = props;
+  const { pair, byeOpponent } = props;
   let lead: string;
-  if (bye) {
+  if (byeOpponent !== null) {
+    const opponent = byeOpponent;
     lead = pair
-      ? t("finals.players.latePairByeLead")
-      : t("finals.players.lateByeLead");
+      ? t("finals.players.latePairByeLead", { opponent })
+      : t("finals.players.lateByeLead", { opponent });
   } else {
     lead = pair
       ? t("finals.players.latePairLead", { round: props.fromRound })
