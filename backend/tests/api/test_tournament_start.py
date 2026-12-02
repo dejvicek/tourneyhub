@@ -1121,3 +1121,15 @@ def test_br123_goals_per_game_cannot_change_once_the_tournament_is_finished(
         409,
         {"code": "tournament_not_in_progress", "detail": {"state": "finished"}},
     )
+
+
+def test_br123_goals_per_game_change_in_setup_too(
+    client: TestClient, league: League, headers: dict[str, str], players: list[str]
+) -> None:
+    setup = _setup(client, league, headers, players[:4])
+
+    status, body = _goals(client, league, setup["tournament_id"], headers, 12)
+
+    assert status == 200, body
+    assert body["state"] == "setup"
+    assert body["goals_per_game"] == 12
