@@ -9,6 +9,7 @@ import { fields } from "./en/fields";
 import { finals } from "./en/finals";
 import { leagues } from "./en/leagues";
 import { players } from "./en/players";
+import { privacy } from "./en/privacy";
 import { publicView } from "./en/publicView";
 import { results } from "./en/results";
 import { roundRobin } from "./en/roundRobin";
@@ -28,6 +29,7 @@ export const en = {
   fields,
   results,
   publicView,
+  privacy,
   // play
   roundRobin,
   finals,

@@ -44,6 +44,10 @@ services:
       # The image generates the API types from backend/openapi.json (ADR-008).
       additional_contexts:
         backend: ./backend
+      # The Privacy page's data controller and contact (FR-101), built in.
+      args:
+        VITE_PRIVACY_CONTROLLER: ${VITE_PRIVACY_CONTROLLER:-}
+        VITE_PRIVACY_CONTACT: ${VITE_PRIVACY_CONTACT:-}
     environment:
       SITE_ADDRESS: ${SITE_ADDRESS:?set SITE_ADDRESS in .env}
       # The redirect from HTTP names the published HTTPS port.

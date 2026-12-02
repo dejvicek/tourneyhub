@@ -19,7 +19,10 @@ import { useWaitUntil } from "./useWaitUntil";
 
 type Field = "signupCode" | "email" | "displayName" | "password";
 
-/** Sign-up with the instance's code (FR-001, FR-002); logs in as a login does. */
+/**
+ * Sign-up with the instance's code (FR-001, FR-002); logs in as a login does.
+ * Links to the Privacy page (FR-101).
+ */
 export function SignUpPage() {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
@@ -162,6 +165,15 @@ export function SignUpPage() {
               : t("auth.signUp.submit")}
         </Button>
       </form>
+      <p className="text-body-md">
+        {t("auth.signUp.privacy")}{" "}
+        <Link
+          to={paths.privacy}
+          className="inline-flex min-h-11 items-center font-bold text-primary underline underline-offset-4"
+        >
+          {t("privacy.link")}
+        </Link>
+      </p>
       <p className="text-body-md">
         {t("auth.signUp.haveAccount")}{" "}
         <Link
