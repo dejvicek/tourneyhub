@@ -497,7 +497,9 @@ class TournamentRead(ResponseModel):
 
     `current_phase_id` is the last phase with rounds; `current_phase_done` says
     whether all its matches so far have results. `waiting` lists the matches
-    waiting for a field, in the order they will get one, computed on read.
+    waiting for a field, in the order they will get one, computed on read;
+    `held` lists those of them that are held and take no field by themselves
+    until the organizer places or releases them (FR-092, BR-136).
     `entries` are all the tournament's entries as setup shows them: the main
     entries by seed, then the knockout-stage entries. A tournament in setup has
     no rounds.
@@ -517,6 +519,7 @@ class TournamentRead(ResponseModel):
     rounds: list[RoundRead]
     fields: list[FieldRead]
     waiting: list[UUID]
+    held: list[UUID]
 
 
 class StartProblemRead(ResponseModel):
@@ -633,10 +636,15 @@ class BusyFieldRead(ResponseModel):
 
 
 class WaitingMatchRead(ResponseModel):
-    """A match waiting for a field, in the order it will get one (FR-092)."""
+    """A match waiting for a field, in the order it will get one (FR-092).
+
+    `held`: the organizer took it off its field; it keeps its place but takes
+    no field by itself until it is placed or released (BR-136).
+    """
 
     match_id: UUID
     busy: list[BusyFieldRead]
+    held: bool
 
 
 class PlayStandingRow(ResponseModel):
@@ -679,7 +687,7 @@ class PlayRead(ResponseModel):
     """The running group phase, computed on read (ADR-009, FR-060, FR-092).
 
     `waiting` is the waiting list: requeued matches first, then schedule order
-    (BR-130, BR-132). `standings` are the group phase's, best first: a round
+    (BR-130, BR-132), a held match marked and in its place (BR-136). `standings` are the group phase's, best first: a round
     robin's (BR-101), a Swiss's or a Monster DYP's (BR-072 to BR-074), a
     Monster DYP's one row per player. `group_done` says every group-phase
     match has a result, in a Swiss and a Monster DYP every match of the newest
@@ -703,10 +711,12 @@ class FieldCreate(RequestModel):
 
 
 class PlacementWrite(RequestModel):
-    """A match on a field, or back to waiting when `field_id` is null (FR-093).
+    """A match on a field, or waiting when `field_id` is null (FR-093).
 
     `from_field_id` is the field the screen saw the match on, null when it
     saw it waiting. A match that is elsewhere now is 409 `placement_changed`.
+    A match taken off its field is held; a held match sent to waiting from
+    waiting is released (BR-136).
     """
 
     match_id: UUID
@@ -724,7 +734,8 @@ class PlacementsWrite(RequestModel):
     """Where matches are to be played, the target state (FR-093, ADR-008).
 
     One placement puts a waiting match on a free field, moves a match to a
-    free field, or sends it back to waiting. A swap is two placements: both
+    free field, sends it back to waiting, which holds it, or releases a held
+    match (`field_id` and `from_field_id` both null). A swap is two placements: both
     matches, on fields, with each other's field. Nothing else is allowed
     (422 `placement_not_allowed`). A match or a field named twice is 422
     `validation_failed` (`given_twice`).

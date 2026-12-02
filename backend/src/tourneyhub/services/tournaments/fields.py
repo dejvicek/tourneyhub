@@ -14,6 +14,7 @@ from tourneyhub.engine.fields import (
     HandPlacement,
     MatchSlot,
     fill_fields,
+    held_after,
     next_field_number,
     place_by_hand,
 )
@@ -46,7 +47,8 @@ def _fill_fields(
 ) -> None:
     """Put waiting matches on the free fields (BR-130, BR-131, DATA-MODEL §4.6).
 
-    A requeued match that takes a field is no longer requeued (BR-132).
+    A requeued match that takes a field is no longer requeued (BR-132). A held
+    match takes none (BR-136).
     """
     placements = fill_fields(matches=slots, fields=_field_slots(tournament))
     fields = {field.id: field for field in tournament.fields}
@@ -61,9 +63,10 @@ def _fill_fields(
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class FieldPlacement:
-    """A match placed by hand: on a field, or back to waiting with no field (FR-093).
+    """A match placed by hand: on a field, or waiting with no field (FR-093).
 
     `from_field_id` is the field the screen saw the match on, None for waiting.
+    A waiting match sent to waiting is released (BR-136).
     """
 
     match_id: UUID
@@ -164,8 +167,10 @@ def _check_placements(
     Unknown ids are 404. A match with a result, a match that is not where the
     screen saw it (`from_field_id`) or a field that holds a match the request
     does not name only reach here from a stale screen: 409. A side not known
-    yet, or a bye, is 422 `match_sides_unknown` (BR-091). Of what is left,
-    only the four operations of FR-093 are allowed (`_refuse_other_operations`).
+    yet, or a bye, is 422 `match_sides_unknown` (BR-091). A release of a match
+    that is not held now is 409 `placement_changed` (ADR-008, BR-136). Of what
+    is left, only the five operations of FR-093 are allowed
+    (`_refuse_other_operations`).
     """
     fields = {field.id: field for field in tournament.fields}
     named = {placement.match_id for placement in placements}
@@ -184,6 +189,12 @@ def _check_placements(
     seen = {f.match_id: f.id for f in tournament.fields if f.match_id is not None}
     if any(seen.get(p.match_id) != p.from_field_id for p in placements):
         raise ConflictError(ErrorCode.PLACEMENT_CHANGED)
+    if any(
+        match.held_at is None
+        for match, p in found
+        if p.field_id is None and p.from_field_id is None
+    ):
+        raise ConflictError(ErrorCode.PLACEMENT_CHANGED)
     for placement in placements:
         if placement.field_id is None:
             continue
@@ -198,18 +209,18 @@ def _check_placements(
 
 
 def _refuse_other_operations(placements: Sequence[FieldPlacement]) -> None:
-    """Allow only the four operations of FR-093, else 422 `placement_not_allowed`.
+    """Allow only the five operations of FR-093, else 422 `placement_not_allowed`.
 
     A waiting match on a free field, a match from its field to a free field,
-    a match back to waiting, and a swap of two matches that are both on
-    fields. Replacing the match on a field and a rotation are not allowed
+    a match back to waiting, the release of a held match (waiting to
+    waiting, BR-136), and a swap of two matches that are both on fields. Replacing the match on a field and a rotation are not allowed
     until the PRD decides whether they should exist. A free target field is
     checked before (`field_not_free`), so a single placement only has to
     change something.
     """
     if len(placements) == 1:
         (only,) = placements
-        allowed = only.field_id != only.from_field_id
+        allowed = only.field_id != only.from_field_id or only.field_id is None
     else:
         first, second = placements
         allowed = (
@@ -258,13 +269,17 @@ def place_matches(
     placements: Sequence[FieldPlacement],
     clock: Clock,
 ) -> TournamentView:
-    """Place, move, swap or take off matches by hand, the target state (FR-093).
+    """Place, move, swap, take off or release matches by hand, the target state.
 
     Each named match ends on its named field, or waiting without one; a swap
-    names both matches with their new fields (ADR-008). A field that a match leaves and that is not named takes the
-    next waiting match, but not one this request sends back to waiting: that
-    one waits in schedule order (DATA-MODEL §4.6). The filling never moves a
-    match on a field, so a placement by hand holds until its result (BR-133).
+    names both matches with their new fields (FR-093, ADR-008). A match taken
+    off its field is held (`held_at`, BR-133, BR-136): it keeps its place in
+    schedule order and takes no field by itself. A match placed by hand, or a
+    held match released (sent to waiting from waiting), is no longer held. A
+    field that a match leaves and that is not named takes the next waiting
+    match that is not held, a released one included (DATA-MODEL §4.6). The
+    filling never moves a match on a field, so a placement by hand holds until
+    its result (BR-133).
 
     Refusals: `_check_placements`, then 422 `player_on_another_field` when a
     player would be on two fields at once (BR-131).
@@ -273,21 +288,24 @@ def place_matches(
         session, league_id=league_id, tournament_id=tournament_id, user_id=user_id
     )
     _check_placements(tournament, placements)
+    fields = _field_slots(tournament)
+    hand = [
+        HandPlacement(
+            match_id=MatchId(p.match_id),
+            field_id=None if p.field_id is None else FieldId(p.field_id),
+        )
+        for p in placements
+    ]
     try:
         placed = place_by_hand(
-            matches=_match_slots(tournament),
-            fields=_field_slots(tournament),
-            placements=[
-                HandPlacement(
-                    match_id=MatchId(p.match_id),
-                    field_id=None if p.field_id is None else FieldId(p.field_id),
-                )
-                for p in placements
-            ],
+            matches=_match_slots(tournament), fields=fields, placements=hand
         )
     except EngineError as err:
         raise to_app_error(err) from err
-    _store_fields(session, tournament, placed, clock())
+    now = clock()
+    for match_id, held in held_after(fields=fields, placements=hand).items():
+        _find_match(tournament, match_id)[2].held_at = now if held else None
+    _store_fields(session, tournament, placed, now)
     session.flush()
     return read_tournament(
         session, league_id=league_id, tournament_id=tournament.id, user_id=user_id

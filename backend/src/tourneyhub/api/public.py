@@ -59,7 +59,8 @@ class PublicTournamentRead(ResponseModel):
     A separate allowlist of fields, not a copy of the organizer's whole
     tournament: a field added to TournamentRead must not reach viewers until it
     is added here on purpose. `waiting` lists the matches waiting for a field,
-    in the order they will get one.
+    in the order they will get one; `held` lists those of them the organizer
+    holds, which take no field until placed or released (FR-092, BR-136).
     """
 
     id: UUID
@@ -76,6 +77,7 @@ class PublicTournamentRead(ResponseModel):
     rounds: list[RoundRead]
     fields: list[FieldRead]
     waiting: list[UUID]
+    held: list[UUID]
 
 
 class PublicStandingRow(ResponseModel):
