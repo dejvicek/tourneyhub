@@ -132,7 +132,7 @@ describe("result entry (screens 7 and 7b)", () => {
     await user.click(
       await screen.findByRole(
         "button",
-        { name: "Menu: language and account" },
+        { name: "Tournament menu" },
         { timeout: 3000 },
       ),
     );
@@ -149,7 +149,7 @@ describe("result entry (screens 7 and 7b)", () => {
       expect(runningDyp().goals_per_game).toBe(9);
     });
     await user.click(
-      await screen.findByRole("button", { name: "Menu: language and account" }),
+      await screen.findByRole("button", { name: "Tournament menu" }),
     );
     expect(
       await screen.findByRole("menuitem", { name: "Goals per game: 9" }),

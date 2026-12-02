@@ -121,9 +121,7 @@ describe("D24, D25: the tournament header", () => {
         }),
       ).toBeEnabled();
     });
-    await user.click(
-      screen.getByRole("button", { name: "Menu: language and account" }),
-    );
+    await user.click(screen.getByRole("button", { name: "Tournament menu" }));
     const menu = await screen.findByRole("menu");
     expect(
       within(menu).getByRole("menuitemradio", { name: "English" }),
@@ -132,7 +130,7 @@ describe("D24, D25: the tournament header", () => {
       within(menu).getByRole("menuitemradio", { name: "Čeština" }),
     );
     expect(
-      await screen.findByRole("button", { name: "Nabídka: jazyk a účet" }),
+      await screen.findByRole("button", { name: "Nabídka turnaje" }),
     ).toBeInTheDocument();
     expect(i18n.resolvedLanguage).toBe("cs");
   });
@@ -147,7 +145,7 @@ describe("D24, D25: the tournament header", () => {
       }),
     ).toBeInTheDocument();
     expect(
-      screen.queryByRole("button", { name: "Menu: language and account" }),
+      screen.queryByRole("button", { name: "Tournament menu" }),
     ).not.toBeInTheDocument();
   });
 });
