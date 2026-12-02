@@ -660,6 +660,46 @@ describe("the finals in the fake API", () => {
       });
     });
 
+    it("puts a late player of a knockout in the bye of the lowest seed with one (BR-045)", async () => {
+      const { tournament, playerId } = await outsider(SPRING_CUP);
+      const late = await add(SPRING_CUP, playerId, 1);
+      const first = (await bracket(SPRING_CUP)).rounds[0]?.matches ?? [];
+      expect(first.map((m) => m.sides.map((side) => side.seed))).toEqual([
+        [1, null],
+        [4, 5],
+        [2, 7],
+        [3, 6],
+      ]);
+      expect(first[2]?.state).not.toBe("bye");
+      const after = await dataOf(
+        api.GET(root, { params: { path: base(SPRING_CUP) } }),
+      );
+      expect(after.entries.find((e) => e.id === late.entry_id)?.seed).toBe(
+        tournament.entries.length + 1,
+      );
+    });
+
+    it("answers 422 no_bye_free once every first-round match has a result (BR-045)", async () => {
+      const { playerId } = await outsider(SPRING_CUP);
+      const spring = db().tournaments.find((t) => t.id === SPRING_CUP);
+      for (const match of spring?.rounds[0]?.matches ?? []) {
+        match.outcome ??= "side_1";
+      }
+      await expect(add(SPRING_CUP, playerId, 1)).rejects.toMatchObject({
+        status: 422,
+        code: "no_bye_free",
+      });
+    });
+
+    it("answers 409 round_number_changed in a knockout for any round but 1 (BR-045)", async () => {
+      const { playerId } = await outsider(SPRING_CUP);
+      await expect(add(SPRING_CUP, playerId, 2)).rejects.toMatchObject({
+        status: 409,
+        code: "round_number_changed",
+        detail: { current_round_no: 0 },
+      });
+    });
+
     it("answers 422 wrong_entry_size for one player in a Doubles Swiss", async () => {
       makeDoubles();
       const { tournament, playerId } = await outsider(SWISS);

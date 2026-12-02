@@ -18,6 +18,7 @@ import {
   bracketOf,
   drawKnockoutRounds,
   drawNextRound,
+  freeBye,
   groupPhase,
   highestIdNumber,
   knockoutPhase,
@@ -73,6 +74,71 @@ function refillFields(t: StoredTournament): void {
     t.rounds.flatMap((round) => round.matches).map((m) => [m.id, m]),
   );
   t.fields = fillFields(t.fields, waitingMatches(t.rounds, t.fields), matches);
+}
+
+/**
+ * BR-045: a late entry of a Singles or Doubles knockout without a group
+ * phase takes a bye; the refusals in the backend's order.
+ */
+function lateIntoBye(
+  t: StoredTournament,
+  playerIds: string[],
+  fromRoundNo: number,
+) {
+  if (t.type !== "singles" && t.type !== "doubles") {
+    return apiError(422, "late_entry_not_allowed", { type: t.type });
+  }
+  const size = t.type === "doubles" ? 2 : 1;
+  if (playerIds.length !== size) {
+    return apiError(422, "wrong_entry_size", { expected: size });
+  }
+  const playing = playerIds.find((id) =>
+    t.entries.some((e) => e.player_ids.includes(id)),
+  );
+  if (playing !== undefined) {
+    return apiError(422, "player_already_in_tournament", {
+      player_id: playing,
+    });
+  }
+  if (fromRoundNo !== 1) {
+    return apiError(409, "round_number_changed", { current_round_no: 0 });
+  }
+  const match = freeBye(t);
+  if (match === null) {
+    return apiError(422, "no_bye_free");
+  }
+  const entry = {
+    id: idFactory()(),
+    stage: "main" as const,
+    kind: size === 2 ? ("pair" as const) : ("player" as const),
+    seed: Math.max(0, ...t.entries.map((e) => e.seed ?? 0)) + 1,
+    player_ids: playerIds,
+    is_disabled: false,
+    is_top_player: false,
+  };
+  t.entries.push(entry);
+  const bye = match.sides.findIndex((side) => side.is_bye);
+  match.sides[bye === 0 ? 0 : 1] = {
+    entry_id: entry.id,
+    player_ids: playerIds,
+    is_bye: false,
+  };
+  match.outcome = null;
+  syncBracket(t);
+  // A match whose side waits again leaves its field (BR-130).
+  const matches = new Map(
+    t.rounds.flatMap((round) => round.matches).map((m) => [m.id, m]),
+  );
+  t.fields = t.fields.map((field) =>
+    field.match_id !== null &&
+    matches
+      .get(field.match_id)
+      ?.sides.some((side) => !side.is_bye && side.player_ids.length === 0)
+      ? { ...field, match_id: null }
+      : field,
+  );
+  refillFields(t);
+  return need(participant(t, entry.id));
 }
 
 function roundIsComplete(t: StoredTournament): boolean {
@@ -341,6 +407,9 @@ export const finalsHandlers = [
         return apiError(409, "tournament_not_in_progress", { state: t.state });
       }
       const group = groupPhase(t);
+      if (!group && knockoutPhase(t)) {
+        return lateIntoBye(t, playerIds, body.from_round_no);
+      }
       if (!group || !usesRounds(t)) {
         return apiError(422, "format_not_supported", {
           format: group?.format ?? null,
