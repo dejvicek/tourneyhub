@@ -15,7 +15,7 @@ export const shell = {
   copyShareLink: "Copy share link",
   shareLinkCopied: "Share link copied",
   shareLinkFailed: "The link could not be copied",
-  shareLinkConfirmed: "Confirmed. The share link is ready to copy or open.",
+  shareLinkConfirmed: "Confirmed. Tap again to copy the link.",
   shareLinkConfirmFailed: "The confirmation was not saved. Try again.",
   // FR-102: asked once per league, before its share link is first shown.
   confirmShare: {

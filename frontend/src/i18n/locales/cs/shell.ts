@@ -16,8 +16,7 @@ export const shell: CsMessages<Messages["shell"]> = {
   copyShareLink: "Kopírovat odkaz ke sdílení",
   shareLinkCopied: "Odkaz ke sdílení je zkopírovaný",
   shareLinkFailed: "Odkaz se nepodařilo zkopírovat",
-  shareLinkConfirmed:
-    "Potvrzeno. Odkaz ke sdílení teď můžete zkopírovat nebo otevřít.",
+  shareLinkConfirmed: "Potvrzeno. Odkaz zkopírujete dalším klepnutím.",
   shareLinkConfirmFailed: "Potvrzení se neuložilo. Zkuste to znovu.",
   confirmShare: {
     title: "Než odkaz nasdílíte",

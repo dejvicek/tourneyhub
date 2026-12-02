@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { generatePath, Link } from "react-router";
+import { generatePath, Link, useNavigate } from "react-router";
 
 import { DocumentTitle } from "@/components/DocumentTitle";
 import { PageFallback } from "@/components/PageFallback";
@@ -10,10 +10,7 @@ import { useRouteParam } from "@/hooks/useRouteParam";
 import { paths } from "@/lib/paths";
 
 import { leagueQueries } from "./api";
-import {
-  type ConfirmOutcome,
-  ConfirmShareLinkDialog,
-} from "./ConfirmShareLinkDialog";
+import { ConfirmShareLinkDialog } from "./ConfirmShareLinkDialog";
 import { CopyShareLink } from "./CopyShareLink";
 import { DeleteLeague } from "./DeleteLeague";
 import { LeagueDetailsForm } from "./LeagueDetailsForm";
@@ -108,7 +105,8 @@ const linkClass =
 
 /**
  * The viewer's link (FR-070). Until the organizer confirms FR-102 it is a
- * button that asks for the confirmation, so the link is not shown before.
+ * button that asks for the confirmation, so the link is not shown before;
+ * a successful confirmation opens the viewer, as the link would.
  */
 function OpenShareLink({
   leagueId,
@@ -120,16 +118,15 @@ function OpenShareLink({
   confirmed: boolean;
 }) {
   const { t } = useTranslation();
+  const navigate = useNavigate();
   const [asking, setAsking] = useState(false);
-  const [outcome, setOutcome] = useState<ConfirmOutcome | null>(null);
+  const [failed, setFailed] = useState(false);
+  const viewer = generatePath(paths.publicLeague, { shareToken });
 
   return (
     <div className="space-y-1">
       {confirmed ? (
-        <Link
-          to={generatePath(paths.publicLeague, { shareToken })}
-          className={linkClass}
-        >
+        <Link to={viewer} className={linkClass}>
           {t("leagues.settings.share.open")}
         </Link>
       ) : (
@@ -137,7 +134,7 @@ function OpenShareLink({
           type="button"
           className={linkClass}
           onClick={() => {
-            setOutcome(null);
+            setFailed(false);
             setAsking(true);
           }}
         >
@@ -148,13 +145,18 @@ function OpenShareLink({
         leagueId={leagueId}
         open={asking}
         onOpenChange={setAsking}
-        onSettled={setOutcome}
+        onSettled={(outcome) => {
+          if (outcome === "confirmed") {
+            void navigate(viewer);
+          } else {
+            setFailed(true);
+          }
+        }}
       />
       {/* Kept from before the question until its outcome is announced. */}
-      {(!confirmed || outcome !== null) && (
+      {!confirmed && (
         <p role="status" className="text-caption text-muted-foreground">
-          {outcome === "confirmed" && t("shell.shareLinkConfirmed")}
-          {outcome === "confirmFailed" && t("shell.shareLinkConfirmFailed")}
+          {failed && t("shell.shareLinkConfirmFailed")}
         </p>
       )}
     </div>

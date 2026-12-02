@@ -20,8 +20,8 @@ export type ConfirmOutcome = "confirmed" | "confirmFailed";
 /**
  * FR-102: before the league's share link is first shown, the organizer
  * confirms that the players know the link makes their names and results
- * public. The link is not copied in the same tap: the league reloads with the
- * confirmation, and the next tap copies or opens it.
+ * public. Once the confirmation is saved, the caller does what the organizer
+ * tapped: copies or opens the link.
  */
 export function ConfirmShareLinkDialog({
   leagueId,

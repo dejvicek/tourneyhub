@@ -2,7 +2,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { generatePath } from "react-router";
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { i18n } from "@/i18n";
 import { paths } from "@/lib/paths";
@@ -41,7 +41,11 @@ describe("FR-102: the share link's confirmation", () => {
     }
   });
 
-  it("FR-102: the first copy asks first, sends the confirmation, and the next tap copies", async () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("FR-102: the first copy asks first, sends the confirmation, then copies", async () => {
     const user = userEvent.setup();
     renderAt(settings);
 
@@ -63,11 +67,8 @@ describe("FR-102: the share link's confirmation", () => {
 
     await user.click(within(dialog).getByRole("button", { name: "Confirm" }));
 
-    expect(
-      await screen.findAllByText(
-        "Confirmed. The share link is ready to copy or open.",
-      ),
-    ).not.toHaveLength(0);
+    expect(await screen.findByText("Share link copied")).toBeInTheDocument();
+    expect(await navigator.clipboard.readText()).toBe(leagueLink);
     expect(confirmedAt()).not.toBeNull();
     expect(
       await screen.findByRole("link", { name: "Open the viewer" }),
@@ -76,11 +77,32 @@ describe("FR-102: the share link's confirmation", () => {
       generatePath(paths.publicLeague, { shareToken: TEST_SHARE_TOKEN }),
     );
 
+    await navigator.clipboard.writeText("");
     await user.click(screen.getByRole("button", { name: "Copy share link" }));
 
-    expect(await screen.findByText("Share link copied")).toBeInTheDocument();
     expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
-    expect(await navigator.clipboard.readText()).toBe(leagueLink);
+    await waitFor(async () => {
+      expect(await navigator.clipboard.readText()).toBe(leagueLink);
+    });
+  });
+
+  it("FR-102: confirming from Open the viewer opens it", async () => {
+    const user = userEvent.setup();
+    const view = renderAt(settings);
+
+    await user.click(await enabledButton("Open the viewer"));
+    await user.click(
+      within(await screen.findByRole("alertdialog")).getByRole("button", {
+        name: "Confirm",
+      }),
+    );
+
+    await waitFor(() => {
+      expect(view.state.location.pathname).toBe(
+        generatePath(paths.publicLeague, { shareToken: TEST_SHARE_TOKEN }),
+      );
+    });
+    expect(confirmedAt()).not.toBeNull();
   });
 
   it("FR-102: cancelling keeps the link hidden and the league unconfirmed", async () => {
@@ -127,7 +149,7 @@ describe("FR-102: the share link's confirmation", () => {
     expect(await screen.findByRole("alertdialog")).toBeInTheDocument();
   });
 
-  it("FR-102: the tournament's share button asks first too", async () => {
+  it("FR-102: the tournament's share button asks first too, then copies", async () => {
     const user = userEvent.setup();
     const running = db().tournaments.find((t) => t.state === "in_progress");
     const tournamentId = running?.id ?? "";
@@ -135,24 +157,14 @@ describe("FR-102: the share link's confirmation", () => {
       generatePath(paths.schedule, { leagueId: TEST_LEAGUE_ID, tournamentId }),
     );
 
-    const share = await enabledButton("Copy this tournament's share link");
-    await user.click(share);
+    await user.click(await enabledButton("Copy this tournament's share link"));
     await user.click(
       within(await screen.findByRole("alertdialog")).getByRole("button", {
         name: "Confirm",
       }),
     );
-    await waitFor(() => {
-      expect(confirmedAt()).not.toBeNull();
-    });
-    await waitFor(() => {
-      expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
-    });
-
-    await user.click(share);
 
     expect(await screen.findByText("Share link copied")).toBeInTheDocument();
-    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
     expect(await navigator.clipboard.readText()).toBe(
       new URL(
         generatePath(paths.publicTournament, {
@@ -162,6 +174,38 @@ describe("FR-102: the share link's confirmation", () => {
         location.origin,
       ).href,
     );
+    expect(confirmedAt()).not.toBeNull();
+  });
+
+  it("FR-102: a copy the browser refuses after the confirmation says to tap again, visibly", async () => {
+    const user = userEvent.setup();
+    const running = db().tournaments.find((t) => t.state === "in_progress");
+    renderAt(
+      generatePath(paths.schedule, {
+        leagueId: TEST_LEAGUE_ID,
+        tournamentId: running?.id ?? "",
+      }),
+    );
+    const share = await enabledButton("Copy this tournament's share link");
+    await user.click(share);
+    vi.spyOn(navigator.clipboard, "writeText").mockRejectedValueOnce(
+      new DOMException("Not allowed", "NotAllowedError"),
+    );
+    await user.click(
+      within(await screen.findByRole("alertdialog")).getByRole("button", {
+        name: "Confirm",
+      }),
+    );
+
+    const message = await screen.findByText(
+      "Confirmed. Tap again to copy the link.",
+    );
+    expect(message).not.toHaveClass("sr-only");
+
+    await user.click(share);
+
+    expect(await screen.findByText("Share link copied")).toBeInTheDocument();
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
   });
 
   it("FR-102: a confirmed league copies without asking", async () => {
