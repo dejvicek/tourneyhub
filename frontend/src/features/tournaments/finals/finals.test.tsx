@@ -14,6 +14,7 @@ import { i18n } from "@/i18n";
 import { paths } from "@/lib/paths";
 import { TEST_LEAGUE_ID, testId } from "@/test/fake/ids";
 import { db, tournamentRead } from "@/test/fake/store";
+import { inLanguage } from "@/test/inLanguage";
 import { stubViewport } from "@/test/media";
 import { renderAt } from "@/test/renderApp";
 import { server } from "@/test/server";
@@ -503,7 +504,7 @@ describe("Knockout in Lord have mercy (screen 9, BR-155)", () => {
   });
 
   it("draws the next round in Czech with Czech plurals (BR-140)", async () => {
-    await i18n.changeLanguage("cs");
+    await inLanguage("cs");
     const queryClient = new QueryClient({
       defaultOptions: { queries: { retry: false } },
     });
@@ -668,7 +669,7 @@ describe("Knockout in Lord have mercy (screen 9, BR-155)", () => {
   });
 
   it("says in Czech that one player left, and the plural for two (BR-149)", async () => {
-    await i18n.changeLanguage("cs");
+    await inLanguage("cs");
     await withLeft(1);
     renderAt(knockoutPath());
 
@@ -1067,7 +1068,7 @@ describe("Knockout in Lord have mercy (screen 9, BR-155)", () => {
     );
 
     it("names several players of a refused pick in Czech (FR-049)", async () => {
-      await i18n.changeLanguage("cs");
+      await inLanguage("cs");
       const { leaving, candidates } = await oneLeft();
       const other = candidates[0] ?? "";
       server.use(
@@ -1142,7 +1143,7 @@ describe("Knockout in Lord have mercy (screen 9, BR-155)", () => {
     });
 
     it("says it in Czech (FR-049, BR-151)", async () => {
-      await i18n.changeLanguage("cs");
+      await inLanguage("cs");
       const user = userEvent.setup();
       renderAt(knockoutPath());
       await user.click(await screen.findByRole("button", { name: "Hráči" }));
@@ -1652,7 +1653,7 @@ describe("Finished in Lord have mercy (screen 10, BR-145)", () => {
   });
 
   it("says it in Czech before the third-place match (BR-151)", async () => {
-    await i18n.changeLanguage("cs");
+    await inLanguage("cs");
     const { name } = lordHaveMercyPlaces("thirdPlace");
     renderAt(at(paths.finished, LHM));
 
@@ -1664,7 +1665,7 @@ describe("Finished in Lord have mercy (screen 10, BR-145)", () => {
   });
 
   it("says it in Czech (BR-151)", async () => {
-    await i18n.changeLanguage("cs");
+    await inLanguage("cs");
     const { name } = lordHaveMercyPlaces("replaced");
     renderAt(at(paths.finished, LHM));
 
@@ -2073,7 +2074,7 @@ describe("Between rounds (screen 11)", () => {
   });
 
   it("is written in Czech with Czech plurals", async () => {
-    await i18n.changeLanguage("cs");
+    await inLanguage("cs");
     renderAt(at(paths.betweenRounds, MONSTER));
 
     expect(await screen.findByText(/15 hráčů/)).toBeInTheDocument();
@@ -2319,7 +2320,7 @@ describe("Late and disabled players (screen 12)", () => {
   });
 
   it("orders players level on points by name in the chosen language (FR-081)", async () => {
-    await i18n.changeLanguage("cs");
+    await inLanguage("cs");
     // Czech puts Č, Ř, Š and Ž after their base letters and "Ch" after H.
     const czechOrder = [
       "Cyril",
@@ -2434,7 +2435,7 @@ describe("Late and disabled players (screen 12)", () => {
   });
 
   it("speaks of a pair in Czech when disabling one (FR-044)", async () => {
-    await i18n.changeLanguage("cs");
+    await inLanguage("cs");
     const swiss = db().tournaments.find((t) => t.id === SWISS);
     const outsider = db().players.find(
       (p) => !swiss?.entries.some((e) => e.player_ids.includes(p.id)),
@@ -3015,7 +3016,7 @@ describe("Season standings", () => {
   });
 
   it("is written in Czech with Czech plurals", async () => {
-    await i18n.changeLanguage("cs");
+    await inLanguage("cs");
     renderAt(generatePath(paths.seasonStandings, { leagueId: TEST_LEAGUE_ID }));
 
     expect(

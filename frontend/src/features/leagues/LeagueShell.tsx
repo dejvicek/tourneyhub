@@ -33,7 +33,13 @@ import { cn } from "@/lib/utils";
  * in the sidebar's user area on a desktop, in the header on a phone or
  * tablet.
  */
-export function LeagueShell({ account }: { account?: ReactNode }) {
+export function LeagueShell({
+  account,
+  languageSwitch = <LanguageSwitch />,
+}: {
+  account?: ReactNode;
+  languageSwitch?: ReactNode;
+}) {
   const { t } = useTranslation();
   const layout = useLayout();
   const inTournament = hidesLeagueChrome(useMatches());
@@ -68,7 +74,7 @@ export function LeagueShell({ account }: { account?: ReactNode }) {
             >
               {t("app.name")}
             </Link>
-            <LanguageSwitch />
+            {languageSwitch}
           </div>
           <LeagueSwitcher
             leagueId={leagueId}
@@ -120,7 +126,7 @@ export function LeagueShell({ account }: { account?: ReactNode }) {
               <span className="sr-only">{t("shell.switchLeague")}</span>
             </LeagueSwitcher>
             <div className="flex shrink-0 items-center gap-2">
-              <LanguageSwitch />
+              {languageSwitch}
               {account}
             </div>
           </div>

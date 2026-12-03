@@ -15,9 +15,10 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { MoreIcon } from "@/components/ui/icons";
 import { AccountMenuItems } from "@/features/auth/AccountMenu";
+import { useChangeLanguage } from "@/features/auth/useChangeLanguage";
 import { setupMutations } from "@/features/tournaments/api";
 import { GoalsPerGameSheet } from "@/features/tournaments/GoalsPerGameSheet";
-import { isLanguage, LANGUAGES, rememberLanguage } from "@/i18n/language";
+import { isLanguage, LANGUAGES } from "@/i18n/language";
 
 interface TournamentMenuProps {
   /** The phone has no league header, so the menu also carries language and account. */
@@ -41,6 +42,7 @@ export function TournamentMenu({
   backToSetup,
 }: TournamentMenuProps) {
   const { t, i18n } = useTranslation();
+  const changeLanguage = useChangeLanguage();
   const [goalsOpen, setGoalsOpen] = useState(false);
   // The tournament's guard opens the setup review once the tournament is back
   // in setup (TournamentGuard).
@@ -100,8 +102,7 @@ export function TournamentMenu({
                 value={current}
                 onValueChange={(language) => {
                   if (isLanguage(language)) {
-                    rememberLanguage(language);
-                    void i18n.changeLanguage(language);
+                    changeLanguage(language);
                   }
                 }}
               >

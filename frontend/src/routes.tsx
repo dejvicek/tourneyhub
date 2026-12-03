@@ -14,6 +14,7 @@ import { AppShell } from "@/components/AppShell";
 import { NotFoundPage } from "@/components/NotFoundPage";
 import { PageFallback } from "@/components/PageFallback";
 import { RouteError } from "@/components/RouteError";
+import { AccountLanguageSwitch } from "@/features/auth/AccountLanguageSwitch";
 import { AccountMenu } from "@/features/auth/AccountMenu";
 import {
   redirectIfSignedIn,
@@ -39,7 +40,12 @@ export const routes: RouteObject[] = [
     ErrorBoundary: RouteError,
     children: [
       {
-        element: <AppShell account={<AccountMenu />} />,
+        element: (
+          <AppShell
+            account={<AccountMenu />}
+            languageSwitch={<AccountLanguageSwitch />}
+          />
+        ),
         children: [
           { index: true, Component: HomePage },
           {
@@ -123,7 +129,14 @@ export const routes: RouteObject[] = [
         lazy: async () => {
           const { LeagueShell } =
             await import("@/features/leagues/LeagueShell");
-          return { element: <LeagueShell account={<AccountMenu />} /> };
+          return {
+            element: (
+              <LeagueShell
+                account={<AccountMenu />}
+                languageSwitch={<AccountLanguageSwitch />}
+              />
+            ),
+          };
         },
         ErrorBoundary: RouteError,
         children: [

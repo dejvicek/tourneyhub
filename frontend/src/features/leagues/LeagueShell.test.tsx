@@ -7,6 +7,7 @@ import { i18n } from "@/i18n";
 import { paths } from "@/lib/paths";
 import { TEST_LEAGUE_ID, TEST_SHARE_TOKEN } from "@/test/fake/ids";
 import { createSeed } from "@/test/fake/seed";
+import { inLanguage } from "@/test/inLanguage";
 import { stubViewport } from "@/test/media";
 import { renderAt } from "@/test/renderApp";
 
@@ -120,7 +121,7 @@ describe("LeagueShell", () => {
   });
 
   it("shows the league's screens in Czech", async () => {
-    await i18n.changeLanguage("cs");
+    await inLanguage("cs");
     renderAt(tournaments);
 
     const nav = await screen.findByRole("navigation", {

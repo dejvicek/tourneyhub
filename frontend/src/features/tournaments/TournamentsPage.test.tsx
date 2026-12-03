@@ -7,6 +7,7 @@ import { i18n } from "@/i18n";
 import { paths } from "@/lib/paths";
 import { TEST_LEAGUE_ID } from "@/test/fake/ids";
 import { route } from "@/test/fake/route";
+import { inLanguage } from "@/test/inLanguage";
 import { stubViewport } from "@/test/media";
 import { renderAt } from "@/test/renderApp";
 import { server } from "@/test/server";
@@ -175,7 +176,7 @@ describe("the tournament list (screen 1)", () => {
   });
 
   it("shows the Czech plural of the players picked", async () => {
-    await i18n.changeLanguage("cs");
+    await inLanguage("cs");
     await pickPlayers(await createDraft({ name: "Pátek" }), 12);
     await pickPlayers(await createDraft({ name: "Sobota" }), 3);
     await pickPlayers(await createDraft({ name: "Neděle" }), 2);

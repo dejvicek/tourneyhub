@@ -8,6 +8,7 @@ import { i18n } from "@/i18n";
 import { paths } from "@/lib/paths";
 import { TEST_LEAGUE_ID, TEST_SHARE_TOKEN } from "@/test/fake/ids";
 import { db, findLeague } from "@/test/fake/store";
+import { inLanguage } from "@/test/inLanguage";
 import { renderAt } from "@/test/renderApp";
 import { server } from "@/test/server";
 
@@ -223,7 +224,7 @@ describe("FR-102: the share link's confirmation", () => {
   });
 
   it("FR-102: asks in Czech", async () => {
-    await i18n.changeLanguage("cs");
+    await inLanguage("cs");
     const user = userEvent.setup();
     renderAt(settings);
 
