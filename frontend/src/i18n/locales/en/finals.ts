@@ -369,13 +369,13 @@ export const finals = {
     latePairMore:
       "To add several pairs, pick two players, tap “Add another pair” and pick the next two. They all join in one step.",
     lateByeMore_one:
-      "Up to {{count}} late player can join at once: each next one takes the bye of the next-lowest seed with one.",
+      "Up to {{count}} late player can join at once. They get the next seeds by league ranking and take the byes of the lowest seeds; the bracket then shows who takes which bye.",
     lateByeMore_other:
-      "Up to {{count}} late players can join at once: each next one takes the bye of the next-lowest seed with one.",
+      "Up to {{count}} late players can join at once. They get the next seeds by league ranking and take the byes of the lowest seeds; the bracket then shows who takes which bye.",
     latePairByeMore_one:
-      "Up to {{count}} late pair can join at once: each next one takes the bye of the next-lowest seed with one.",
+      "Up to {{count}} late pair can join at once. They get the next seeds by league ranking and take the byes of the lowest seeds; the bracket then shows who takes which bye.",
     latePairByeMore_other:
-      "Up to {{count}} late pairs can join at once: each next one takes the bye of the next-lowest seed with one.",
+      "Up to {{count}} late pairs can join at once. They get the next seeds by league ranking and take the byes of the lowest seeds; the bracket then shows who takes which bye.",
     latePairsMade_one: "{{count}} pair ready",
     latePairsMade_other: "{{count}} pairs ready",
     anotherPair: "Add another pair",
