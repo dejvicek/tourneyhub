@@ -1176,31 +1176,36 @@
         "title": "Language",
         "type": "string"
       },
-      "LateEntryWrite": {
+      "LateEntriesWrite": {
         "additionalProperties": false,
-        "description": "Add a late entry to a running Swiss or Monster DYP, or into a bye (FR-047).\n\nBR-045, BR-067. `player_ids` is the entry: one player, or in Doubles a\npair of two different players (BR-030); no player twice (`given_twice`).\n`from_round_no` is the round the entry is expected to start in: the newest\ngroup round's number plus one, or 1 in a knockout without a group phase\n(ADR-008).",
+        "description": "Add late entries to a running Swiss or Monster DYP, or into byes (FR-047).\n\nBR-045, BR-067. `entries` are the entries that join together, all or\nnone: each one player, or in Doubles a pair of two different players\n(BR-030); no player twice in the request (`given_twice`). `from_round_no`\nis the round the entries are expected to start in: the newest group\nround's number plus one, or 1 in a knockout without a group phase\n(ADR-008).",
         "properties": {
+          "entries": {
+            "items": {
+              "items": {
+                "format": "uuid",
+                "type": "string"
+              },
+              "maxItems": 2,
+              "minItems": 1,
+              "type": "array"
+            },
+            "maxItems": 1000,
+            "minItems": 1,
+            "title": "Entries",
+            "type": "array"
+          },
           "from_round_no": {
             "minimum": 1.0,
             "title": "From Round No",
             "type": "integer"
-          },
-          "player_ids": {
-            "items": {
-              "format": "uuid",
-              "type": "string"
-            },
-            "maxItems": 2,
-            "minItems": 1,
-            "title": "Player Ids",
-            "type": "array"
           }
         },
         "required": [
-          "player_ids",
+          "entries",
           "from_round_no"
         ],
-        "title": "LateEntryWrite",
+        "title": "LateEntriesWrite",
         "type": "object"
       },
       "LeagueCreate": {
@@ -7908,8 +7913,8 @@
     },
     "/api/v1/leagues/{league_id}/tournaments/{tournament_id}/entries": {
       "post": {
-        "description": "Add a late player or pair to a Swiss or Monster DYP, or into a bye (FR-047).\n\nBR-045, BR-067. `player_ids` is one player, or in Doubles a pair of two. The\nplayers come from the league's list; the entry starts on 0 points and is\ndrawn from the next round on, also while a round is in play. Missed rounds\nearn nothing and count as sit-outs for the sit-out order only.\n`from_round_no` must be the newest group round's number plus one, else 409\n`round_number_changed` with `current_round_no`. An unknown player is 404\n`player_not_found`, a removed one 409 `player_removed`; a closed season is\n409 `season_closed`, a tournament not in progress 409\n`tournament_not_in_progress`. A group phase that is not a Swiss or Monster\nDYP is 422 `format_not_supported`, a started knockout 422\n`group_phase_locked`, a DYP 422 `late_entry_not_allowed`, a number of\nplayers the type does not enter 422 `wrong_entry_size` with `expected`,\nand a player already picked 422 `player_already_in_tournament`.\n\nA Singles or Doubles knockout without a group phase takes a late entry only\nin place of a bye (BR-045), with `from_round_no` 1 (else 409\n`round_number_changed` with `current_round_no` 0): the entry gets the next\nseed and the bye of the lowest-seeded entry that has one and no\nsecond-round result, and the two play a normal first-round match. Once\nevery first-round match has a result, or no such bye is left, it is 422\n`no_bye_free`; a DYP knockout is 422 `late_entry_not_allowed`.",
-        "operationId": "add_late_entry",
+        "description": "Add late players or pairs to a Swiss or Monster DYP, or into byes (FR-047).\n\nBR-045, BR-067. Several entries join in one step, all or none: any\nrefusal adds nobody. Each entry of `entries` is one player, or in Doubles\na pair of two. The players come from the league's list; the entries start\non 0 points and are drawn from the next round on, also while a round is in\nplay. Missed rounds earn nothing and count as sit-outs for the sit-out\norder only. In a Swiss the entries get the next seeds, in the order of\nthe league ranking as of now (BR-021). The answer lists the new entries\nin seed order. `from_round_no` must be the newest group round's number\nplus one, else 409 `round_number_changed` with `current_round_no`. An\nunknown player is 404 `player_not_found`, a removed one 409\n`player_removed`; a closed season is 409 `season_closed`, a tournament\nnot in progress 409 `tournament_not_in_progress`. A group phase that is\nnot a Swiss or Monster DYP is 422 `format_not_supported`, a started\nknockout 422 `group_phase_locked`, a DYP 422 `late_entry_not_allowed`, an\nentry of a number of players the type does not enter 422\n`wrong_entry_size` with `expected`, and a player already picked 422\n`player_already_in_tournament`.\n\nA Singles or Doubles knockout without a group phase takes late entries\nonly in place of byes (BR-045), with `from_round_no` 1 (else 409\n`round_number_changed` with `current_round_no` 0): the entries get the\nnext seeds and the byes of the lowest-seeded entries that have one and no\nsecond-round result, the best-ranked entry the lowest seed's, and each\nplays a normal first-round match. Once every first-round match has a\nresult, or fewer such byes are left than entries come, it is 422\n`no_bye_free` with `free`, the byes free now; a DYP knockout is 422\n`late_entry_not_allowed`.",
+        "operationId": "add_late_entries",
         "parameters": [
           {
             "in": "path",
@@ -7936,7 +7941,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/LateEntryWrite"
+                "$ref": "#/components/schemas/LateEntriesWrite"
               }
             }
           },
@@ -7947,7 +7952,11 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ParticipantRead"
+                  "items": {
+                    "$ref": "#/components/schemas/ParticipantRead"
+                  },
+                  "title": "Response Add Late Entries",
+                  "type": "array"
                 }
               }
             },
@@ -7999,7 +8008,7 @@
             "HTTPBearer": []
           }
         ],
-        "summary": "Add Late Entry",
+        "summary": "Add Late Entries",
         "tags": [
           "tournaments"
         ]

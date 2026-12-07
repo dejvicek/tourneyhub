@@ -14,7 +14,7 @@ from tourneyhub.api.tournament_models import (
     FinishWrite,
     GoalsPerGameWrite,
     HalvesWrite,
-    LateEntryWrite,
+    LateEntriesWrite,
     MatchRead,
     PairsWrite,
     ParticipantRead,
@@ -948,45 +948,51 @@ def set_entry_disabled(
     status_code=HTTPStatus.CREATED,
     responses=_WRITE_ERRORS,
 )
-def add_late_entry(
+def add_late_entries(
     league_id: UUID,
     tournament_id: UUID,
-    body: LateEntryWrite,
+    body: LateEntriesWrite,
     session: SessionDep,
     user: CurrentUserDep,
     clock: ClockDep,
-) -> ParticipantRead:
-    """Add a late player or pair to a Swiss or Monster DYP, or into a bye (FR-047).
+) -> list[ParticipantRead]:
+    """Add late players or pairs to a Swiss or Monster DYP, or into byes (FR-047).
 
-    BR-045, BR-067. `player_ids` is one player, or in Doubles a pair of two. The
-    players come from the league's list; the entry starts on 0 points and is
-    drawn from the next round on, also while a round is in play. Missed rounds
-    earn nothing and count as sit-outs for the sit-out order only.
-    `from_round_no` must be the newest group round's number plus one, else 409
-    `round_number_changed` with `current_round_no`. An unknown player is 404
-    `player_not_found`, a removed one 409 `player_removed`; a closed season is
-    409 `season_closed`, a tournament not in progress 409
-    `tournament_not_in_progress`. A group phase that is not a Swiss or Monster
-    DYP is 422 `format_not_supported`, a started knockout 422
-    `group_phase_locked`, a DYP 422 `late_entry_not_allowed`, a number of
-    players the type does not enter 422 `wrong_entry_size` with `expected`,
-    and a player already picked 422 `player_already_in_tournament`.
+    BR-045, BR-067. Several entries join in one step, all or none: any
+    refusal adds nobody. Each entry of `entries` is one player, or in Doubles
+    a pair of two. The players come from the league's list; the entries start
+    on 0 points and are drawn from the next round on, also while a round is in
+    play. Missed rounds earn nothing and count as sit-outs for the sit-out
+    order only. In a Swiss the entries get the next seeds, in the order of
+    the league ranking as of now (BR-021). The answer lists the new entries
+    in seed order. `from_round_no` must be the newest group round's number
+    plus one, else 409 `round_number_changed` with `current_round_no`. An
+    unknown player is 404 `player_not_found`, a removed one 409
+    `player_removed`; a closed season is 409 `season_closed`, a tournament
+    not in progress 409 `tournament_not_in_progress`. A group phase that is
+    not a Swiss or Monster DYP is 422 `format_not_supported`, a started
+    knockout 422 `group_phase_locked`, a DYP 422 `late_entry_not_allowed`, an
+    entry of a number of players the type does not enter 422
+    `wrong_entry_size` with `expected`, and a player already picked 422
+    `player_already_in_tournament`.
 
-    A Singles or Doubles knockout without a group phase takes a late entry only
-    in place of a bye (BR-045), with `from_round_no` 1 (else 409
-    `round_number_changed` with `current_round_no` 0): the entry gets the next
-    seed and the bye of the lowest-seeded entry that has one and no
-    second-round result, and the two play a normal first-round match. Once
-    every first-round match has a result, or no such bye is left, it is 422
-    `no_bye_free`; a DYP knockout is 422 `late_entry_not_allowed`.
+    A Singles or Doubles knockout without a group phase takes late entries
+    only in place of byes (BR-045), with `from_round_no` 1 (else 409
+    `round_number_changed` with `current_round_no` 0): the entries get the
+    next seeds and the byes of the lowest-seeded entries that have one and no
+    second-round result, the best-ranked entry the lowest seed's, and each
+    plays a normal first-round match. Once every first-round match has a
+    result, or fewer such byes are left than entries come, it is 422
+    `no_bye_free` with `free`, the byes free now; a DYP knockout is 422
+    `late_entry_not_allowed`.
     """
-    participant = tournament_service.add_late_entry(
+    participants = tournament_service.add_late_entries(
         session,
         league_id=league_id,
         tournament_id=tournament_id,
         user_id=user.id,
-        player_ids=body.player_ids,
+        entries=body.entries,
         from_round_no=body.from_round_no,
         clock=clock,
     )
-    return ParticipantRead.model_validate(participant)
+    return [ParticipantRead.model_validate(p) for p in participants]

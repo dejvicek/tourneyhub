@@ -234,18 +234,26 @@ class DisabledWrite(RequestModel):
     disabled: bool
 
 
-class LateEntryWrite(RequestModel):
-    """Add a late entry to a running Swiss or Monster DYP, or into a bye (FR-047).
+def _distinct_entries(entries: list[list[UUID]]) -> list[list[UUID]]:
+    _distinct([player for entry in entries for player in entry])
+    return entries
 
-    BR-045, BR-067. `player_ids` is the entry: one player, or in Doubles a
-    pair of two different players (BR-030); no player twice (`given_twice`).
-    `from_round_no` is the round the entry is expected to start in: the newest
-    group round's number plus one, or 1 in a knockout without a group phase
+
+class LateEntriesWrite(RequestModel):
+    """Add late entries to a running Swiss or Monster DYP, or into byes (FR-047).
+
+    BR-045, BR-067. `entries` are the entries that join together, all or
+    none: each one player, or in Doubles a pair of two different players
+    (BR-030); no player twice in the request (`given_twice`). `from_round_no`
+    is the round the entries are expected to start in: the newest group
+    round's number plus one, or 1 in a knockout without a group phase
     (ADR-008).
     """
 
-    player_ids: Annotated[
-        list[UUID], Field(min_length=1, max_length=2), AfterValidator(_distinct)
+    entries: Annotated[
+        list[Annotated[list[UUID], Field(min_length=1, max_length=2)]],
+        Field(min_length=1, max_length=MAX_PLAYERS_PER_LEAGUE),
+        AfterValidator(_distinct_entries),
     ]
     from_round_no: Annotated[int, Field(ge=1)]
 
