@@ -2745,6 +2745,90 @@ describe("Start the knockout (screen 13)", () => {
     expect(sent.expected_qualifier_ids).toHaveLength(8);
   });
 
+  it("does not draw with the previous mode's preview while the new one loads (FR-045, BR-084, ADR-008)", async () => {
+    const user = userEvent.setup();
+    // The Lord have mercy preview waits until the test lets it through.
+    let release: (() => void) | undefined;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const sent: {
+      mode?: string;
+      qualifiers?: number;
+      expected_qualifier_ids?: string[];
+    }[] = [];
+    server.use(
+      http.get(
+        "/api/v1/leagues/:leagueId/tournaments/:tournamentId/knockout/preview",
+        async ({ request }) => {
+          if (
+            new URL(request.url).searchParams.get("mode") === "lord_have_mercy"
+          ) {
+            await gate;
+          }
+          return undefined;
+        },
+      ),
+      http.put<
+        never,
+        { mode: string; qualifiers: number; expected_qualifier_ids: string[] }
+      >(
+        "/api/v1/leagues/:leagueId/tournaments/:tournamentId/knockout",
+        async ({ request }) => {
+          sent.push(await request.clone().json());
+          return undefined;
+        },
+      ),
+    );
+    renderAt(at(paths.startKnockout, MONSTER));
+
+    const modes = await screen.findByRole("radiogroup", {
+      name: "How are the knockout teams formed?",
+    });
+    // Seeded pairs' preview is in; it also has 4 pairs and semifinals.
+    expect(
+      await screen.findByRole("button", { name: "Draw the knockout" }),
+    ).toBeEnabled();
+    await user.click(
+      within(modes).getByRole("radio", { name: /^Lord have mercy/ }),
+    );
+
+    // The screen still shows Seeded pairs' preview, so the draw waits.
+    const busy = screen.getByRole("button", { name: "Loading the preview…" });
+    expect(busy).toBeDisabled();
+    await user.click(busy);
+    expect(sent).toEqual([]);
+
+    release?.();
+    const draw = await screen.findByRole("button", {
+      name: "Draw the knockout",
+    });
+    await waitFor(() => {
+      expect(draw).toBeEnabled();
+    });
+    await user.click(draw);
+    await waitFor(() => {
+      expect(sent).toHaveLength(1);
+    });
+    // The draw names the qualifiers of the Lord have mercy preview.
+    const lord = await api.GET(`${root}/knockout/preview`, {
+      params: {
+        path: ids(MONSTER),
+        query: {
+          qualifiers: sent[0]?.qualifiers ?? 0,
+          third_place_match: false,
+          mode: "lord_have_mercy",
+        },
+      },
+    });
+    expect(sent[0]?.mode).toBe("lord_have_mercy");
+    expect(sent[0]?.expected_qualifier_ids).toEqual(
+      lord.data?.entries.flatMap((entry) =>
+        entry.members.map((member) => member.entry_id),
+      ),
+    );
+  });
+
   it("shows no Draw again for seeded pairs and singles (ruling 2)", async () => {
     const user = userEvent.setup();
     renderAt(at(paths.startKnockout, MONSTER));

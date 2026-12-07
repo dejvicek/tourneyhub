@@ -18,6 +18,7 @@ The MVP is split into 16 packages, P1 to P16. The critical path is P1 → P5 →
 - [x] P11 Share link ([#44](https://github.com/dejvicek/tourneyhub/pull/44)) and milestone M1, the DYP evening end to end in e2e ([#47](https://github.com/dejvicek/tourneyhub/pull/47)).
 - [x] P12 Swiss: pairing, standings with BH1 and BH2, rounds, tie-breakers locked once the knockout is drawn ([#38](https://github.com/dejvicek/tourneyhub/pull/38), [#43](https://github.com/dejvicek/tourneyhub/pull/43), [#90](https://github.com/dejvicek/tourneyhub/pull/90), [#95](https://github.com/dejvicek/tourneyhub/pull/95), [#97](https://github.com/dejvicek/tourneyhub/pull/97), [#136](https://github.com/dejvicek/tourneyhub/pull/136)).
 - [x] P13 Monster DYP: round draws, standings, top players, knockout modes, the Lord have mercy re-mix with replacements the organizer picks ([#41](https://github.com/dejvicek/tourneyhub/pull/41), [#103](https://github.com/dejvicek/tourneyhub/pull/103), [#104](https://github.com/dejvicek/tourneyhub/pull/104), [#105](https://github.com/dejvicek/tourneyhub/pull/105), [#107](https://github.com/dejvicek/tourneyhub/pull/107), [#108](https://github.com/dejvicek/tourneyhub/pull/108), [#118](https://github.com/dejvicek/tourneyhub/pull/118), [#141](https://github.com/dejvicek/tourneyhub/pull/141), [#146](https://github.com/dejvicek/tourneyhub/pull/146)).
+- [x] P16 Pilot readiness: e2e of a Monster DYP evening with a Lord have mercy replacement, e2e on Android Chromium and WebKit, an axe report in both themes, 3 taps to a result ([#158](https://github.com/dejvicek/tourneyhub/pull/158), [#160](https://github.com/dejvicek/tourneyhub/pull/160)).
 - [x] Remove the demo mode, D1 to D5 ([#91](https://github.com/dejvicek/tourneyhub/pull/91), [#97](https://github.com/dejvicek/tourneyhub/pull/97), [#101](https://github.com/dejvicek/tourneyhub/pull/101), [#103](https://github.com/dejvicek/tourneyhub/pull/103), [#104](https://github.com/dejvicek/tourneyhub/pull/104), [#111](https://github.com/dejvicek/tourneyhub/pull/111), [#113](https://github.com/dejvicek/tourneyhub/pull/113), [#115](https://github.com/dejvicek/tourneyhub/pull/115), [#121](https://github.com/dejvicek/tourneyhub/pull/121)). The fake API of the frontend tests stays; [#120](https://github.com/dejvicek/tourneyhub/issues/120) tracks replacing its engines with fixtures.
 
 ## 2. Small follow-ups
@@ -50,9 +51,4 @@ The MVP is split into 16 packages, P1 to P16. The critical path is P1 → P5 →
   - [ ] Open: who gets the alerts; EU hosting and the privacy note. Answered in #84: the alerts go to dejvicek by email, dejvicek is the data controller (FR-101), any EU host for the instance and its backups (FR-100); the PRD takes it with the P15 docs change.
   - [ ] Schedule `tourneyhub cleanup` (login and sign-up attempts) on the server.
   - [ ] Set `VITE_PRIVACY_CONTROLLER` and `VITE_PRIVACY_CONTACT` where CI builds the production image (FR-101).
-- [ ] **P16 Pilot readiness** (FR-082; ADR-012, ADR-013)
-  - [ ] e2e of a Monster DYP evening, with a Lord have mercy knockout in which one player leaves, the organizer picks a replacement and the tournament finishes ([#119](https://github.com/dejvicek/tourneyhub/issues/119)).
-  - [x] e2e on Android Chromium and WebKit ([#158](https://github.com/dejvicek/tourneyhub/pull/158)).
-  - [x] Accessibility report (axe) in both themes ([#158](https://github.com/dejvicek/tourneyhub/pull/158)).
-  - [x] Test that entering a result takes 3 taps ([#158](https://github.com/dejvicek/tourneyhub/pull/158)).
 
