@@ -19,7 +19,7 @@ export const fields: CsMessages<Messages["fields"]> = {
   },
   waiting: {
     title: "Čeká na hřiště",
-    rule: "Nikdo nehraje na dvou hřištích najednou. Uvolněné hřiště dostane první zápas, jehož hráči jsou všichni volní.",
+    rule: "Nikdo nehraje na dvou hřištích najednou. Uvolněné hřiště dostane první zápas, jehož hráči jsou všichni volní, a odložené zápasy přeskočí.",
     none: "Žádný zápas nečeká.",
     position: "{{position}}. v pořadí: ",
     put: "Dát na hřiště",
@@ -34,12 +34,18 @@ export const fields: CsMessages<Messages["fields"]> = {
     reasonBusy_many:
       "{{round}}. kolo. Čeká: {{names}}. Hrají na hřišti {{field}}.",
     reasonBoth: "{{round}}. kolo. Obě strany ještě hrají na hřišti.",
+    held: "Odloženo",
+    reasonHeld:
+      "{{round}}. kolo. Odloženo: hřiště dostane, až ho na něj dáte nebo ho vrátíte do pořadí.",
+    release: "Vrátit do pořadí",
   },
   move: {
     title: "Přesunout zápas",
     putTitle: "Dát zápas na hřiště",
     nowOn: "{{match}}, teď na hřišti {{number}}.",
     nowWaiting: "{{match}}, {{position}}. v pořadí.",
+    nowHeld:
+      "{{match}}, odloženo: drží si místo mezi čekajícími, ale hřiště dostane, až ho na něj dáte nebo ho vrátíte do pořadí.",
     options: "Kam zápas půjde",
     here: "Tady se hraje teď.",
     busySwap: "Hraje se tu {{match}}; vyberte ho a zápasy se prohodí.",
@@ -51,7 +57,7 @@ export const fields: CsMessages<Messages["fields"]> = {
     free: "Volné.",
     waitingTitle: "Zpět mezi čekající",
     waitingText:
-      "Pryč z hřiště. Počká na další volné hřiště jako každý jiný zápas.",
+      "Pryč z hřiště a odloženo. Drží si místo mezi čekajícími, ale hřiště dostane, až ho na něj dáte nebo ho vrátíte do pořadí.",
     to: "Přesunout na hřiště {{number}}",
     swap: "Prohodit s hřištěm {{number}}",
     stay: "Nechat na hřišti {{number}}",

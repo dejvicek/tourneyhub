@@ -106,11 +106,12 @@ def set_match_result(
     The result is checked against the match's format, the draw rule and the
     scores (`engine.results`). Entering it sets the result time, frees the
     match's field and fills the free fields (FR-094, BR-130, BR-131); a waiting
-    match never takes a field once it has a result. A result equal to the
+    match never takes a field once it has a result, and a held one is no
+    longer held (BR-136). A result equal to the
     stored one changes nothing, the time included, so a repeat is harmless.
 
     The empty result clears it: the match waits again like any other, not
-    put back on its old field (BR-134), and a finished tournament is back in
+    put back on its old field and not held (BR-134, BR-136), and a finished tournament is back in
     progress (BR-095). The free fields are then filled as after any result, so
     the first match that can be played takes one (BR-130), the cleared match
     included. Clearing a match without a result changes nothing.
@@ -322,6 +323,7 @@ def _write_result(
     match.is_walkover = result.walkover_winner is not None
     match.result_entered_at = now
     match.requeued_at = None
+    match.held_at = None  # the hold ends with a result (BR-136, FR-094)
     for field in tournament.fields:
         if field.match_id == match.id:
             field.match_id = None

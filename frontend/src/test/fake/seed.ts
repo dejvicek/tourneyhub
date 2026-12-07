@@ -51,7 +51,7 @@ export interface StoredSeason extends SeasonRead {
 }
 export interface StoredTournament extends Omit<
   TournamentRead,
-  "waiting" | "places" | "current_phase_id" | "current_phase_done"
+  "waiting" | "held" | "places" | "current_phase_id" | "current_phase_done"
 > {
   league_id: string;
   /** The knockout's draw counter; 0 when unset (ADR-008, ADR-010). */

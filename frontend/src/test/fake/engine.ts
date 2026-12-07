@@ -441,8 +441,17 @@ export function seasonStandings(
 }
 
 /**
+ * DATA-MODEL §4.5 `held_at`: the matches the organizer took off their field
+ * (BR-133, BR-136). A held match keeps its place in the waiting list, but no
+ * field takes it by itself until it is placed, released or has a result.
+ * Keyed by the stored match, so a reset of the store forgets it.
+ */
+export const heldMatches = new WeakSet<MatchRead>();
+
+/**
  * stand-in, the engine decides: the matches waiting for a field, in
  * schedule order (FR-092, BR-130): no result, not on a field, both sides known.
+ * A held match keeps its place (BR-136).
  */
 export function waitingMatches(
   rounds: readonly RoundRead[],
@@ -461,8 +470,8 @@ export function waitingMatches(
 
 /**
  * stand-in, the engine decides: each free field, lowest number first, takes
- * the first waiting match none of whose players is on another field (BR-130,
- * BR-131). Returns the new placements.
+ * the first waiting match that is not held and none of whose players is on
+ * another field (BR-130, BR-131, BR-136). Returns the new placements.
  */
 export function fillFields(
   fields: readonly FieldRead[],
@@ -479,7 +488,7 @@ export function fillFields(
             ?.sides.flatMap((side) => side.player_ids) ?? []),
     ),
   );
-  const queue = [...waiting];
+  const queue = waiting.filter((match) => !heldMatches.has(match));
   for (const field of [...result].sort((a, b) => a.number - b.number)) {
     if (field.match_id !== null) {
       continue;

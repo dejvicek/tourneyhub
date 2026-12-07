@@ -507,10 +507,11 @@ def test_fr093_a_swap_names_both_matches_and_a_repeat_is_409(
     assert read(tournament) == swapped
 
 
-def test_fr093_a_match_sent_back_waits_and_its_field_takes_the_next_one(
+def test_fr093_br136_a_match_sent_back_is_held_and_its_field_takes_the_next_one(
     start: Callable[..., Json],
     place: Callable[..., tuple[int, Json]],
     read: Callable[..., Json],
+    session: Session,
     players: list[str],
 ) -> None:
     tournament = start(players)
@@ -520,12 +521,19 @@ def test_fr093_a_match_sent_back_waits_and_its_field_takes_the_next_one(
 
     assert status == 200
     assert on_fields(after) == {1: third, 2: second}
-    # It waits in schedule order, which puts it first here (DATA-MODEL §4.6).
+    # It keeps its place in schedule order, first here, marked held (BR-136).
     assert after["waiting"][0] == first
-    assert read(tournament, "/play")["waiting"][0] == {"match_id": first, "busy": []}
+    assert after["held"] == [first]
+    assert read(tournament, "/play")["waiting"][0] == {
+        "match_id": first,
+        "busy": [],
+        "held": True,
+    }
+    held_at = session.scalar(select(Match.held_at).where(Match.id == UUID(first)))
+    assert held_at is not None
 
 
-def test_fr093_a_match_sent_back_takes_a_field_only_at_the_next_fill(
+def test_br136_a_held_match_takes_no_field_when_one_frees_up(
     start: Callable[..., Json],
     place: Callable[..., tuple[int, Json]],
     read: Callable[..., Json],
@@ -536,11 +544,171 @@ def test_fr093_a_match_sent_back_takes_a_field_only_at_the_next_fill(
     first, second = round_matches(tournament, 1)
 
     status, after = place(tournament, (first, None))
+    put_result(tournament, second)
 
     assert status == 200
     assert on_fields(after) == {1: None, 2: second, 3: None}
+    later = read(tournament)
+    # Its players are free, so round 2 takes the fields; the held match waits.
+    assert first not in on_fields(later).values()
+    assert later["waiting"][0] == first
+    assert later["held"] == [first]
+    assert_nobody_on_two_fields(later)
+
+
+def test_br136_a_released_match_takes_a_free_field_at_once(
+    start: Callable[..., Json],
+    place: Callable[..., tuple[int, Json]],
+    read: Callable[..., Json],
+    session: Session,
+    players: list[str],
+) -> None:
+    tournament = start(players[:4], field_count=3)
+    first, second = round_matches(tournament, 1)
+    sent_back = place(tournament, (first, None))[1]
+
+    status, after = place(sent_back, (first, None))
+
+    assert status == 200
+    assert on_fields(after) == {1: first, 2: second, 3: None}
+    assert after["held"] == []
+    assert first not in after["waiting"]
+    held_at = session.scalar(select(Match.held_at).where(Match.id == UUID(first)))
+    assert held_at is None
+    assert read(tournament) == after
+
+
+def test_br136_prd_example_the_released_match_takes_the_field_before_the_next(
+    start: Callable[..., Json],
+    place: Callable[..., tuple[int, Json]],
+    read: Callable[..., Json],
+    put_result: Callable[[Json, str], None],
+    players: list[str],
+) -> None:
+    # BR-136: one field plays M4, and M5 (held) and M6 wait. The organizer
+    # releases M5; when M4's result comes in, the field takes M5, not M6.
+    tournament = start(players, field_count=1)
+    m5, m4, m6 = round_matches(tournament, 1)
+    status, held = place(tournament, (m5, None))  # Field 1 takes M4
+    assert status == 200
+    assert on_fields(held) == {1: m4}
+    assert held["waiting"][:2] == [m5, m6]
+    assert held["held"] == [m5]
+
+    status, released = place(held, (m5, None))
+    assert status == 200
+    assert on_fields(released) == {1: m4}
+    assert released["held"] == []
+    put_result(tournament, m4)
+
+    assert on_fields(read(tournament)) == {1: m5}
+
+
+def test_br136_without_the_release_the_field_takes_the_next_match(
+    start: Callable[..., Json],
+    place: Callable[..., tuple[int, Json]],
+    read: Callable[..., Json],
+    put_result: Callable[[Json, str], None],
+    players: list[str],
+) -> None:
+    tournament = start(players, field_count=1)
+    m5, m4, m6 = round_matches(tournament, 1)
+    place(tournament, (m5, None))
+
+    put_result(tournament, m4)
+
+    after = read(tournament)
+    assert on_fields(after) == {1: m6}
+    assert after["held"] == [m5]
+
+
+@pytest.mark.parametrize("which", ["repeat", "never-held"])
+def test_adr008_br136_releasing_a_match_that_is_not_held_is_409(
+    start: Callable[..., Json],
+    place: Callable[..., tuple[int, Json]],
+    read: Callable[..., Json],
+    players: list[str],
+    which: str,
+) -> None:
+    tournament = start(players[:4], field_count=3)
+    first = round_matches(tournament, 1)[0]
+    sent_back = place(tournament, (first, None))[1]
+    released = place(sent_back, (first, None))[1]
+    later = round_matches(tournament, 2)[0]
+    screen, match_id = (sent_back, first) if which == "repeat" else (released, later)
+    before = read(tournament)
+
+    status, body = place(screen, (match_id, None))
+
+    assert status == 409
+    assert body == {"code": "placement_changed", "detail": {}}
+    assert read(tournament) == before
+
+
+def test_fr094_br136_a_result_ends_the_hold_and_the_match_takes_no_field(
+    start: Callable[..., Json],
+    place: Callable[..., tuple[int, Json]],
+    read: Callable[..., Json],
+    put_result: Callable[[Json, str], None],
+    session: Session,
+    players: list[str],
+) -> None:
+    tournament = start(players[:4], field_count=3)
+    first, second = round_matches(tournament, 1)
+    place(tournament, (first, None))
+
+    put_result(tournament, first)
+
+    after = read(tournament)
+    assert after["held"] == []
+    assert first not in after["waiting"]
+    assert first not in on_fields(after).values()
+    assert on_fields(after)[2] == second
+    held_at = session.scalar(select(Match.held_at).where(Match.id == UUID(first)))
+    assert held_at is None
+
+
+def test_br134_br136_clearing_a_result_does_not_hold_the_match(
+    start: Callable[..., Json],
+    send: Callable[..., tuple[int, Json]],
+    read: Callable[..., Json],
+    put_result: Callable[[Json, str], None],
+    players: list[str],
+) -> None:
+    tournament = start(players[:4], field_count=3)
+    first, second = round_matches(tournament, 1)
+    put_result(tournament, first)
     put_result(tournament, second)
-    assert on_fields(read(tournament))[1] == first
+
+    status, _ = send(
+        "PUT",
+        tournament,
+        f"/matches/{first}/result",
+        {"walkover_winner": None, "games": []},
+    )
+
+    assert status == 200
+    after = read(tournament)
+    assert after["held"] == []
+    assert first in after["waiting"]  # its players play round 2 now
+
+
+def test_br132_br136_the_match_of_a_removed_field_is_not_held(
+    start: Callable[..., Json],
+    send: Callable[..., tuple[int, Json]],
+    read: Callable[..., Json],
+    players: list[str],
+) -> None:
+    tournament = start(players)
+    second = round_matches(tournament, 1)[1]
+
+    status, _ = send("DELETE", tournament, f"/fields/{field_id(tournament, 2)}")
+
+    assert status == 204
+    after = read(tournament)
+    assert after["waiting"][0] == second
+    assert after["held"] == []
+    assert read(tournament, "/play")["waiting"][0]["held"] is False
 
 
 def test_fr093_a_waiting_match_goes_on_a_free_field(
@@ -557,6 +725,7 @@ def test_fr093_a_waiting_match_goes_on_a_free_field(
     assert status == 200
     assert on_fields(after) == {1: None, 2: second, 3: first}
     assert first not in after["waiting"]
+    assert after["held"] == []  # placing it by hand ends the hold (BR-136)
 
 
 def test_br133_a_match_placed_by_hand_stays_until_its_result(

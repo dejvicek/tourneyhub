@@ -10,6 +10,7 @@ import { resultMutations } from "@/features/results/api";
 import { i18n } from "@/i18n";
 import { TEST_LEAGUE_ID, testId } from "@/test/fake/ids";
 import { db } from "@/test/fake/store";
+import { inLanguage } from "@/test/inLanguage";
 import { onField, paths, playPath, runningDyp } from "@/test/play";
 import { renderAt } from "@/test/renderApp";
 import { server } from "@/test/server";
@@ -334,14 +335,17 @@ describe("result entry (screens 7 and 7b)", () => {
 
   it.each([
     [
-      "en",
+      "en" as const,
       "This season was closed meanwhile. Its results can no longer change.",
     ],
-    ["cs", "Sezóna byla mezitím uzavřena. Její výsledky už nejdou změnit."],
+    [
+      "cs" as const,
+      "Sezóna byla mezitím uzavřena. Její výsledky už nejdou změnit.",
+    ],
   ])(
     "says a closed season is closed, not that the match changed (BR-011, %s)",
     async (language, text) => {
-      await i18n.changeLanguage(language);
+      await inLanguage(language);
       server.use(
         http.put(
           "/api/v1/leagues/:leagueId/tournaments/:tournamentId/matches/:matchId/result",
@@ -375,17 +379,17 @@ describe("result entry (screens 7 and 7b)", () => {
 
   it.each([
     [
-      "en",
+      "en" as const,
       "This round is locked because round 3 is drawn. Delete the newer rounds to change it.",
     ],
     [
-      "cs",
+      "cs" as const,
       "Toto kolo je zamčené, protože už je vylosované kolo 3. Pokud ho chcete změnit, smažte novější kola.",
     ],
   ])(
     "says an earlier Swiss round is locked until the newer rounds go (BR-065, BR-066, %s)",
     async (language, text) => {
-      await i18n.changeLanguage(language);
+      await inLanguage(language);
       server.use(
         http.put(
           "/api/v1/leagues/:leagueId/tournaments/:tournamentId/matches/:matchId/result",
@@ -418,12 +422,18 @@ describe("result entry (screens 7 and 7b)", () => {
   );
 
   it.each([
-    ["en", "The pairs in this match changed; the screen has been refreshed."],
-    ["cs", "Dvojice v tomto zápase se změnily, obrazovka byla znovu načtena."],
+    [
+      "en" as const,
+      "The pairs in this match changed; the screen has been refreshed.",
+    ],
+    [
+      "cs" as const,
+      "Dvojice v tomto zápase se změnily, obrazovka byla znovu načtena.",
+    ],
   ])(
     "sends the entries it saw and says when the sides changed (ADR-008, %s)",
     async (language, text) => {
-      await i18n.changeLanguage(language);
+      await inLanguage(language);
       let sent: unknown;
       server.use(
         http.put(

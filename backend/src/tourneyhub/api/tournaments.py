@@ -181,11 +181,6 @@ def start_tournament(
     return TournamentRead.model_validate(tournament)
 
 
-# The summary below is API text (openapi.json) and was left as it is: "until the
-# first result". FR-036 and BR-096 say "while no match in the tournament has a
-# result", which is also true again once every result is cleared (FR-053). The
-# service already refuses on any result, so only the text changes, in the #48
-# follow-up (issue to open after approval).
 @router.post("/tournaments/{tournament_id}/back-to-setup", responses=_WRITE_ERRORS)
 def back_to_setup(
     league_id: UUID,
@@ -195,11 +190,13 @@ def back_to_setup(
     user: CurrentUserDep,
     clock: ClockDep,
 ) -> TournamentRead:
-    """Take a started tournament back to setup until the first result (FR-036).
+    """Take a started tournament back to setup while no match has a result (FR-036).
 
-    A tournament that is not in progress is 409 `tournament_not_in_progress`;
-    one with a result is 422 `tournament_has_results`. The schedule goes; the
-    entries, seeds and draws stay.
+    Allowed only while no match in the tournament has a result (BR-096), which
+    is also true again once every result is cleared. A tournament that is not in
+    progress is 409 `tournament_not_in_progress`; one with a result is 422
+    `tournament_has_results`. The schedule goes; the entries, seeds and draws
+    stay.
     """
     tournament = tournament_service.back_to_setup(
         session,
@@ -762,22 +759,24 @@ def place_matches(
     user: CurrentUserDep,
     clock: ClockDep,
 ) -> TournamentRead:
-    """Place, move, swap or take off matches by hand (FR-093, BR-133).
+    """Place, move, swap, take off or release matches by hand (FR-093, BR-133).
 
     Each named match ends on its named field, or waiting, from the field the
     screen saw it on (`from_field_id`). A placement by hand holds until the
-    match has a result. A field a match leaves takes the next waiting match,
-    but not one this request sends back to waiting, which waits in schedule
-    order. Returns the whole
-    tournament with its fields and waiting list.
+    match has a result. A match taken off its field is held: it keeps its
+    place in the waiting list but takes no field by itself (BR-136). A held
+    match sent to waiting from waiting (both ids null) is released and can
+    take a free field at once. A field a match leaves takes the next waiting
+    match that is not held. Returns the whole tournament with its fields,
+    waiting list and held matches.
 
     An unknown match is 404 `match_not_found`, an unknown field 404
     `field_not_found`. A stale screen gets 409: `tournament_not_in_progress`,
     `match_has_result` (detail `match_id`), `placement_changed` (a match is not
-    on the `from_field_id` any more) or `field_not_free` (another match is on
-    the field now; detail `field_id`, `match_id`). A match whose sides are not
-    both known, or with a bye, is 422 `match_sides_unknown` (BR-091). Anything
-    but the four operations of FR-093 (replacing the match on a field, a
+    on the `from_field_id` any more, or a released match is not held now) or
+    `field_not_free` (another match is on the field now; detail `field_id`,
+    `match_id`). A match whose sides are not both known, or with a bye, is 422
+    `match_sides_unknown` (BR-091). Anything but the five operations of FR-093 (replacing the match on a field, a
     rotation) is 422 `placement_not_allowed`.
     A player who would be on two fields at once is 422
     `player_on_another_field` (BR-131; detail `player_ids`, and `field_ids`,

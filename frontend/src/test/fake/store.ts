@@ -13,6 +13,7 @@ import type {
   TournamentSummary,
 } from "./contract";
 import {
+  heldMatches,
   placesAfterFourKnockout,
   roundRobinStandings,
   seasonStandings,
@@ -249,6 +250,9 @@ export function tournamentRead(t: StoredTournament): TournamentRead {
     ...withoutLeague(t),
     ...currentPhase(t),
     waiting: waitingMatches(t.rounds, t.fields).map((match) => match.id),
+    held: waitingMatches(t.rounds, t.fields)
+      .filter((match) => heldMatches.has(match))
+      .map((match) => match.id),
   };
 }
 

@@ -85,6 +85,12 @@ class Match(Base):
         ),
         # A match with a result is not waiting for a field (BR-132, FR-094).
         CheckConstraint("outcome IS NULL OR requeued_at IS NULL", name="requeued_at"),
+        # Decided in #48: a match with a result is not held, and a held match is
+        # not requeued (FR-094, BR-132, BR-136).
+        CheckConstraint("outcome IS NULL OR held_at IS NULL", name="held_at"),
+        CheckConstraint(
+            "held_at IS NULL OR requeued_at IS NULL", name="held_not_requeued"
+        ),
     )
 
     id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid7)
@@ -97,6 +103,8 @@ class Match(Base):
     is_walkover: Mapped[bool] = mapped_column(server_default=false())
     result_entered_at: Mapped[datetime | None]
     requeued_at: Mapped[datetime | None]
+    # Set when the organizer takes the match off its field (BR-133, BR-136).
+    held_at: Mapped[datetime | None]
     created_at: Mapped[datetime]
 
     sides: Mapped[list[MatchSide]] = relationship(

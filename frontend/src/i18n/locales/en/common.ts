@@ -6,6 +6,7 @@ export const common = {
     title: "{{screen}} · TourneyHub",
   },
   language: {
+    saveFailed: "The language could not be saved to your account. Try again.",
     switchLabel: "Language",
     en: { short: "EN", name: "English" },
     cs: { short: "CS", name: "Čeština" },

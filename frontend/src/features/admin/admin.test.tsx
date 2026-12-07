@@ -11,6 +11,7 @@ import { paths } from "@/lib/paths";
 import { TEST_USER_ID } from "@/test/fake/ids";
 import { TEST_SIGNUP_CODE } from "@/test/fake/seedOutside";
 import { outsideDb } from "@/test/fake/store";
+import { inLanguage } from "@/test/inLanguage";
 import { renderAt } from "@/test/renderApp";
 import { server } from "@/test/server";
 
@@ -472,7 +473,7 @@ describe("the admin area", () => {
   });
 
   it("is in Czech", async () => {
-    await i18n.changeLanguage("cs");
+    await inLanguage("cs");
     renderAt(paths.admin);
 
     expect(
@@ -507,6 +508,12 @@ describe("the forced new password", () => {
 
   async function logInAsEva(user: ReturnType<typeof userEvent.setup>) {
     outsideDb().signedInUserId = null;
+    // Eva's account is Czech; these tests read the English texts.
+    for (const account of outsideDb().accounts) {
+      if (account.user.display_name === "Eva Nováková") {
+        account.user.language = "en";
+      }
+    }
     const view = renderAt(paths.login);
     await user.type(
       await screen.findByLabelText("Email"),

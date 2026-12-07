@@ -7,6 +7,7 @@ import { i18n } from "@/i18n";
 import { paths } from "@/lib/paths";
 import { TEST_LEAGUE_ID, TEST_SHARE_TOKEN } from "@/test/fake/ids";
 import { createSeed } from "@/test/fake/seed";
+import { inLanguage } from "@/test/inLanguage";
 import { stubViewport } from "@/test/media";
 import { renderAt } from "@/test/renderApp";
 
@@ -41,10 +42,10 @@ describe("LeagueShell", () => {
       within(nav).getByRole("link", { name: "Tournaments" }),
     ).toHaveAttribute("aria-current", "page");
     expect(
-      await screen.findByRole("link", {
-        name: "Thursday Foosball, Season 1",
+      await screen.findByRole("button", {
+        name: /^Thursday Foosball, Season 1/,
       }),
-    ).toHaveAttribute("href", paths.myLeagues);
+    ).toBeVisible();
     expect(
       screen.queryByRole("button", { name: "Copy share link" }),
     ).not.toBeInTheDocument();
@@ -92,8 +93,8 @@ describe("LeagueShell", () => {
       "League settings",
     ]);
     expect(
-      await screen.findByRole("link", { name: /Switch league/ }),
-    ).toHaveAttribute("href", paths.myLeagues);
+      await screen.findByRole("button", { name: /Switch league/ }),
+    ).toBeVisible();
     expect(
       await screen.findByText("Signed in as Alex Organizer"),
     ).toBeInTheDocument();
@@ -120,7 +121,7 @@ describe("LeagueShell", () => {
   });
 
   it("shows the league's screens in Czech", async () => {
-    await i18n.changeLanguage("cs");
+    await inLanguage("cs");
     renderAt(tournaments);
 
     const nav = await screen.findByRole("navigation", {

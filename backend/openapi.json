@@ -2150,7 +2150,7 @@
       },
       "PlacementWrite": {
         "additionalProperties": false,
-        "description": "A match on a field, or back to waiting when `field_id` is null (FR-093).\n\n`from_field_id` is the field the screen saw the match on, null when it\nsaw it waiting. A match that is elsewhere now is 409 `placement_changed`.",
+        "description": "A match on a field, or waiting when `field_id` is null (FR-093).\n\n`from_field_id` is the field the screen saw the match on, null when it\nsaw it waiting. A match that is elsewhere now is 409 `placement_changed`.\nA match taken off its field is held; a held match sent to waiting from\nwaiting is released (BR-136).",
         "properties": {
           "field_id": {
             "anyOf": [
@@ -2192,7 +2192,7 @@
       },
       "PlacementsWrite": {
         "additionalProperties": false,
-        "description": "Where matches are to be played, the target state (FR-093, ADR-008).\n\nOne placement puts a waiting match on a free field, moves a match to a\nfree field, or sends it back to waiting. A swap is two placements: both\nmatches, on fields, with each other's field. Nothing else is allowed\n(422 `placement_not_allowed`). A match or a field named twice is 422\n`validation_failed` (`given_twice`).",
+        "description": "Where matches are to be played, the target state (FR-093, ADR-008).\n\nOne placement puts a waiting match on a free field, moves a match to a\nfree field, sends it back to waiting, which holds it, or releases a held\nmatch (`field_id` and `from_field_id` both null). A swap is two placements: both\nmatches, on fields, with each other's field. Nothing else is allowed\n(422 `placement_not_allowed`). A match or a field named twice is 422\n`validation_failed` (`given_twice`).",
         "properties": {
           "placements": {
             "items": {
@@ -2233,7 +2233,7 @@
         "type": "object"
       },
       "PlayRead": {
-        "description": "The running group phase, computed on read (ADR-009, FR-060, FR-092).\n\n`waiting` is the waiting list: requeued matches first, then schedule order\n(BR-130, BR-132). `standings` are the group phase's, best first: a round\nrobin's (BR-101), a Swiss's or a Monster DYP's (BR-072 to BR-074), a\nMonster DYP's one row per player. `group_done` says every group-phase\nmatch has a result, in a Swiss and a Monster DYP every match of the newest\nround, so the organizer chooses: knockout or finish, or in a Swiss also\nthe next round (FR-040).",
+        "description": "The running group phase, computed on read (ADR-009, FR-060, FR-092).\n\n`waiting` is the waiting list: requeued matches first, then schedule order\n(BR-130, BR-132), a held match marked and in its place (BR-136). `standings` are the group phase's, best first: a round\nrobin's (BR-101), a Swiss's or a Monster DYP's (BR-072 to BR-074), a\nMonster DYP's one row per player. `group_done` says every group-phase\nmatch has a result, in a Swiss and a Monster DYP every match of the newest\nround, so the organizer chooses: knockout or finish, or in a Swiss also\nthe next round (FR-040).",
         "properties": {
           "group_done": {
             "title": "Group Done",
@@ -3419,7 +3419,7 @@
         "type": "object"
       },
       "PublicTournamentRead": {
-        "description": "A tournament through the share link: entries, rounds and fields (FR-070).\n\nA separate allowlist of fields, not a copy of the organizer's whole\ntournament: a field added to TournamentRead must not reach viewers until it\nis added here on purpose. `waiting` lists the matches waiting for a field,\nin the order they will get one.",
+        "description": "A tournament through the share link: entries, rounds and fields (FR-070).\n\nA separate allowlist of fields, not a copy of the organizer's whole\ntournament: a field added to TournamentRead must not reach viewers until it\nis added here on purpose. `waiting` lists the matches waiting for a field,\nin the order they will get one; `held` lists those of them the organizer\nholds, which take no field until placed or released (FR-092, BR-136).",
         "properties": {
           "current_phase_done": {
             "title": "Current Phase Done",
@@ -3459,6 +3459,14 @@
           "goals_per_game": {
             "title": "Goals Per Game",
             "type": "integer"
+          },
+          "held": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Held",
+            "type": "array"
           },
           "id": {
             "format": "uuid",
@@ -3517,7 +3525,8 @@
           "entries",
           "rounds",
           "fields",
-          "waiting"
+          "waiting",
+          "held"
         ],
         "title": "PublicTournamentRead",
         "type": "object"
@@ -5144,7 +5153,7 @@
         "type": "object"
       },
       "TournamentRead": {
-        "description": "The whole tournament: settings, entries, rounds and fields (FR-035, FR-092).\n\n`current_phase_id` is the last phase with rounds; `current_phase_done` says\nwhether all its matches so far have results. `waiting` lists the matches\nwaiting for a field, in the order they will get one, computed on read.\n`entries` are all the tournament's entries as setup shows them: the main\nentries by seed, then the knockout-stage entries. A tournament in setup has\nno rounds.",
+        "description": "The whole tournament: settings, entries, rounds and fields (FR-035, FR-092).\n\n`current_phase_id` is the last phase with rounds; `current_phase_done` says\nwhether all its matches so far have results. `waiting` lists the matches\nwaiting for a field, in the order they will get one, computed on read;\n`held` lists those of them that are held and take no field by themselves\nuntil the organizer places or releases them (FR-092, BR-136).\n`entries` are all the tournament's entries as setup shows them: the main\nentries by seed, then the knockout-stage entries. A tournament in setup has\nno rounds.",
         "properties": {
           "current_phase_done": {
             "title": "Current Phase Done",
@@ -5184,6 +5193,14 @@
           "goals_per_game": {
             "title": "Goals Per Game",
             "type": "integer"
+          },
+          "held": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Held",
+            "type": "array"
           },
           "id": {
             "format": "uuid",
@@ -5242,7 +5259,8 @@
           "entries",
           "rounds",
           "fields",
-          "waiting"
+          "waiting",
+          "held"
         ],
         "title": "TournamentRead",
         "type": "object"
@@ -5484,7 +5502,7 @@
         "type": "object"
       },
       "WaitingMatchRead": {
-        "description": "A match waiting for a field, in the order it will get one (FR-092).",
+        "description": "A match waiting for a field, in the order it will get one (FR-092).\n\n`held`: the organizer took it off its field; it keeps its place but takes\nno field by itself until it is placed or released (BR-136).",
         "properties": {
           "busy": {
             "items": {
@@ -5492,6 +5510,10 @@
             },
             "title": "Busy",
             "type": "array"
+          },
+          "held": {
+            "title": "Held",
+            "type": "boolean"
           },
           "match_id": {
             "format": "uuid",
@@ -5501,7 +5523,8 @@
         },
         "required": [
           "match_id",
-          "busy"
+          "busy",
+          "held"
         ],
         "title": "WaitingMatchRead",
         "type": "object"
@@ -7707,7 +7730,7 @@
     },
     "/api/v1/leagues/{league_id}/tournaments/{tournament_id}/back-to-setup": {
       "post": {
-        "description": "Take a started tournament back to setup until the first result (FR-036).\n\nA tournament that is not in progress is 409 `tournament_not_in_progress`;\none with a result is 422 `tournament_has_results`. The schedule goes; the\nentries, seeds and draws stay.",
+        "description": "Take a started tournament back to setup while no match has a result (FR-036).\n\nAllowed only while no match in the tournament has a result (BR-096), which\nis also true again once every result is cleared. A tournament that is not in\nprogress is 409 `tournament_not_in_progress`; one with a result is 422\n`tournament_has_results`. The schedule goes; the entries, seeds and draws\nstay.",
         "operationId": "back_to_setup",
         "parameters": [
           {
@@ -8192,7 +8215,7 @@
     },
     "/api/v1/leagues/{league_id}/tournaments/{tournament_id}/fields/placements": {
       "put": {
-        "description": "Place, move, swap or take off matches by hand (FR-093, BR-133).\n\nEach named match ends on its named field, or waiting, from the field the\nscreen saw it on (`from_field_id`). A placement by hand holds until the\nmatch has a result. A field a match leaves takes the next waiting match,\nbut not one this request sends back to waiting, which waits in schedule\norder. Returns the whole\ntournament with its fields and waiting list.\n\nAn unknown match is 404 `match_not_found`, an unknown field 404\n`field_not_found`. A stale screen gets 409: `tournament_not_in_progress`,\n`match_has_result` (detail `match_id`), `placement_changed` (a match is not\non the `from_field_id` any more) or `field_not_free` (another match is on\nthe field now; detail `field_id`, `match_id`). A match whose sides are not\nboth known, or with a bye, is 422 `match_sides_unknown` (BR-091). Anything\nbut the four operations of FR-093 (replacing the match on a field, a\nrotation) is 422 `placement_not_allowed`.\nA player who would be on two fields at once is 422\n`player_on_another_field` (BR-131; detail `player_ids`, and `field_ids`,\nthe fields that would hold them, lowest number first).",
+        "description": "Place, move, swap, take off or release matches by hand (FR-093, BR-133).\n\nEach named match ends on its named field, or waiting, from the field the\nscreen saw it on (`from_field_id`). A placement by hand holds until the\nmatch has a result. A match taken off its field is held: it keeps its\nplace in the waiting list but takes no field by itself (BR-136). A held\nmatch sent to waiting from waiting (both ids null) is released and can\ntake a free field at once. A field a match leaves takes the next waiting\nmatch that is not held. Returns the whole tournament with its fields,\nwaiting list and held matches.\n\nAn unknown match is 404 `match_not_found`, an unknown field 404\n`field_not_found`. A stale screen gets 409: `tournament_not_in_progress`,\n`match_has_result` (detail `match_id`), `placement_changed` (a match is not\non the `from_field_id` any more, or a released match is not held now) or\n`field_not_free` (another match is on the field now; detail `field_id`,\n`match_id`). A match whose sides are not both known, or with a bye, is 422\n`match_sides_unknown` (BR-091). Anything but the five operations of FR-093 (replacing the match on a field, a\nrotation) is 422 `placement_not_allowed`.\nA player who would be on two fields at once is 422\n`player_on_another_field` (BR-131; detail `player_ids`, and `field_ids`,\nthe fields that would hold them, lowest number first).",
         "operationId": "place_matches",
         "parameters": [
           {

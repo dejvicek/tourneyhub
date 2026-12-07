@@ -64,10 +64,15 @@ class BusyField:
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class WaitingMatch:
-    """A match waiting for a field, with the fields its players are on (FR-092)."""
+    """A match waiting for a field, with the fields its players are on (FR-092).
+
+    `held`: the organizer took it off its field, so no field takes it by itself
+    until it is placed or released (BR-136).
+    """
 
     match_id: UUID
     busy: tuple[BusyField, ...]
+    held: bool
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -499,6 +504,7 @@ def read_play(
                 for field_id, on_field in on_fields
                 if (shared := players[slot.match_id] & on_field)
             ),
+            held=slot.held,
         )
         for slot in waiting_order(matches=slots, fields=fields)
     )

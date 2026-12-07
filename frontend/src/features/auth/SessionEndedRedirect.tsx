@@ -5,6 +5,7 @@ import { onSessionEnded } from "@/api/token";
 
 import { loginPath } from "./loginPath";
 import { PasswordChangeRedirect } from "./PasswordChangeRedirect";
+import { SessionLanguage } from "./SessionLanguage";
 import { useOutsideArea } from "./useOutsideArea";
 
 /**
@@ -36,6 +37,7 @@ export function RootWithSession() {
     <>
       <SessionEndedRedirect />
       <PasswordChangeRedirect />
+      <SessionLanguage />
       <Outlet />
     </>
   );

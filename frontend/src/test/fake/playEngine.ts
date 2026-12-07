@@ -22,7 +22,7 @@ import type {
   Side,
   TournamentStandingRow,
 } from "./contract";
-import { fillFields, gameDifference } from "./engine";
+import { fillFields, gameDifference, heldMatches } from "./engine";
 import { isRemix, remixRoundCount } from "./remixEngine";
 import type { StoredTournament } from "./seed";
 import { tournamentStandings } from "./store";
@@ -98,18 +98,14 @@ export function waitingOrder(t: StoredTournament): MatchRead[] {
 
 /**
  * Fills the free fields, lowest number first, with the first waiting match
- * whose players are on no field (BR-130, BR-131). `except` keeps matches out
- * of this fill, such as one just taken off its field (FR-093).
+ * that is not held and whose players are on no field (BR-130, BR-131,
+ * BR-136).
  */
-export function fill(t: StoredTournament, except: readonly string[] = []) {
+export function fill(t: StoredTournament) {
   const matchesById = new Map(
     t.rounds.flatMap((r) => r.matches).map((m) => [m.id, m]),
   );
-  t.fields = fillFields(
-    t.fields,
-    waitingOrder(t).filter((match) => !except.includes(match.id)),
-    matchesById,
-  );
+  t.fields = fillFields(t.fields, waitingOrder(t), matchesById);
   for (const field of t.fields) {
     const match =
       field.match_id === null ? undefined : matchesById.get(field.match_id);
@@ -148,9 +144,10 @@ function doubleBooked(
 }
 
 /**
- * The four operations of FR-093: a waiting match on a free field, a match
- * to a free field, a match back to waiting, a swap of two matches that are
- * both on fields. Replacing and rotating are not allowed (ADR-008).
+ * The five operations of FR-093: a waiting match on a free field, a match
+ * to a free field, a match back to waiting, the release of a held match
+ * (waiting to waiting, BR-136), a swap of two matches that are both on
+ * fields. Replacing and rotating are not allowed (ADR-008).
  */
 function isAllowed(placements: PlacementsWrite["placements"]): boolean {
   const [first, second] = placements;
@@ -158,7 +155,7 @@ function isAllowed(placements: PlacementsWrite["placements"]): boolean {
     return false;
   }
   if (second === undefined) {
-    return first.field_id !== first.from_field_id;
+    return first.field_id !== first.from_field_id || first.field_id === null;
   }
   return (
     first.from_field_id !== null &&
@@ -169,11 +166,13 @@ function isAllowed(placements: PlacementsWrite["placements"]): boolean {
 }
 
 /**
- * Places, moves, swaps or takes off matches as the request states (FR-093,
- * BR-133). Refuses a match with a result or an unknown side (BR-091), a
- * match that is not on the field the screen saw it on, a field another
- * match keeps, anything but the operations of FR-093, and any player on two
- * fields (BR-131).
+ * Places, moves, swaps, takes off or releases matches as the request states
+ * (FR-093, BR-133, BR-136). A match taken off its field is held; a match
+ * placed by hand or released (waiting to waiting) is not. Refuses a match
+ * with a result or an unknown side (BR-091), a match that is not on the
+ * field the screen saw it on, the release of a match that is not held, a
+ * field another match keeps, anything but the operations of FR-093, and any
+ * player on two fields (BR-131).
  */
 export function place(
   t: StoredTournament,
@@ -208,6 +207,13 @@ export function place(
     if (seenOn !== from_field_id) {
       return { status: 409, code: "placement_changed", detail: {} };
     }
+    if (
+      field_id === null &&
+      from_field_id === null &&
+      !heldMatches.has(match)
+    ) {
+      return { status: 409, code: "placement_changed", detail: {} };
+    }
     if (field_id === null) {
       continue;
     }
@@ -236,17 +242,20 @@ export function place(
       detail: { player_ids: twice.playerIds, field_ids: twice.fieldIds },
     };
   }
-  t.fields = fields;
-  const toWaiting = placements
-    .filter((p) => p.field_id === null)
-    .map((p) => p.match_id);
-  for (const matchId of moved) {
-    const match = findMatch(t, matchId);
-    if (match) {
-      requeuedAt.delete(match);
+  for (const { match_id, field_id, from_field_id } of placements) {
+    const match = findMatch(t, match_id);
+    if (!match) {
+      continue;
+    }
+    requeuedAt.delete(match);
+    if (field_id === null && from_field_id !== null) {
+      heldMatches.add(match);
+    } else {
+      heldMatches.delete(match);
     }
   }
-  fill(t, toWaiting);
+  t.fields = fields;
+  fill(t);
   return null;
 }
 
@@ -492,6 +501,7 @@ export function writeResult(
     return;
   }
   requeuedAt.delete(match);
+  heldMatches.delete(match); // a result ends the hold (BR-136, FR-094)
   match.is_walkover = body.walkover_winner !== null;
   match.games = body.games.map((game, i) => ({ game_no: i + 1, ...game }));
   match.outcome = outcome;
@@ -794,6 +804,7 @@ export function playRead(t: StoredTournament): PlayRead {
       const players = new Set(playerIds(match));
       return {
         match_id: match.id,
+        held: heldMatches.has(match),
         busy: busyFields.flatMap(({ field_id, players: onField }) => {
           const player_ids = onField.filter((p) => players.has(p));
           return player_ids.length > 0 ? [{ field_id, player_ids }] : [];

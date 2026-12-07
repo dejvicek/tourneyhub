@@ -8,10 +8,17 @@ import { SiteFooter } from "@/components/SiteFooter";
 /**
  * The shell of the pages outside a league: home, login, my leagues, share
  * links, the Privacy page. `account` is the signed-in user's menu, which the
- * route table passes in; it sits next to the language switch. The footer
- * links to the Privacy page (FR-101).
+ * route table passes in; it sits next to the language switch, which the route
+ * table can replace with the one that saves to the account. The footer links
+ * to the Privacy page (FR-101).
  */
-export function AppShell({ account }: { account?: ReactNode }) {
+export function AppShell({
+  account,
+  languageSwitch = <LanguageSwitch />,
+}: {
+  account?: ReactNode;
+  languageSwitch?: ReactNode;
+}) {
   const { t } = useTranslation();
 
   return (
@@ -25,7 +32,7 @@ export function AppShell({ account }: { account?: ReactNode }) {
             {t("app.name")}
           </Link>
           <div className="flex shrink-0 items-center gap-2">
-            <LanguageSwitch />
+            {languageSwitch}
             {account}
           </div>
         </div>

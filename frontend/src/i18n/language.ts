@@ -1,7 +1,13 @@
 // The viewer's language (ADR-003, FR-081): their own choice, kept in
 // localStorage, else the browser's language if it is English or Czech,
-// else English. An organizer's language will come from their account.
+// else English. An organizer's language comes from their account.
 
+/**
+ * The one list of available languages (FR-081, RM-30): the i18n setup, the
+ * browser-language detection and the language switch all read it. A new
+ * language is one more code here, plus its texts in locales/ (its name and
+ * short label are the `language.<code>` keys).
+ */
 export const LANGUAGES = ["en", "cs"] as const;
 export type Language = (typeof LANGUAGES)[number];
 
