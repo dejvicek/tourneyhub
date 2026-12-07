@@ -163,8 +163,12 @@ function LateForm({
   const limit = byeOpponents?.length ?? Infinity;
   // The players ticked: every late player, or in Doubles the pair being made.
   const [picked, setPicked] = useState<readonly string[]>([]);
-  // Doubles: the pairs made so far, each in league-ranking order.
-  const [pairs, setPairs] = useState<readonly (readonly LateCandidate[])[]>([]);
+  // Doubles: the ids of the pairs made so far.
+  const [pairIds, setPairIds] = useState<readonly (readonly string[])[]>([]);
+  // Each in league-ranking order; a pair whose player left the list drops out.
+  const pairs = pairIds
+    .map((ids) => candidates.filter((c) => ids.includes(c.id)))
+    .filter((members) => members.length === 2);
   // In league-ranking order, whatever order they were picked in.
   const ticked = candidates.filter((c) => picked.includes(c.id));
   const inPairs = new Set(pairs.flat().map((c) => c.id));
@@ -230,7 +234,10 @@ function LateForm({
                     variant="text"
                     aria-label={t("finals.players.removePair", { name })}
                     onClick={() => {
-                      setPairs((now) => now.filter((p) => p !== members));
+                      const ids = members.map((c) => c.id);
+                      setPairIds((now) =>
+                        now.filter((p) => !ids.every((id) => p.includes(id))),
+                      );
                     }}
                   >
                     {t("finals.players.remove")}
@@ -271,7 +278,7 @@ function LateForm({
           variant="outline"
           disabled={ticked.length !== 2 || pairs.length + 1 >= limit}
           onClick={() => {
-            setPairs((now) => [...now, ticked]);
+            setPairIds((now) => [...now, ticked.map((c) => c.id)]);
             setPicked([]);
           }}
         >
