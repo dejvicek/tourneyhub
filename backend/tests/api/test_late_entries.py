@@ -1106,6 +1106,62 @@ def test_fr047_br021_late_players_join_in_one_step_seeded_by_the_ranking(
         assert _statuses(session, tournament_id, entry["id"]) == {1: "not_joined"}
 
 
+def test_fr047_br020_late_players_in_one_step_follow_the_season_standings(
+    client: TestClient,
+    league_id: UUID,
+    headers: dict[str, str],
+    create: Callable[..., str],
+    start: Callable[[str], Json],
+    post: Callable[[str, str, Json], Json],
+    late_many: Callable[..., tuple[int, Any]],
+    get: Callable[[str, str], Json],
+    players: list[str],
+) -> None:
+    tournament_id = create(6)
+    # Without points the tournament's lot ranks them (ADR-010) ...
+    rank = {r["player_id"]: r["rank"] for r in get(tournament_id, "/setup")["ranking"]}
+    behind, ahead = sorted(players[6:8], key=rank.__getitem__, reverse=True)
+    # ... until a finished round robin, which the lot's loser wins, ranks them.
+    rr = client.post(
+        f"/api/v1/leagues/{league_id}/tournaments",
+        json={
+            **FORMAT,
+            "id": str(uuid7()),
+            "group_phase": "round_robin",
+            "round_robin_legs": 1,
+            "sit_out_points": None,
+        },
+        headers=headers,
+    )
+    assert rr.status_code == 201, rr.text
+    rr_id = rr.json()["tournament_id"]
+    picked = client.put(
+        f"/api/v1/leagues/{league_id}/tournaments/{rr_id}/setup/players",
+        json={"player_ids": [behind, ahead, players[0]]},
+        headers=headers,
+    )
+    assert picked.status_code == 200, picked.text
+    for match in [m for r in start(rr_id)["rounds"] for m in r["matches"]]:
+        sides = [s["player_ids"] for s in match["sides"]]
+        winner = "side_2" if behind in sides[1] else "side_1"
+        result = client.put(
+            f"/api/v1/leagues/{league_id}/tournaments/{rr_id}"
+            f"/matches/{match['id']}/result",
+            json=_win(winner),
+            headers=headers,
+        )
+        assert result.status_code == 200, result.text
+    post(rr_id, "/finish", {"expected_state": "in_progress"})
+    start(tournament_id)
+
+    status, body = late_many(tournament_id, [[ahead], [behind]], 2)
+
+    after = get(tournament_id, "")
+    assert status == 201, body
+    assert [_entry_of(after, p)["seed"] for p in (behind, ahead)] == [7, 8]
+    assert body[0]["entry_id"] == _entry_of(after, behind)["id"]
+
+
 def test_fr047_br030_late_pairs_join_a_doubles_swiss_in_one_step(
     create_doubles: Callable[..., str],
     start: Callable[[str], Json],
