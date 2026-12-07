@@ -476,21 +476,28 @@ def locked_by(
     return tuple(later for later in feeds(bracket, key) if later in outcomes)
 
 
-def bye_for_late_entry(bracket: Bracket, outcomes: Mapping[MatchKey, Outcome]) -> int:
-    """The first-round position whose bye a late entry takes (BR-045).
+def byes_for_late_entries(
+    bracket: Bracket, outcomes: Mapping[MatchKey, Outcome], count: int
+) -> tuple[int, ...]:
+    """The first-round positions whose byes `count` late entries take (BR-045).
 
     A late entry takes a bye only until every first-round match has a result,
     byes aside, and only a bye whose entry has no second-round result yet.
-    Of those, it takes the bye of the lowest-seeded entry that has one, so
-    the top seeds keep their byes. When that is the lowest-seeded entry with
-    any bye, the bracket is the one a draw with the late entry as the last
-    seed would have given (BR-041, BR-042). The seeds
-    are read from the bracket's slots (`seed_slots`), since every first-round
-    match keeps the better seed on side 1.
+    Of those, the entries take the byes of the lowest-seeded entries that
+    have one, so the top seeds keep their byes: the first position goes to
+    the best-seeded late entry (FR-047), as `count` single adds would. When
+    those are the lowest-seeded entries with any bye, the bracket is the one
+    a draw with the late entries as the last seeds would have given (BR-041,
+    BR-042). The seeds are read from the bracket's slots (`seed_slots`),
+    since every first-round match keeps the better seed on side 1.
 
     Raises:
-        NoByeFreeError: No bye can be taken.
+        ValueError: `count` is not positive.
+        NoByeFreeError: Fewer than `count` byes can be taken; nothing is.
     """
+    if count < 1:
+        msg = f"{count} late entries take no bye"
+        raise ValueError(msg)
     slots = seed_slots(bracket.size)
     keys = {
         match.position: MatchKey(
@@ -508,15 +515,22 @@ def bye_for_late_entry(bracket: Bracket, outcomes: Mapping[MatchKey, Outcome]) -
         for match in bracket.first_round
         if match.side_1 is not None and match.side_2 is not None
     )
-    free = [
-        match
-        for match in byes
-        if not any(later in outcomes for later in feeds(bracket, keys[match.position]))
-    ]
-    if not first_round_open or not free:
-        raise NoByeFreeError
+    free = (
+        [
+            match
+            for match in byes
+            if not any(
+                later in outcomes for later in feeds(bracket, keys[match.position])
+            )
+        ]
+        if first_round_open
+        else []
+    )
+    if len(free) < count:
+        raise NoByeFreeError(free=len(free))
     # Side 1 holds the better seed, the one with the bye (`draw_bracket`).
-    return max(free, key=lambda match: slots[2 * match.position - 2]).position
+    by_seed = sorted(free, key=lambda match: slots[2 * match.position - 2])
+    return tuple(match.position for match in reversed(by_seed[-count:]))
 
 
 def is_complete(matches: Iterable[BracketMatch]) -> bool:

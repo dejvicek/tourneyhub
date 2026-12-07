@@ -158,8 +158,14 @@ class NotAReplacementCandidateError(EngineError):
 
 
 class NoByeFreeError(EngineError):
-    """A late entry finds no bye it may take in a knockout (BR-045).
+    """Late entries find fewer byes they may take in a knockout (BR-045, FR-047).
 
     Every first-round match has a result, or every entry with a bye already
-    has a second-round result, or the bracket has no bye left.
+    has a second-round result, or the bracket has no bye left, or fewer
+    byes are free than late entries come at once. `free` is the number of
+    byes free now.
     """
+
+    def __init__(self, *, free: int) -> None:
+        super().__init__(free)
+        self.free = free

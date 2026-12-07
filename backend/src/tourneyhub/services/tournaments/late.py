@@ -14,7 +14,7 @@ from tourneyhub.db.models.leagues import Player
 from tourneyhub.db.models.matches import MatchSidePlayer, RoundParticipation
 from tourneyhub.db.models.tournaments import Tournament, TournamentPlayer
 from tourneyhub.engine.errors import EngineError
-from tourneyhub.engine.knockout import MatchKey, bye_for_late_entry
+from tourneyhub.engine.knockout import MatchKey, byes_for_late_entries
 from tourneyhub.engine.tournaments import (
     Participation,
     PhaseFormat,
@@ -157,7 +157,7 @@ def _take_bye(
     already has a second-round result, it is 422 `no_bye_free`.
 
     The entry takes the bye of the lowest-seeded entry that has one and has
-    no second-round result (`bye_for_late_entry`), and gets the seed after
+    no second-round result (`byes_for_late_entries`), and gets the seed after
     the highest. Only the bye side is rewritten: it gets the entry and its
     players, and the match becomes an ordinary first-round match without a
     result (DATA-MODEL §4.5). The second-round match it feeds has derived
@@ -175,7 +175,7 @@ def _take_bye(
         msg = "a knockout without a group phase in progress has its bracket"
         raise ValueError(msg)
     try:
-        position = bye_for_late_entry(knockout.bracket, knockout.outcomes)
+        [position] = byes_for_late_entries(knockout.bracket, knockout.outcomes, 1)
     except EngineError as err:
         raise to_app_error(err) from err
     entry = _join(tournament, players, now, seeded=True)
