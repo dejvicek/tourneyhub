@@ -249,16 +249,16 @@ function clearResult(match: MatchRead): void {
 }
 
 /**
- * stand-in, the engine decides: the first-round match whose bye a late entry
- * takes (BR-045). Only while a first-round match has no result, and only a
- * bye whose entry has no second-round result; of those, the bye of the
- * lowest seed. Null when no bye is free.
+ * stand-in, the engine decides: the first-round matches whose byes late
+ * entries take (BR-045, FR-047), lowest seed first. Only while a first-round
+ * match has no result, and only byes whose entries have no second-round
+ * result. Empty when no bye is free.
  */
-export function freeBye(t: StoredTournament): MatchRead | null {
+export function freeByes(t: StoredTournament): MatchRead[] {
   const phase = knockoutPhase(t);
   const [first, second] = phase ? roundsOf(t, phase) : [];
   if (!first || !second) {
-    return null;
+    return [];
   }
   const isBye = (match: MatchRead) => match.sides.some((side) => side.is_bye);
   const open = first.matches.some((m) => !isBye(m) && m.outcome === null);
@@ -270,9 +270,9 @@ export function freeBye(t: StoredTournament): MatchRead | null {
       second.matches[Math.ceil(match.position / 2) - 1]?.outcome === null,
   );
   if (!open) {
-    return null;
+    return [];
   }
-  return free.toSorted((a, b) => holderSeed(b) - holderSeed(a))[0] ?? null;
+  return free.toSorted((a, b) => holderSeed(b) - holderSeed(a));
 }
 
 /**
