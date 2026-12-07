@@ -60,6 +60,11 @@ export function problemText(
 /** What a failed write says: 409 and 404 mean the data changed and was reloaded (ADR-008). */
 export function errorText(t: TFunction, error: unknown): string {
   if (error instanceof ApiError) {
+    // FR-047, BR-045: a batch larger than the byes still free.
+    const free = Number(error.detail.free);
+    if (error.code === "no_bye_free" && free > 0) {
+      return t("finals.errors.noByeFreeSome", { count: free });
+    }
     const text = textFor(t, error.code, error.detail);
     if (text !== null) {
       return text;

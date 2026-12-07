@@ -78,6 +78,14 @@ export const finals: CsMessages<Messages["finals"]> = {
       "{{names}} nemohou nastoupit jako náhradníci: jsou ještě ve hře, jsou mimo hru, nebo už byli nahrazeni. Zkontrolujte výběr a losujte znovu.",
     noByeFree:
       "Žádný volný los není k dispozici. Pozdní hráč může nastoupit místo volného losu, jen dokud nemají výsledek všechny zápasy 1. kola.",
+    noByeFreeSome_one:
+      "Volný je jen {{count}} los. Najednou jich přidejte nejvýš tolik.",
+    noByeFreeSome_few:
+      "Volné jsou jen {{count}} losy. Najednou jich přidejte nejvýš tolik.",
+    noByeFreeSome_many:
+      "Volného je jen {{count}} losu. Najednou jich přidejte nejvýš tolik.",
+    noByeFreeSome_other:
+      "Volných je jen {{count}} losů. Najednou jich přidejte nejvýš tolik.",
   },
   place: {
     label: "{{place}}{{suffix}}",
@@ -400,7 +408,60 @@ export const finals: CsMessages<Messages["finals"]> = {
     latePoints_few: "{{count}} b.",
     latePoints_many: "{{count}} b.",
     latePoints_other: "{{count}} b.",
-    latePick: "Pozdní hráč",
+    latePick: "Pozdní hráči",
+    lateMore: "Vyberte jednoho nebo více hráčů: přidají se všichni najednou.",
+    latePairMore:
+      "Chcete-li přidat více dvojic, vyberte dva hráče, klepněte na „Přidat další dvojici“ a vyberte další dva. Přidají se všechny najednou.",
+    lateByeMore_one:
+      "Najednou může nastoupit až {{count}} pozdní hráč: každý další místo volného losu dalšího nejníže nasazeného hráče, který ho má.",
+    lateByeMore_few:
+      "Najednou mohou nastoupit až {{count}} pozdní hráči: každý další místo volného losu dalšího nejníže nasazeného hráče, který ho má.",
+    lateByeMore_many:
+      "Najednou může nastoupit až {{count}} pozdního hráče: každý další místo volného losu dalšího nejníže nasazeného hráče, který ho má.",
+    lateByeMore_other:
+      "Najednou může nastoupit až {{count}} pozdních hráčů: každý další místo volného losu dalšího nejníže nasazeného hráče, který ho má.",
+    latePairByeMore_one:
+      "Najednou může nastoupit až {{count}} pozdní dvojice: každá další místo volného losu další nejníže nasazené dvojice, která ho má.",
+    latePairByeMore_few:
+      "Najednou mohou nastoupit až {{count}} pozdní dvojice: každá další místo volného losu další nejníže nasazené dvojice, která ho má.",
+    latePairByeMore_many:
+      "Najednou může nastoupit až {{count}} pozdní dvojice: každá další místo volného losu další nejníže nasazené dvojice, která ho má.",
+    latePairByeMore_other:
+      "Najednou může nastoupit až {{count}} pozdních dvojic: každá další místo volného losu další nejníže nasazené dvojice, která ho má.",
+    latePairsMade_one: "{{count}} hotová dvojice",
+    latePairsMade_few: "{{count}} hotové dvojice",
+    latePairsMade_many: "{{count}} hotové dvojice",
+    latePairsMade_other: "{{count}} hotových dvojic",
+    anotherPair: "Přidat další dvojici",
+    remove: "Odebrat",
+    removePair: "Odebrat dvojici {{name}}",
+    warnBodyMany_one:
+      "{{name}} zmeškali {{count}} kolo, které nic nepřináší. Hráči, kteří je potkají později, dostanou nižší BH1 a BH2. Přesto je můžete přidat.",
+    warnBodyMany_few:
+      "{{name}} zmeškali {{count}} kola, která nic nepřinášejí. Hráči, kteří je potkají později, dostanou nižší BH1 a BH2. Přesto je můžete přidat.",
+    warnBodyMany_many:
+      "{{name}} zmeškali {{count}} kola, která nic nepřinášejí. Hráči, kteří je potkají později, dostanou nižší BH1 a BH2. Přesto je můžete přidat.",
+    warnBodyMany_other:
+      "{{name}} zmeškali {{count}} kol, která nic nepřinášejí. Hráči, kteří je potkají později, dostanou nižší BH1 a BH2. Přesto je můžete přidat.",
+    addConfirmMany_one: "Přidat {{count}} hráče od kola {{round}}",
+    addConfirmMany_few: "Přidat {{count}} hráče od kola {{round}}",
+    addConfirmMany_many: "Přidat {{count}} hráče od kola {{round}}",
+    addConfirmMany_other: "Přidat {{count}} hráčů od kola {{round}}",
+    addConfirmManyPair_one: "Přidat {{count}} dvojici od kola {{round}}",
+    addConfirmManyPair_few: "Přidat {{count}} dvojice od kola {{round}}",
+    addConfirmManyPair_many: "Přidat {{count}} dvojice od kola {{round}}",
+    addConfirmManyPair_other: "Přidat {{count}} dvojic od kola {{round}}",
+    addConfirmManyBye_one: "Přidat {{count}} hráče místo volného losu",
+    addConfirmManyBye_few: "Přidat {{count}} hráče místo volných losů",
+    addConfirmManyBye_many: "Přidat {{count}} hráče místo volných losů",
+    addConfirmManyBye_other: "Přidat {{count}} hráčů místo volných losů",
+    addConfirmManyPairBye_one: "Přidat {{count}} dvojici místo volného losu",
+    addConfirmManyPairBye_few: "Přidat {{count}} dvojice místo volných losů",
+    addConfirmManyPairBye_many: "Přidat {{count}} dvojice místo volných losů",
+    addConfirmManyPairBye_other: "Přidat {{count}} dvojic místo volných losů",
+    lateDoneMany: "{{names}} jsou přidáni a hrají od kola {{round}}.",
+    lateByeDoneMany:
+      "{{names}} jsou přidáni a v 1. kole hrají místo volných losů.",
     warnTitle: "Ostatním to může připadat nespravedlivé",
     warnBody_one:
       "{{name}} zmeškal {{count}} kolo, které nic nepřináší. Hráči, kteří ho potkají později, dostanou nižší BH1 a BH2. Přesto ho můžete přidat.",
