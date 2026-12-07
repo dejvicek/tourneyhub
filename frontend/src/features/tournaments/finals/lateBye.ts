@@ -15,21 +15,22 @@ interface ByeBracket {
 }
 
 /**
- * BR-045: the entry whose bye a late entry takes in a knockout without a
- * group phase, or null when none can be taken. Only until every first-round
- * match has a result, and only a bye whose entry has no second-round result
- * yet; of those, the lowest-seeded entry's, as the backend picks it.
+ * BR-045, FR-047: the entries whose byes late entries take in a knockout
+ * without a group phase, lowest seed first, as the backend hands them out:
+ * the first late entry takes the first one's bye. Only until every
+ * first-round match has a result, and only byes whose entries have no
+ * second-round result yet. Empty when none can be taken.
  */
-export function freeByeHolder(bracket: ByeBracket): string | null {
+export function freeByeHolders(bracket: ByeBracket): string[] {
   const [first, second] = bracket.rounds;
   if (first === undefined || second === undefined) {
-    return null;
+    return [];
   }
   const open = first.matches.some(
     (match) => match.state !== "bye" && match.outcome === null,
   );
   if (!open) {
-    return null;
+    return [];
   }
   const holders = first.matches.flatMap((match) => {
     const holder = match.sides.find((side) => !side.is_bye);
@@ -43,7 +44,7 @@ export function freeByeHolder(bracket: ByeBracket): string | null {
       ? [{ id, seed: holder?.seed ?? 0 }]
       : [];
   });
-  return holders.toSorted((a, b) => b.seed - a.seed)[0]?.id ?? null;
+  return holders.toSorted((a, b) => b.seed - a.seed).map((holder) => holder.id);
 }
 
 /** Round 1 still has a bye: the bracket was not full, or not every bye is taken. */

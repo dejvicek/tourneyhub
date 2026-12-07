@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { freeByeHolder, hasBye, knockedOut } from "./lateBye";
+import { freeByeHolders, hasBye, knockedOut } from "./lateBye";
 
 type State = "bye" | "played" | "ready";
 
@@ -46,25 +46,29 @@ const bracket = (
   ],
 });
 
-describe("freeByeHolder (BR-045)", () => {
-  it("is the lowest seed with a bye while a first-round match has no result", () => {
-    expect(freeByeHolder(bracket("ready", "ready"))).toBe("e3");
+describe("freeByeHolders (BR-045, FR-047)", () => {
+  it("lists the seeds with a bye, lowest first, while a first-round match has no result", () => {
+    expect(freeByeHolders(bracket("ready", "ready"))).toEqual([
+      "e3",
+      "e2",
+      "e1",
+    ]);
   });
 
-  it("is null once every first-round match has a result", () => {
-    expect(freeByeHolder(bracket("played", "ready"))).toBeNull();
+  it("is empty once every first-round match has a result", () => {
+    expect(freeByeHolders(bracket("played", "ready"))).toEqual([]);
   });
 
   it("skips the byes whose entries have a second-round result", () => {
     // 2 beat 3 in round 2, so seed 1's bye is the one left.
-    expect(freeByeHolder(bracket("ready", "played"))).toBe("e1");
-    expect(freeByeHolder(bracket("ready", "played", "played"))).toBeNull();
+    expect(freeByeHolders(bracket("ready", "played"))).toEqual(["e1"]);
+    expect(freeByeHolders(bracket("ready", "played", "played"))).toEqual([]);
   });
 
-  it("is null for a bracket of one round", () => {
+  it("is empty for a bracket of one round", () => {
     expect(
-      freeByeHolder({ rounds: [{ matches: [match(1, "ready", [1, 2])] }] }),
-    ).toBeNull();
+      freeByeHolders({ rounds: [{ matches: [match(1, "ready", [1, 2])] }] }),
+    ).toEqual([]);
   });
 });
 

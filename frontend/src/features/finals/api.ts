@@ -13,7 +13,7 @@ import type { MonsterKnockoutMode } from "@/lib/rules";
 
 type DisabledWrite = components["schemas"]["DisabledWrite"];
 
-type LateEntryWrite = components["schemas"]["LateEntryWrite"];
+type LateEntriesWrite = components["schemas"]["LateEntriesWrite"];
 
 type KnockoutWrite = components["schemas"]["KnockoutWrite"];
 type KnockoutDrawWrite = components["schemas"]["KnockoutDrawWrite"];
@@ -246,14 +246,18 @@ export const finalsMutations = {
         ),
       onSettled: () => settle(queryClient, leagueId),
     }),
-  addLatePlayer: (
+  /**
+   * FR-047: late players or pairs, several in one step, all or none. Answers
+   * the new entries in seed order.
+   */
+  addLateEntries: (
     queryClient: QueryClient,
     leagueId: string,
     tournamentId: string,
   ) =>
     mutationOptions({
       scope: scope(leagueId),
-      mutationFn: (body: LateEntryWrite) =>
+      mutationFn: (body: LateEntriesWrite) =>
         dataOf(
           api.POST(
             "/api/v1/leagues/{league_id}/tournaments/{tournament_id}/entries",

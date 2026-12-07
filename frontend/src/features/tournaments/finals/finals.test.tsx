@@ -2296,6 +2296,13 @@ describe("Late and disabled players (screen 12)", () => {
     });
     expect(within(sheet).getByText(/play from round 6/)).toBeInTheDocument();
     expect(
+      within(sheet).getByRole("button", { name: "Add a late player" }),
+    ).toBeDisabled();
+    const [first] = within(
+      within(sheet).getByRole("group", { name: "Late players" }),
+    ).getAllByRole("checkbox");
+    await user.click(first ?? document.body);
+    expect(
       within(sheet).getByText("This may be unfair to others"),
     ).toBeInTheDocument();
     const warning = within(sheet).getByText(
@@ -2483,6 +2490,10 @@ describe("Late and disabled players (screen 12)", () => {
         `From the league's player list. They play in place of the bye of ${holder}, the lowest seed with one, and meet ${holder} in round 1. If the round 2 match of ${holder} is on a field, it leaves the field and waits.`,
       ),
     ).toBeInTheDocument();
+    const [first] = within(
+      within(sheet).getByRole("group", { name: "Late players" }),
+    ).getAllByRole("checkbox");
+    await user.click(first ?? document.body);
     expect(
       within(sheet).queryByText("This may be unfair to others"),
     ).not.toBeInTheDocument();
@@ -2515,7 +2526,7 @@ describe("Late and disabled players (screen 12)", () => {
     );
     const added = await api.POST(`${root}/entries`, {
       params: { path: ids(SPRING_CUP) },
-      body: { player_ids: [outsider?.id ?? ""], from_round_no: 1 },
+      body: { entries: [[outsider?.id ?? ""]], from_round_no: 1 },
     });
     expect(added.response.ok).toBe(true);
     renderAt(at(paths.knockout, SPRING_CUP));
@@ -2550,6 +2561,193 @@ describe("Late and disabled players (screen 12)", () => {
     expect(
       screen.queryByRole("button", { name: /^Add a late/ }),
     ).not.toBeInTheDocument();
+  });
+
+  it("adds two late players in one step with one BH warning (FR-047, FR-048)", async () => {
+    db().players.push(
+      ...["Olga", "Petr"].map((name, i) => ({
+        id: testId(9200 + i),
+        league_id: TEST_LEAGUE_ID,
+        name,
+        removed_at: null,
+      })),
+    );
+    const user = userEvent.setup();
+    renderAt(at(paths.lateAndDisabled, MONSTER));
+
+    await user.click(
+      await screen.findByRole("button", { name: "Add a late player" }),
+    );
+    const sheet = await screen.findByRole("dialog", {
+      name: "Add a late player",
+    });
+    const [first, second] = within(
+      within(sheet).getByRole("group", { name: "Late players" }),
+    ).getAllByRole("checkbox");
+    await user.click(first ?? document.body);
+    await user.click(second ?? document.body);
+
+    // FR-048: one warning for the whole step, naming both.
+    expect(
+      within(sheet).getAllByText("This may be unfair to others"),
+    ).toHaveLength(1);
+    const confirm = within(sheet).getByRole("button", {
+      name: "Add 2 players from round 6",
+    });
+    expect(confirm).toHaveAccessibleDescription(
+      /^.+ and .+ missed 5 rounds, which earn nothing/,
+    );
+    await user.click(confirm);
+    await waitFor(() => {
+      expect(
+        screen.getByRole("heading", { name: "17 players, 16 active" }),
+      ).toBeInTheDocument();
+    });
+    expect(screen.getByRole("status")).toHaveTextContent(
+      /^.+ and .+ were added and play from round 6\.$/,
+    );
+    expect(screen.getAllByText("Joined late, in round 6.")).toHaveLength(2);
+  });
+
+  it("still says who was added when the sheet is gone before the answer (FR-047)", async () => {
+    let answer: (() => void) | undefined;
+    const answered = new Promise((resolve) => {
+      answer = () => {
+        resolve(null);
+      };
+    });
+    server.use(
+      http.post(
+        "/api/v1/leagues/:leagueId/tournaments/:tournamentId/entries",
+        // Holds the request back, then lets the fake API answer it.
+        async () => {
+          await answered;
+        },
+      ),
+    );
+    const user = userEvent.setup();
+    renderAt(at(paths.lateAndDisabled, MONSTER));
+
+    await user.click(
+      await screen.findByRole("button", { name: "Add a late player" }),
+    );
+    const sheet = await screen.findByRole("dialog", {
+      name: "Add a late player",
+    });
+    const [first] = within(
+      within(sheet).getByRole("group", { name: "Late players" }),
+    ).getAllByRole("checkbox");
+    await user.click(first ?? document.body);
+    await user.click(
+      within(sheet).getByRole("button", { name: /^Add .* from round 6$/ }),
+    );
+    await user.click(within(sheet).getByRole("button", { name: "Cancel" }));
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    });
+    answer?.();
+
+    await waitFor(() => {
+      expect(screen.getByRole("status")).toHaveTextContent(
+        /was added and plays from round 6/,
+      );
+    });
+  });
+
+  it("adds two late pairs to a Doubles Swiss in one step (FR-047, BR-030)", async () => {
+    const swiss = db().tournaments.find((t) => t.id === SWISS);
+    if (swiss) {
+      swiss.type = "doubles";
+    }
+    const user = userEvent.setup();
+    renderAt(at(paths.lateAndDisabled, SWISS));
+
+    await user.click(
+      await screen.findByRole("button", { name: "Add a late pair" }),
+    );
+    const sheet = await screen.findByRole("dialog", {
+      name: "Add a late pair",
+    });
+    const boxes = () =>
+      within(
+        within(sheet).getByRole("group", { name: "Players of the late pair" }),
+      ).getAllByRole("checkbox");
+    const another = within(sheet).getByRole("button", {
+      name: "Add another pair",
+    });
+    expect(another).toBeDisabled();
+    await user.click(boxes()[0] ?? document.body);
+    await user.click(boxes()[1] ?? document.body);
+    await user.click(another);
+
+    expect(within(sheet).getByText("1 pair ready")).toBeInTheDocument();
+    expect(
+      within(sheet).getByRole("button", { name: /^Remove the pair .* & .*$/ }),
+    ).toBeInTheDocument();
+    expect(
+      within(sheet).getByRole("button", { name: /^Add .* & .* from round 4$/ }),
+    ).toBeEnabled();
+    await user.click(boxes()[0] ?? document.body);
+    await user.click(boxes()[1] ?? document.body);
+    expect(
+      within(sheet).getAllByText("This may be unfair to others"),
+    ).toHaveLength(1);
+    await user.click(
+      within(sheet).getByRole("button", { name: "Add 2 pairs from round 4" }),
+    );
+
+    await waitFor(() => {
+      expect(screen.getByRole("status")).toHaveTextContent(
+        /^.+ & .+ and .+ & .+ were added and play from round 4\.$/,
+      );
+    });
+    const late = db()
+      .tournaments.find((t) => t.id === SWISS)
+      ?.entries.filter((e) => e.player_ids.length === 2);
+    expect(late?.map((e) => e.seed)).toEqual([10, 11]);
+  });
+
+  it("adds as many late players as byes are free in one step (FR-047, BR-045)", async () => {
+    const user = userEvent.setup();
+    renderAt(at(paths.lateAndDisabled, SPRING_CUP));
+
+    await user.click(
+      await screen.findByRole("button", { name: "Add a late player" }),
+    );
+    const sheet = await screen.findByRole("dialog", {
+      name: "Add a late player",
+    });
+    expect(
+      within(sheet).getByText(/^Up to 2 late players can join at once/),
+    ).toBeInTheDocument();
+    const boxes = within(
+      within(sheet).getByRole("group", { name: "Late players" }),
+    ).getAllByRole("checkbox");
+    const [first, second, third] = boxes;
+    await user.click(first ?? document.body);
+    await user.click(second ?? document.body);
+    // Seeds 1 and 2 have the only free byes.
+    expect(third).toBeDisabled();
+    await user.click(
+      within(sheet).getByRole("button", {
+        name: "Add 2 players in place of byes",
+      }),
+    );
+
+    await waitFor(() => {
+      expect(screen.getByRole("status")).toHaveTextContent(
+        /^.+ and .+ were added and play in place of byes in round 1\.$/,
+      );
+    });
+    const spring = db().tournaments.find((t) => t.id === SPRING_CUP);
+    expect(
+      spring?.rounds[0]?.matches.map((m) => m.sides.some((s) => s.is_bye)),
+    ).toEqual([false, false, false, false]);
+    expect(
+      screen.getByText(
+        "A late player can only play in place of a bye, and this bracket has none.",
+      ),
+    ).toBeInTheDocument();
   });
 
   it("has no axe violations", async () => {

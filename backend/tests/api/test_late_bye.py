@@ -146,13 +146,34 @@ def late(
     ) -> tuple[int, Json]:
         response = client.post(
             _t_url(league_id, tournament_id, "/entries"),
-            json={"player_ids": player_ids, "from_round_no": from_round_no},
+            json={"entries": [player_ids], "from_round_no": from_round_no},
             headers=headers,
         )
-        result: Json = response.json()
-        return response.status_code, result
+        if response.status_code != 201:
+            error: Json = response.json()
+            return response.status_code, error
+        [participant] = response.json()
+        return response.status_code, participant
 
     return late
+
+
+@pytest.fixture
+def late_many(
+    client: TestClient, league_id: UUID, headers: dict[str, str]
+) -> Callable[..., tuple[int, Any]]:
+    def late_many(
+        tournament_id: str, entries: list[list[str]], from_round_no: int = 1
+    ) -> tuple[int, Any]:
+        """Add several late entries in one request (FR-047)."""
+        response = client.post(
+            _t_url(league_id, tournament_id, "/entries"),
+            json={"entries": entries, "from_round_no": from_round_no},
+            headers=headers,
+        )
+        return response.status_code, response.json()
+
+    return late_many
 
 
 @pytest.fixture
@@ -438,3 +459,59 @@ def test_fr036_back_to_setup_keeps_a_bye_entry_as_a_picked_entry(
     first = [seeds(bracket[1, "standard", n]) for n in range(1, 5)]
     # The late entry keeps the last seed; the organizer can reorder by hand (FR-034)
     assert first == [[1, None], [4, 5], [2, None], [3, 6]]
+
+
+# Several in one step (FR-047)
+
+
+def test_fr047_br021_br045_late_players_take_the_byes_in_ranking_order(
+    started: Callable[..., Json],
+    read: Callable[..., Json],
+    late_many: Callable[..., tuple[int, Any]],
+    players: list[str],
+) -> None:
+    tournament = started(5)  # byes for seeds 1 to 3 (BR-041)
+    # Nobody has points yet, so the ranking is the tournament's lot (BR-020, ADR-010).
+    rank = {
+        r["player_id"]: r["rank"] for r in read(tournament["id"], "/setup")["ranking"]
+    }
+    better, worse = sorted(players[5:7], key=rank.__getitem__)
+
+    # Sent worse-ranked first: the order of the request does not count.
+    status, body = late_many(tournament["id"], [[worse], [better]])
+
+    assert status == 201, body
+    after = read(tournament["id"])
+    entry_of = {e["player_ids"][0]: e for e in after["entries"]}
+    assert [entry_of[p]["seed"] for p in (better, worse)] == [6, 7]
+    assert [p["entry_id"] for p in body] == [
+        entry_of[better]["id"],
+        entry_of[worse]["id"],
+    ]
+    bracket = by_key(read(tournament["id"], "/bracket"))
+    first = [seeds(bracket[1, "standard", n]) for n in range(1, 5)]
+    # The bracket a draw with the late players as seeds 6 and 7 gives (BR-042):
+    # the better-ranked takes seed 3's bye, the other seed 2's.
+    assert first == [[1, None], [4, 5], [2, 7], [3, 6]]
+    sides = {
+        n: [s["entry_id"] for s in bracket[1, "standard", n]["sides"]] for n in (3, 4)
+    }
+    assert sides[4][1] == entry_of[better]["id"]
+    assert sides[3][1] == entry_of[worse]["id"]
+
+
+def test_fr047_br045_a_batch_larger_than_the_free_byes_adds_nobody(
+    started: Callable[..., Json],
+    read: Callable[..., Json],
+    late_many: Callable[..., tuple[int, Any]],
+    players: list[str],
+) -> None:
+    tournament = started(6)  # byes for seeds 1 and 2 only
+    before = read(tournament["id"])
+
+    status, body = late_many(
+        tournament["id"], [[players[6]], [players[7]], [players[8]]]
+    )
+
+    assert (status, body["code"], body["detail"]) == (422, "no_bye_free", {"free": 2})
+    assert read(tournament["id"]) == before

@@ -66,6 +66,10 @@ export const finals = {
       "{{names}} can't come in: they are still in, disabled or already replaced. Check the picks and draw again.",
     noByeFree:
       "No bye is free. A late player plays in place of a bye only until every first-round match has a result.",
+    noByeFreeSome_one:
+      "Only {{count}} bye is free. Add at most that many at once.",
+    noByeFreeSome_other:
+      "Only {{count}} byes are free. Add at most that many at once.",
   },
   place: {
     label: "{{place}}{{suffix}}",
@@ -360,7 +364,38 @@ export const finals = {
     lateRank: "{{rank}}",
     latePoints_one: "{{count}} pt",
     latePoints_other: "{{count}} pts",
-    latePick: "Late player",
+    latePick: "Late players",
+    lateMore: "Pick one or more: they all join in one step.",
+    latePairMore:
+      "To add several pairs, pick two players, tap “Add another pair” and pick the next two. They all join in one step.",
+    lateByeMore_one:
+      "Up to {{count}} late player can join at once. They get the next seeds by league ranking and take the byes of the lowest seeds; the bracket then shows who takes which bye.",
+    lateByeMore_other:
+      "Up to {{count}} late players can join at once. They get the next seeds by league ranking and take the byes of the lowest seeds; the bracket then shows who takes which bye.",
+    latePairByeMore_one:
+      "Up to {{count}} late pair can join at once. They get the next seeds by league ranking and take the byes of the lowest seeds; the bracket then shows who takes which bye.",
+    latePairByeMore_other:
+      "Up to {{count}} late pairs can join at once. They get the next seeds by league ranking and take the byes of the lowest seeds; the bracket then shows who takes which bye.",
+    latePairsMade_one: "{{count}} pair ready",
+    latePairsMade_other: "{{count}} pairs ready",
+    anotherPair: "Add another pair",
+    remove: "Remove",
+    removePair: "Remove the pair {{name}}",
+    warnBodyMany_one:
+      "{{name}} missed {{count}} round, which earns nothing. Players who meet them later get a lower BH1 and BH2. You can add them anyway.",
+    warnBodyMany_other:
+      "{{name}} missed {{count}} rounds, which earn nothing. Players who meet them later get a lower BH1 and BH2. You can add them anyway.",
+    addConfirmMany_one: "Add {{count}} player from round {{round}}",
+    addConfirmMany_other: "Add {{count}} players from round {{round}}",
+    addConfirmManyPair_one: "Add {{count}} pair from round {{round}}",
+    addConfirmManyPair_other: "Add {{count}} pairs from round {{round}}",
+    addConfirmManyBye_one: "Add {{count}} player in place of a bye",
+    addConfirmManyBye_other: "Add {{count}} players in place of byes",
+    addConfirmManyPairBye_one: "Add {{count}} pair in place of a bye",
+    addConfirmManyPairBye_other: "Add {{count}} pairs in place of byes",
+    lateDoneMany: "{{names}} were added and play from round {{round}}.",
+    lateByeDoneMany:
+      "{{names}} were added and play in place of byes in round 1.",
     warnTitle: "This may be unfair to others",
     warnBody_one:
       "{{name}} missed {{count}} round, which earns nothing. Players who meet them later get a lower BH1 and BH2. You can add them anyway.",

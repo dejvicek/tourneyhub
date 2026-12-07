@@ -12,6 +12,7 @@ import {
   tournamentOf,
 } from "../setupTestHelpers";
 import { TEST_LEAGUE_ID, TEST_SHARE_TOKEN, testId } from "./ids";
+import { leagueRanking } from "./setupEngine";
 import { db } from "./store";
 
 // Ids of the finals seed (seedFinals.ts).
@@ -508,16 +509,28 @@ describe("the finals in the fake API", () => {
         .map((p) => p.id);
       return { tournament, playerId: outside[0] ?? "", outside };
     };
-    const add = (id: string, playerIds: string | string[], fromRound: number) =>
+    const addMany = (id: string, entries: string[][], fromRound: number) =>
       dataOf(
         api.POST(`${root}/entries`, {
           params: { path: base(id) },
-          body: {
-            player_ids: typeof playerIds === "string" ? [playerIds] : playerIds,
-            from_round_no: fromRound,
-          },
+          body: { entries, from_round_no: fromRound },
         }),
       );
+    const add = async (
+      id: string,
+      playerIds: string | string[],
+      fromRound: number,
+    ) => {
+      const [late] = await addMany(
+        id,
+        [typeof playerIds === "string" ? [playerIds] : playerIds],
+        fromRound,
+      );
+      if (late === undefined) {
+        throw new Error("no late entry");
+      }
+      return late;
+    };
     const makeDoubles = () => {
       const swiss = db().tournaments.find((t) => t.id === SWISS);
       if (swiss) {
@@ -676,6 +689,89 @@ describe("the finals in the fake API", () => {
       expect(after.entries.find((e) => e.id === late.entry_id)?.seed).toBe(
         tournament.entries.length + 1,
       );
+    });
+
+    it("adds several late players in one step, seeded by the ranking (FR-047, BR-021)", async () => {
+      const { tournament, outside } = await outsider(SWISS);
+      const rank = new Map(
+        leagueRanking(TEST_LEAGUE_ID).map((r) => [r.player_id, r.rank]),
+      );
+      const two = outside
+        .slice(0, 2)
+        .toSorted((a, b) => (rank.get(a) ?? 0) - (rank.get(b) ?? 0));
+      const late = await addMany(
+        SWISS,
+        two.toReversed().map((id) => [id]),
+        nextRound(tournament),
+      );
+      const after = await dataOf(
+        api.GET(root, { params: { path: base(SWISS) } }),
+      );
+      const top = Math.max(...tournament.entries.map((e) => e.seed ?? 0));
+      expect(
+        late.map((p) => after.entries.find((e) => e.id === p.entry_id)),
+      ).toMatchObject([
+        { player_ids: [two[0]], seed: top + 1 },
+        { player_ids: [two[1]], seed: top + 2 },
+      ]);
+    });
+
+    it("adds nobody when one entry of the batch is refused (FR-047)", async () => {
+      const { tournament, playerId } = await outsider(MONSTER);
+      const playing = tournament.entries[0]?.player_ids[0] ?? "";
+      await expect(
+        addMany(MONSTER, [[playerId], [playing]], 6),
+      ).rejects.toMatchObject({
+        status: 422,
+        code: "player_already_in_tournament",
+      });
+      const after = await dataOf(
+        api.GET(root, { params: { path: base(MONSTER) } }),
+      );
+      expect(after.entries).toHaveLength(tournament.entries.length);
+    });
+
+    it("answers 422 validation_failed for one player in two entries (FR-047)", async () => {
+      const { playerId } = await outsider(MONSTER);
+      await expect(
+        addMany(MONSTER, [[playerId], [playerId]], 6),
+      ).rejects.toMatchObject({ status: 422, code: "validation_failed" });
+    });
+
+    it("puts late players of a knockout in the byes of the lowest seeds (FR-047, BR-045)", async () => {
+      const { outside } = await outsider(SPRING_CUP);
+      const late = await addMany(
+        SPRING_CUP,
+        outside.slice(0, 2).map((id) => [id]),
+        1,
+      );
+      expect(late).toHaveLength(2);
+      const first = (await bracket(SPRING_CUP)).rounds[0]?.matches ?? [];
+      expect(first.map((m) => m.sides.map((side) => side.seed))).toEqual([
+        [1, 8],
+        [4, 5],
+        [2, 7],
+        [3, 6],
+      ]);
+    });
+
+    it("answers 422 no_bye_free with the free byes for a batch larger than them (FR-047, BR-045)", async () => {
+      const { tournament, outside } = await outsider(SPRING_CUP);
+      await expect(
+        addMany(
+          SPRING_CUP,
+          outside.slice(0, 3).map((id) => [id]),
+          1,
+        ),
+      ).rejects.toMatchObject({
+        status: 422,
+        code: "no_bye_free",
+        detail: { free: 2 },
+      });
+      const after = await dataOf(
+        api.GET(root, { params: { path: base(SPRING_CUP) } }),
+      );
+      expect(after.entries).toHaveLength(tournament.entries.length);
     });
 
     it("answers 422 no_bye_free once every first-round match has a result (BR-045)", async () => {

@@ -38,3 +38,13 @@ describe("errorText", () => {
     },
   );
 });
+
+describe("errorText for a batch larger than the free byes (FR-047, BR-045)", () => {
+  it.each([
+    ["en", 2, "Only 2 byes are free. Add at most that many at once."],
+    ["cs", 2, "Volné jsou jen 2 losy. Najednou jich přidejte nejvýš tolik."],
+  ])("names the free byes in %s", (language, free, text) => {
+    const error = new ApiError(422, { code: "no_bye_free", detail: { free } });
+    expect(errorText(i18n.getFixedT(language), error)).toBe(text);
+  });
+});

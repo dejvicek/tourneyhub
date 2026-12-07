@@ -79,8 +79,8 @@ def to_app_error(error: EngineError) -> RuleViolationError:  # noqa: PLR0911, PL
                 _PICK_CODES[type(error)],
                 player_ids=[str(player_id) for player_id in player_ids],
             )
-        case NoByeFreeError():
-            return RuleViolationError(ErrorCode.NO_BYE_FREE)
+        case NoByeFreeError(free=free):
+            return RuleViolationError(ErrorCode.NO_BYE_FREE, free=free)
         case _:
             msg = f"no error code for {type(error).__name__}"
             raise TypeError(msg) from error

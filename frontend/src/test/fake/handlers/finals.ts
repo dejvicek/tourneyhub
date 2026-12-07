@@ -18,7 +18,7 @@ import {
   bracketOf,
   drawKnockoutRounds,
   drawNextRound,
-  freeBye,
+  freeByes,
   groupPhase,
   highestIdNumber,
   knockoutPhase,
@@ -77,54 +77,96 @@ function refillFields(t: StoredTournament): void {
   t.fields = fillFields(t.fields, waitingMatches(t.rounds, t.fields), matches);
 }
 
-/**
- * BR-045: a late entry of a Singles or Doubles knockout without a group
- * phase takes a bye; the refusals in the backend's order.
- */
-function lateIntoBye(
+/** FR-047, BR-021: entries that join together, by league ranking. */
+function byRanking(
+  t: StoredTournament,
+  groups: readonly string[][],
+): string[][] {
+  const rank = new Map(
+    leagueRanking(t.league_id).map((r) => [r.player_id, r.rank]),
+  );
+  const of = (id: string) => rank.get(id) ?? Infinity;
+  const sum = (group: readonly string[]) =>
+    group.reduce((total, id) => total + of(id), 0);
+  return groups.toSorted(
+    (a, b) =>
+      sum(a) - sum(b) || Math.min(...a.map(of)) - Math.min(...b.map(of)),
+  );
+}
+
+/** A new main entry, seeded after the highest or not (BR-055, BR-063). */
+function joinLate(
   t: StoredTournament,
   playerIds: string[],
-  fromRoundNo: number,
+  seeded: boolean,
+  newId: () => string,
 ) {
-  if (t.type !== "singles" && t.type !== "doubles") {
-    return apiError(422, "late_entry_not_allowed", { type: t.type });
-  }
-  const size = t.type === "doubles" ? 2 : 1;
-  if (playerIds.length !== size) {
-    return apiError(422, "wrong_entry_size", { expected: size });
-  }
-  const playing = playerIds.find((id) =>
-    t.entries.some((e) => e.player_ids.includes(id)),
-  );
-  if (playing !== undefined) {
-    return apiError(422, "player_already_in_tournament", {
-      player_id: playing,
-    });
-  }
-  if (fromRoundNo !== 1) {
-    return apiError(409, "round_number_changed", { current_round_no: 0 });
-  }
-  const match = freeBye(t);
-  if (match === null) {
-    return apiError(422, "no_bye_free");
-  }
   const entry = {
-    id: idFactory()(),
+    id: newId(),
     stage: "main" as const,
-    kind: size === 2 ? ("pair" as const) : ("player" as const),
-    seed: Math.max(0, ...t.entries.map((e) => e.seed ?? 0)) + 1,
+    kind: playerIds.length === 2 ? ("pair" as const) : ("player" as const),
+    seed: seeded ? Math.max(0, ...t.entries.map((e) => e.seed ?? 0)) + 1 : null,
     player_ids: playerIds,
     is_disabled: false,
     is_top_player: false,
   };
   t.entries.push(entry);
-  const bye = match.sides.findIndex((side) => side.is_bye);
-  match.sides[bye === 0 ? 0 : 1] = {
-    entry_id: entry.id,
-    player_ids: playerIds,
-    is_bye: false,
-  };
-  match.outcome = null;
+  return entry;
+}
+
+/** BR-030: every entry has the type's size and no player is picked yet. */
+function newEntriesProblem(t: StoredTournament, groups: readonly string[][]) {
+  const size = t.type === "doubles" ? 2 : 1;
+  if (groups.some((group) => group.length !== size)) {
+    return apiError(422, "wrong_entry_size", { expected: size });
+  }
+  const playing = groups
+    .flat()
+    .find((id) => t.entries.some((e) => e.player_ids.includes(id)));
+  if (playing !== undefined) {
+    return apiError(422, "player_already_in_tournament", {
+      player_id: playing,
+    });
+  }
+  return null;
+}
+
+/**
+ * BR-045, FR-047: late entries of a Singles or Doubles knockout without a
+ * group phase take byes, all or none; the refusals in the backend's order.
+ */
+function lateIntoByes(
+  t: StoredTournament,
+  groups: readonly string[][],
+  fromRoundNo: number,
+) {
+  if (t.type !== "singles" && t.type !== "doubles") {
+    return apiError(422, "late_entry_not_allowed", { type: t.type });
+  }
+  const problem = newEntriesProblem(t, groups);
+  if (problem) {
+    return problem;
+  }
+  if (fromRoundNo !== 1) {
+    return apiError(409, "round_number_changed", { current_round_no: 0 });
+  }
+  const free = freeByes(t);
+  if (free.length < groups.length) {
+    return apiError(422, "no_bye_free", { free: free.length });
+  }
+  const newId = idFactory();
+  const joined = byRanking(t, groups).map((playerIds, index) => {
+    const entry = joinLate(t, playerIds, true, newId);
+    const match = need(free[index]);
+    const bye = match.sides.findIndex((side) => side.is_bye);
+    match.sides[bye === 0 ? 0 : 1] = {
+      entry_id: entry.id,
+      player_ids: playerIds,
+      is_bye: false,
+    };
+    match.outcome = null;
+    return entry.id;
+  });
   syncBracket(t);
   // A match whose side waits again leaves its field (BR-130).
   const matches = new Map(
@@ -139,7 +181,7 @@ function lateIntoBye(
       : field,
   );
   refillFields(t);
-  return need(participant(t, entry.id));
+  return joined.map((id) => need(participant(t, id)));
 }
 
 function roundIsComplete(t: StoredTournament): boolean {
@@ -381,12 +423,13 @@ export const finalsHandlers = [
       if (!t) {
         return notFound(params);
       }
-      // The refusals in the backend's order (FR-047, BR-067). One player,
-      // or in Doubles a pair of two different players (BR-030).
-      const playerIds = body.player_ids.toSorted();
+      // The refusals in the backend's order (FR-047, BR-067), all or none.
+      // Each entry is one player, or in Doubles a pair of two (BR-030).
+      const groups = body.entries.map((entry) => entry.toSorted());
+      const playerIds = groups.flat();
       if (new Set(playerIds).size !== playerIds.length) {
         return apiError(422, "validation_failed", {
-          errors: [{ loc: ["body", "player_ids"], type: "given_twice" }],
+          errors: [{ loc: ["body", "entries"], type: "given_twice" }],
         });
       }
       const players = db().players.filter(
@@ -409,7 +452,7 @@ export const finalsHandlers = [
       }
       const group = groupPhase(t);
       if (!group && knockoutPhase(t)) {
-        return lateIntoBye(t, playerIds, body.from_round_no);
+        return lateIntoByes(t, groups, body.from_round_no);
       }
       if (!group || !usesRounds(t)) {
         return apiError(422, "format_not_supported", {
@@ -423,17 +466,9 @@ export const finalsHandlers = [
       if (t.type === "dyp") {
         return apiError(422, "late_entry_not_allowed", { type: t.type });
       }
-      const size = t.type === "doubles" ? 2 : 1;
-      if (playerIds.length !== size) {
-        return apiError(422, "wrong_entry_size", { expected: size });
-      }
-      const playing = playerIds.find((id) =>
-        t.entries.some((e) => e.player_ids.includes(id)),
-      );
-      if (playing !== undefined) {
-        return apiError(422, "player_already_in_tournament", {
-          player_id: playing,
-        });
+      const problem = newEntriesProblem(t, groups);
+      if (problem) {
+        return problem;
       }
       const next = roundsOf(t, group).length + 1;
       if (body.from_round_no !== next) {
@@ -441,23 +476,14 @@ export const finalsHandlers = [
           current_round_no: next - 1,
         });
       }
-      const ids = idFactory();
-      const entry = {
-        id: ids(),
-        stage: "main" as const,
-        kind: size === 2 ? ("pair" as const) : ("player" as const),
-        // The next seed in a Swiss; a Monster DYP seeds nobody.
-        seed:
-          group.format === "swiss"
-            ? Math.max(0, ...t.entries.map((e) => e.seed ?? 0)) + 1
-            : null,
-        player_ids: playerIds,
-        is_disabled: false,
-        is_top_player: false,
-      };
-      t.entries.push(entry);
-      setNote(t, entry.id, { joined_round: next });
-      return need(participant(t, entry.id));
+      const newId = idFactory();
+      // The next seeds in a Swiss, by ranking; a Monster DYP seeds nobody.
+      const joined = byRanking(t, groups).map((ids) => {
+        const entry = joinLate(t, ids, group.format === "swiss", newId);
+        setNote(t, entry.id, { joined_round: next });
+        return entry.id;
+      });
+      return joined.map((id) => need(participant(t, id)));
     },
     201,
   ),

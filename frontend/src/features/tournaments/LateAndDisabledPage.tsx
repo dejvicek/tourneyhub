@@ -10,7 +10,7 @@ import { tournamentQueries } from "@/features/tournaments/api";
 import { useRouteParam } from "@/hooks/useRouteParam";
 
 import { errorText } from "./finals/errorText";
-import { freeByeHolder, hasBye, knockedOut } from "./finals/lateBye";
+import { freeByeHolders, hasBye, knockedOut } from "./finals/lateBye";
 import { LatePlayerSheet } from "./finals/LatePlayerSheet";
 import { localDate, shortName, useRoster } from "./finals/names";
 import { Notice } from "./finals/Notice";
@@ -20,9 +20,9 @@ import { useEntryCount } from "./play/useEntryNoun";
 
 /**
  * Screen 12: the players of a running Swiss or Monster DYP (FR-044, FR-047,
- * FR-048, BR-064, BR-067): disable and enable, and add a late player. A
- * Singles or Doubles knockout without a group phase adds one in place of a
- * bye (BR-045).
+ * FR-048, BR-064, BR-067): disable and enable, and add late players, several
+ * in one step. A Singles or Doubles knockout without a group phase adds them
+ * in place of byes (BR-045).
  */
 export function LateAndDisabledPage() {
   const { t } = useTranslation();
@@ -61,6 +61,11 @@ function PlayersContent() {
   const setDisabled = useMutation(
     finalsMutations.setDisabled(queryClient, leagueId, tournamentId),
   );
+  // FR-047: owned here, not by the sheet, which a batch that takes the last
+  // free byes removes before the answer is handled (BR-045).
+  const addLate = useMutation(
+    finalsMutations.addLateEntries(queryClient, leagueId, tournamentId),
+  );
   const [announcement, setAnnouncement] = useState("");
 
   if (tournament.isError || participants.isError || bracket.isError) {
@@ -96,15 +101,17 @@ function PlayersContent() {
   // FR-047, BR-067: a Singles Swiss or a Monster DYP takes late players, a
   // Doubles Swiss late pairs; a DYP takes none, though its pairs can still be
   // disabled.
-  // BR-045: whose bye a late entry takes, in a Singles or Doubles knockout.
-  const byeHolder =
+  // BR-045: whose byes late entries take, in a Singles or Doubles knockout.
+  const byeHolders =
     knockoutOnly &&
     (data.type === "singles" || data.type === "doubles") &&
     bracket.data !== undefined
-      ? freeByeHolder(bracket.data)
-      : null;
-  const takesBye = byeHolder !== null;
-  const byeOpponent = byeHolder === null ? null : roster.entry(byeHolder);
+      ? freeByeHolders(bracket.data)
+      : [];
+  const takesBye = byeHolders.length > 0;
+  const byeOpponents = takesBye
+    ? byeHolders.map((holder) => roster.entry(holder))
+    : null;
   const out =
     knockoutOnly && bracket.data !== undefined
       ? knockedOut(bracket.data)
@@ -204,6 +211,33 @@ function PlayersContent() {
       : t("finals.players.disableFor", { name });
   };
 
+  // FR-047: what one step of late entries did.
+  const lateDoneText = (added: readonly string[]): string => {
+    const round = fromRound;
+    const [name, ...others] = added;
+    const opponent = byeOpponents?.[0];
+    if (name === undefined) {
+      return "";
+    }
+    if (others.length > 0) {
+      const names = new Intl.ListFormat(i18n.resolvedLanguage, {
+        style: "long",
+        type: "conjunction",
+      }).format(added);
+      return opponent === undefined
+        ? t("finals.players.lateDoneMany", { names, round })
+        : t("finals.players.lateByeDoneMany", { names });
+    }
+    if (opponent !== undefined) {
+      return pair
+        ? t("finals.players.lateByeDonePair", { name, opponent })
+        : t("finals.players.lateByeDone", { name, opponent });
+    }
+    return pair
+      ? t("finals.players.lateDonePair", { name, round })
+      : t("finals.players.lateDone", { name, round });
+  };
+
   const doneText = (name: string, isPair: boolean, enabled: boolean) => {
     if (enabled) {
       return isPair
@@ -225,28 +259,27 @@ function PlayersContent() {
       </p>
       {takesLate ? (
         <LatePlayerSheet
-          leagueId={leagueId}
-          tournamentId={tournamentId}
           candidates={candidates}
           fromRound={fromRound}
           warn={usesBuchholz}
           pair={pair}
-          byeOpponent={byeOpponent}
-          onAdded={(name) => {
-            const round = fromRound;
-            if (byeOpponent !== null) {
-              const opponent = byeOpponent;
-              setAnnouncement(
-                pair
-                  ? t("finals.players.lateByeDonePair", { name, opponent })
-                  : t("finals.players.lateByeDone", { name, opponent }),
-              );
-              return;
-            }
-            setAnnouncement(
-              pair
-                ? t("finals.players.lateDonePair", { name, round })
-                : t("finals.players.lateDone", { name, round }),
+          byeOpponents={byeOpponents}
+          pending={addLate.isPending}
+          error={addLate.error}
+          onOpen={() => {
+            addLate.reset();
+          }}
+          onAdd={(entries, names, close) => {
+            const done = lateDoneText(names);
+            // ADR-008: carries the round the entries are expected to start in.
+            addLate.mutate(
+              { entries, from_round_no: fromRound },
+              {
+                onSuccess: () => {
+                  close();
+                  setAnnouncement(done);
+                },
+              },
             );
           }}
         />

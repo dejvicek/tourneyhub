@@ -19,7 +19,7 @@ from tourneyhub.engine.knockout import (
     Side,
     bracket_of,
     bracket_size,
-    bye_for_late_entry,
+    byes_for_late_entries,
     cut_standing,
     draw_bracket,
     feeds,
@@ -466,7 +466,7 @@ def take_bye(bracket: Bracket, position: int, entry: EntryId) -> Bracket:
 def test_br045_a_late_entry_takes_the_bye_of_the_lowest_seed_with_one() -> None:
     bracket = draw_bracket(seeds(5), third_place_match=False)
 
-    position = bye_for_late_entry(bracket, {})
+    [position] = byes_for_late_entries(bracket, {}, 1)
 
     assert position == 4  # 3 v bye: seed 6 would have met seed 3
     assert take_bye(bracket, position, eid(6)) == draw_bracket(
@@ -478,7 +478,7 @@ def test_br045_a_bye_whose_entry_has_a_second_round_result_is_not_taken() -> Non
     bracket = draw_bracket(seeds(5), third_place_match=False)
     played = {key(2, 2): Outcome.SIDE_1}  # 2 v 3, both straight from a bye
 
-    position = bye_for_late_entry(bracket, played)
+    [position] = byes_for_late_entries(bracket, played, 1)
 
     assert position == 1  # seed 1's bye; seeds 2 and 3 have played round 2
 
@@ -486,8 +486,10 @@ def test_br045_a_bye_whose_entry_has_a_second_round_result_is_not_taken() -> Non
 def test_br045_no_bye_once_every_first_round_match_has_a_result() -> None:
     bracket = draw_bracket(seeds(5), third_place_match=False)
 
-    with pytest.raises(NoByeFreeError):
-        bye_for_late_entry(bracket, {key(1, 2): Outcome.SIDE_2})
+    with pytest.raises(NoByeFreeError) as raised:
+        byes_for_late_entries(bracket, {key(1, 2): Outcome.SIDE_2}, 1)
+
+    assert raised.value.free == 0
 
 
 def test_br045_no_bye_when_every_entry_with_one_has_played_round_2() -> None:
@@ -495,14 +497,41 @@ def test_br045_no_bye_when_every_entry_with_one_has_played_round_2() -> None:
     played = {key(1, 2): Outcome.SIDE_1, key(2, 1): Outcome.SIDE_1}  # 1 beats 4
 
     with pytest.raises(NoByeFreeError):
-        bye_for_late_entry(bracket, played)
+        byes_for_late_entries(bracket, played, 1)
 
 
 def test_br045_a_full_bracket_has_no_bye_to_take() -> None:
     bracket = draw_bracket(seeds(4), third_place_match=True)
 
     with pytest.raises(NoByeFreeError):
-        bye_for_late_entry(bracket, {})
+        byes_for_late_entries(bracket, {}, 1)
+
+
+def test_fr047_br045_several_late_entries_take_the_byes_of_the_lowest_seeds() -> None:
+    bracket = draw_bracket(seeds(5), third_place_match=False)
+
+    positions = byes_for_late_entries(bracket, {}, 2)
+
+    assert positions == (4, 3)  # seed 6 meets seed 3, seed 7 meets seed 2
+    with_late = take_bye(take_bye(bracket, 4, eid(6)), 3, eid(7))
+    assert with_late == draw_bracket(seeds(7), third_place_match=False)
+
+
+def test_fr047_br045_more_late_entries_than_free_byes_take_none() -> None:
+    bracket = draw_bracket(seeds(5), third_place_match=False)
+    played = {key(2, 2): Outcome.SIDE_1}  # 2 v 3: only seed 1's bye is free
+
+    with pytest.raises(NoByeFreeError) as raised:
+        byes_for_late_entries(bracket, played, 2)
+
+    assert raised.value.free == 1
+
+
+def test_fr047_no_late_entries_take_no_bye() -> None:
+    bracket = draw_bracket(seeds(5), third_place_match=False)
+
+    with pytest.raises(ValueError, match="take no bye"):
+        byes_for_late_entries(bracket, {}, 0)
 
 
 # Properties
@@ -635,6 +664,23 @@ def test_br045_late_entries_give_the_bracket_of_a_draw_with_them_seeded_last(
     bracket = draw_bracket(seeds(count), third_place_match=False)
 
     for late in range(count + 1, bracket.size + 1):
-        bracket = take_bye(bracket, bye_for_late_entry(bracket, {}), eid(late))
+        [position] = byes_for_late_entries(bracket, {}, 1)
+        bracket = take_bye(bracket, position, eid(late))
 
         assert bracket == draw_bracket(seeds(late), third_place_match=False)
+
+
+@given(
+    count=entry_counts.filter(lambda count: count & (count - 1) != 0), data=st.data()
+)
+def test_fr047_br045_a_batch_of_late_entries_gives_the_draw_with_them_seeded_last(
+    count: int, data: st.DataObject
+) -> None:
+    bracket = draw_bracket(seeds(count), third_place_match=False)
+    late = data.draw(st.integers(min_value=1, max_value=bracket.size - count))
+
+    positions = byes_for_late_entries(bracket, {}, late)
+
+    for seed, position in enumerate(positions, start=count + 1):
+        bracket = take_bye(bracket, position, eid(seed))
+    assert bracket == draw_bracket(seeds(count + late), third_place_match=False)
