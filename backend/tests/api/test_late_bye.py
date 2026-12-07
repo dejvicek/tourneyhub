@@ -464,24 +464,40 @@ def test_fr036_back_to_setup_keeps_a_bye_entry_as_a_picked_entry(
 # Several in one step (FR-047)
 
 
-def test_fr047_br045_late_players_take_the_byes_of_the_lowest_seeds_at_once(
+def test_fr047_br021_br045_late_players_take_the_byes_in_ranking_order(
     started: Callable[..., Json],
     read: Callable[..., Json],
     late_many: Callable[..., tuple[int, Any]],
     players: list[str],
 ) -> None:
     tournament = started(5)  # byes for seeds 1 to 3 (BR-041)
+    # Nobody has points yet, so the ranking is the tournament's lot (BR-020, ADR-010).
+    rank = {
+        r["player_id"]: r["rank"] for r in read(tournament["id"], "/setup")["ranking"]
+    }
+    better, worse = sorted(players[5:7], key=rank.__getitem__)
 
-    status, body = late_many(tournament["id"], [[players[5]], [players[6]]])
+    # Sent worse-ranked first: the order of the request does not count.
+    status, body = late_many(tournament["id"], [[worse], [better]])
 
     assert status == 201, body
     after = read(tournament["id"])
-    seed_of = {e["id"]: e["seed"] for e in after["entries"]}
-    assert [seed_of[p["entry_id"]] for p in body] == [6, 7]
+    entry_of = {e["player_ids"][0]: e for e in after["entries"]}
+    assert [entry_of[p]["seed"] for p in (better, worse)] == [6, 7]
+    assert [p["entry_id"] for p in body] == [
+        entry_of[better]["id"],
+        entry_of[worse]["id"],
+    ]
     bracket = by_key(read(tournament["id"], "/bracket"))
     first = [seeds(bracket[1, "standard", n]) for n in range(1, 5)]
-    # The bracket a draw with the late players as seeds 6 and 7 gives (BR-042)
+    # The bracket a draw with the late players as seeds 6 and 7 gives (BR-042):
+    # the better-ranked takes seed 3's bye, the other seed 2's.
     assert first == [[1, None], [4, 5], [2, 7], [3, 6]]
+    sides = {
+        n: [s["entry_id"] for s in bracket[1, "standard", n]["sides"]] for n in (3, 4)
+    }
+    assert sides[4][1] == entry_of[better]["id"]
+    assert sides[3][1] == entry_of[worse]["id"]
 
 
 def test_fr047_br045_a_batch_larger_than_the_free_byes_adds_nobody(

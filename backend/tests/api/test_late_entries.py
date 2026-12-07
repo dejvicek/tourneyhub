@@ -1162,7 +1162,7 @@ def test_fr047_br020_late_players_in_one_step_follow_the_season_standings(
     assert body[0]["entry_id"] == _entry_of(after, behind)["id"]
 
 
-def test_fr047_br030_late_pairs_join_a_doubles_swiss_in_one_step(
+def test_fr047_br021_br030_late_pairs_join_in_one_step_seeded_by_the_ranking(
     create_doubles: Callable[..., str],
     start: Callable[[str], Json],
     late_many: Callable[..., tuple[int, Any]],
@@ -1173,18 +1173,26 @@ def test_fr047_br030_late_pairs_join_a_doubles_swiss_in_one_step(
 ) -> None:
     tournament_id = create_doubles()
     extra = [str(make_player(league=league, name=f"Q{n}").id) for n in range(1, 3)]
+    # Nobody has points yet, so the ranking is the tournament's lot (ADR-010).
+    rank = {r["player_id"]: r["rank"] for r in get(tournament_id, "/setup")["ranking"]}
     start(tournament_id)
-    pairs = [[players[6], players[7]], extra]
+    # BR-021: the sum of the positions, then the better player.
+    better, worse = sorted(
+        [[players[6], players[7]], extra],
+        key=lambda pair: (sum(rank[p] for p in pair), min(rank[p] for p in pair)),
+    )
 
-    status, body = late_many(tournament_id, pairs, 2)
+    # Sent worse pair first: the order of the request does not count.
+    status, body = late_many(tournament_id, [worse, better], 2)
 
     after = get(tournament_id, "")
     joined = {e["id"]: e for e in _entries(after)}
     assert status == 201, body
+    assert [sorted(joined[p["entry_id"]]["player_ids"]) for p in body] == [
+        sorted(better),
+        sorted(worse),
+    ]
     assert [joined[p["entry_id"]]["seed"] for p in body] == [4, 5]
-    assert sorted(sorted(joined[p["entry_id"]]["player_ids"]) for p in body) == sorted(
-        sorted(pair) for pair in pairs
-    )
     assert {joined[p["entry_id"]]["kind"] for p in body} == {"pair"}
 
 
