@@ -14,7 +14,7 @@ dependencies = [
   "pydantic-settings>=2.16.3",
   "pyjwt>=2.15.1",
   "python-json-logger>=4.2",
-  "sqlalchemy>=2.1.7",        # 2.1.7 fixes a leaked pool slot on Python 3.15 (#13738)
+  "sqlalchemy>=2.1.9",        # 2.1.7 fixes a leaked pool slot on Python 3.15 (#13738)
   "uvicorn>=0.54",
   "uvloop>=0.23",             # listed directly: uvicorn[standard] pulls PyYAML, which has no 3.15 wheel
 ]
