@@ -2609,6 +2609,51 @@ describe("Late and disabled players (screen 12)", () => {
     expect(screen.getAllByText("Joined late, in round 6.")).toHaveLength(2);
   });
 
+  it("still says who was added when the sheet is gone before the answer (FR-047)", async () => {
+    let answer: (() => void) | undefined;
+    const answered = new Promise((resolve) => {
+      answer = () => {
+        resolve(null);
+      };
+    });
+    server.use(
+      http.post(
+        "/api/v1/leagues/:leagueId/tournaments/:tournamentId/entries",
+        // Holds the request back, then lets the fake API answer it.
+        async () => {
+          await answered;
+        },
+      ),
+    );
+    const user = userEvent.setup();
+    renderAt(at(paths.lateAndDisabled, MONSTER));
+
+    await user.click(
+      await screen.findByRole("button", { name: "Add a late player" }),
+    );
+    const sheet = await screen.findByRole("dialog", {
+      name: "Add a late player",
+    });
+    const [first] = within(
+      within(sheet).getByRole("group", { name: "Late players" }),
+    ).getAllByRole("checkbox");
+    await user.click(first ?? document.body);
+    await user.click(
+      within(sheet).getByRole("button", { name: /^Add .* from round 6$/ }),
+    );
+    await user.click(within(sheet).getByRole("button", { name: "Cancel" }));
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    });
+    answer?.();
+
+    await waitFor(() => {
+      expect(screen.getByRole("status")).toHaveTextContent(
+        /was added and plays from round 6/,
+      );
+    });
+  });
+
   it("adds two late pairs to a Doubles Swiss in one step (FR-047, BR-030)", async () => {
     const swiss = db().tournaments.find((t) => t.id === SWISS);
     if (swiss) {

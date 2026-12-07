@@ -61,6 +61,11 @@ function PlayersContent() {
   const setDisabled = useMutation(
     finalsMutations.setDisabled(queryClient, leagueId, tournamentId),
   );
+  // FR-047: owned here, not by the sheet, which a batch that takes the last
+  // free byes removes before the answer is handled (BR-045).
+  const addLate = useMutation(
+    finalsMutations.addLateEntries(queryClient, leagueId, tournamentId),
+  );
   const [announcement, setAnnouncement] = useState("");
 
   if (tournament.isError || participants.isError || bracket.isError) {
@@ -254,15 +259,28 @@ function PlayersContent() {
       </p>
       {takesLate ? (
         <LatePlayerSheet
-          leagueId={leagueId}
-          tournamentId={tournamentId}
           candidates={candidates}
           fromRound={fromRound}
           warn={usesBuchholz}
           pair={pair}
           byeOpponents={byeOpponents}
-          onAdded={(names) => {
-            setAnnouncement(lateDoneText(names));
+          pending={addLate.isPending}
+          error={addLate.error}
+          onOpen={() => {
+            addLate.reset();
+          }}
+          onAdd={(entries, names, close) => {
+            const done = lateDoneText(names);
+            // ADR-008: carries the round the entries are expected to start in.
+            addLate.mutate(
+              { entries, from_round_no: fromRound },
+              {
+                onSuccess: () => {
+                  close();
+                  setAnnouncement(done);
+                },
+              },
+            );
           }}
         />
       ) : (

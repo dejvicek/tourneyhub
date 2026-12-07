@@ -1,4 +1,3 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -15,7 +14,6 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
-import { finalsMutations } from "@/features/finals/api";
 
 import { errorText } from "./errorText";
 import { Notice } from "./Notice";
@@ -28,8 +26,6 @@ export interface LateCandidate {
 }
 
 interface FormProps {
-  leagueId: string;
-  tournamentId: string;
   candidates: readonly LateCandidate[];
   /** The round the players or pairs would start in. */
   fromRound: number;
@@ -43,8 +39,31 @@ interface FormProps {
    * Monster DYP. As many late entries can join at once as it holds.
    */
   byeOpponents: readonly string[] | null;
-  /** The names of the entries added, in the order they were picked. */
-  onAdded: (names: readonly string[]) => void;
+  /**
+   * FR-047: sends the step, all entries in one request, with their names in
+   * the order they were picked.
+   */
+  onAdd: (entries: string[][], names: readonly string[]) => void;
+  /** The request is on its way. */
+  pending: boolean;
+  /** The refusal or failure of the last request, or null. */
+  error: Error | null;
+}
+
+interface SheetProps extends Omit<FormProps, "onAdd"> {
+  /**
+   * Sends the step; `close` closes the sheet once it is stored. The caller
+   * owns the request and handles its success, so the success is not lost
+   * when the sheet is gone by then: a batch that takes the last free byes
+   * removes it (BR-045).
+   */
+  onAdd: (
+    entries: string[][],
+    names: readonly string[],
+    close: () => void,
+  ) => void;
+  /** Clears the last refusal when the sheet opens again. */
+  onOpen: () => void;
 }
 
 function CandidateText({ candidate }: { candidate: LateCandidate }) {
@@ -145,20 +164,16 @@ function useLateTexts({
 }
 
 function LateForm({
-  leagueId,
-  tournamentId,
   candidates,
   fromRound,
   warn,
   pair,
   byeOpponents,
-  onAdded,
+  onAdd,
+  pending,
+  error,
 }: FormProps) {
   const { t } = useTranslation();
-  const queryClient = useQueryClient();
-  const add = useMutation(
-    finalsMutations.addLateEntries(queryClient, leagueId, tournamentId),
-  );
   // BR-045: no more late entries than free byes.
   const limit = byeOpponents?.length ?? Infinity;
   // The players ticked: every late player, or in Doubles the pair being made.
@@ -285,9 +300,9 @@ function LateForm({
           {t("finals.players.anotherPair")}
         </Button>
       )}
-      {add.isError && (
+      {error !== null && (
         <p role="alert" className="text-body-sm">
-          {errorText(t, add.error)}
+          {errorText(t, error)}
         </p>
       )}
       <StickyActions>
@@ -303,19 +318,12 @@ function LateForm({
           type="button"
           size="lg"
           aria-describedby={warns ? warningId : undefined}
-          disabled={names.length === 0 || add.isPending}
+          disabled={names.length === 0 || pending}
           onClick={() => {
-            // FR-047: all in one step; ADR-008: the round they start in.
-            add.mutate(
-              {
-                entries: entries.map((members) => members.map((c) => c.id)),
-                from_round_no: fromRound,
-              },
-              {
-                onSuccess: () => {
-                  onAdded(names);
-                },
-              },
+            // FR-047: all in one step.
+            onAdd(
+              entries.map((members) => members.map((c) => c.id)),
+              names,
             );
           }}
         >
@@ -336,7 +344,7 @@ function LateForm({
  * league's list, several in one step, warning once when BH makes it unfair;
  * in a knockout without a group phase they play in place of byes (BR-045).
  */
-export function LatePlayerSheet(props: FormProps) {
+export function LatePlayerSheet(props: SheetProps) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const { pair, byeOpponents } = props;
@@ -363,7 +371,15 @@ export function LatePlayerSheet(props: FormProps) {
       : t("finals.players.lateMore");
   }
   return (
-    <Sheet open={open} onOpenChange={setOpen}>
+    <Sheet
+      open={open}
+      onOpenChange={(next) => {
+        if (next) {
+          props.onOpen();
+        }
+        setOpen(next);
+      }}
+    >
       <SheetTrigger asChild>
         <Button type="button" size="lg" className="w-full">
           {pair ? t("finals.players.addLatePair") : t("finals.players.addLate")}
@@ -383,9 +399,10 @@ export function LatePlayerSheet(props: FormProps) {
         </SheetHeader>
         <LateForm
           {...props}
-          onAdded={(names) => {
-            setOpen(false);
-            props.onAdded(names);
+          onAdd={(entries, names) => {
+            props.onAdd(entries, names, () => {
+              setOpen(false);
+            });
           }}
         />
       </SheetContent>
