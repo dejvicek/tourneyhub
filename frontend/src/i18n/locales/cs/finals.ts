@@ -53,29 +53,29 @@ export const finals: CsMessages<Messages["finals"]> = {
       "Do tohoto turnaje se hráči přihlásit později nemohou.",
     playerAlreadyInTournament: "Tento hráč už v turnaji je.",
     replacementGivenTwice_one:
-      "Víckrát vybráno nebo nahrazeno: {{names}}. Zkontrolujte výběr a losujte znovu.",
+      "Zkontrolujte výběr a losujte znovu. Víckrát vybráno nebo nahrazeno: {{names}}",
     replacementGivenTwice_few:
-      "Víckrát vybráno nebo nahrazeno: {{names}}. Zkontrolujte výběr a losujte znovu.",
+      "Zkontrolujte výběr a losujte znovu. Víckrát vybráno nebo nahrazeno: {{names}}",
     replacementGivenTwice_many:
-      "Víckrát vybráno nebo nahrazeno: {{names}}. Zkontrolujte výběr a losujte znovu.",
+      "Zkontrolujte výběr a losujte znovu. Víckrát vybráno nebo nahrazeno: {{names}}",
     replacementGivenTwice_other:
-      "Víckrát vybráno nebo nahrazeno: {{names}}. Zkontrolujte výběr a losujte znovu.",
+      "Zkontrolujte výběr a losujte znovu. Víckrát vybráno nebo nahrazeno: {{names}}",
     replacedPlayerNotLeft_one:
-      "Nelze vybrat náhradníka za: {{names}}. Důvod: už není mimo hru nebo nehraje další kolo. Zkontrolujte výběr a losujte znovu.",
+      "Náhradníka nelze vybrat za hráče, který už není mimo hru nebo nehraje další kolo. Zkontrolujte výběr a losujte znovu. Týká se: {{names}}",
     replacedPlayerNotLeft_few:
-      "Nelze vybrat náhradníka za: {{names}}. Důvod: už nejsou mimo hru nebo nehrají další kolo. Zkontrolujte výběr a losujte znovu.",
+      "Náhradníky nelze vybrat za hráče, kteří už nejsou mimo hru nebo nehrají další kolo. Zkontrolujte výběr a losujte znovu. Týká se: {{names}}",
     replacedPlayerNotLeft_many:
-      "Nelze vybrat náhradníka za: {{names}}. Důvod: už nejsou mimo hru nebo nehrají další kolo. Zkontrolujte výběr a losujte znovu.",
+      "Náhradníky nelze vybrat za hráče, kteří už nejsou mimo hru nebo nehrají další kolo. Zkontrolujte výběr a losujte znovu. Týká se: {{names}}",
     replacedPlayerNotLeft_other:
-      "Nelze vybrat náhradníka za: {{names}}. Důvod: už nejsou mimo hru nebo nehrají další kolo. Zkontrolujte výběr a losujte znovu.",
+      "Náhradníky nelze vybrat za hráče, kteří už nejsou mimo hru nebo nehrají další kolo. Zkontrolujte výběr a losujte znovu. Týká se: {{names}}",
     notAReplacementCandidate_one:
-      "Nelze vybrat jako náhradníka: {{names}}. Kdo je ještě ve hře, je mimo hru nebo už byl nahrazen, nastoupit nemůže. Zkontrolujte výběr a losujte znovu.",
+      "Jako náhradníka nelze vybrat hráče, který je ještě ve hře, je mimo hru nebo už byl nahrazen. Zkontrolujte výběr a losujte znovu. Týká se: {{names}}",
     notAReplacementCandidate_few:
-      "Nelze vybrat jako náhradníky: {{names}}. Kdo je ještě ve hře, je mimo hru nebo už byl nahrazen, nastoupit nemůže. Zkontrolujte výběr a losujte znovu.",
+      "Jako náhradníky nelze vybrat hráče, kteří jsou ještě ve hře, jsou mimo hru nebo už byli nahrazeni. Zkontrolujte výběr a losujte znovu. Týká se: {{names}}",
     notAReplacementCandidate_many:
-      "Nelze vybrat jako náhradníky: {{names}}. Kdo je ještě ve hře, je mimo hru nebo už byl nahrazen, nastoupit nemůže. Zkontrolujte výběr a losujte znovu.",
+      "Jako náhradníky nelze vybrat hráče, kteří jsou ještě ve hře, jsou mimo hru nebo už byli nahrazeni. Zkontrolujte výběr a losujte znovu. Týká se: {{names}}",
     notAReplacementCandidate_other:
-      "Nelze vybrat jako náhradníky: {{names}}. Kdo je ještě ve hře, je mimo hru nebo už byl nahrazen, nastoupit nemůže. Zkontrolujte výběr a losujte znovu.",
+      "Jako náhradníky nelze vybrat hráče, kteří jsou ještě ve hře, jsou mimo hru nebo už byli nahrazeni. Zkontrolujte výběr a losujte znovu. Týká se: {{names}}",
     noByeFree:
       "Žádný volný los není k dispozici. Pozdní hráč může nastoupit místo volného losu, jen dokud nemají výsledek všechny zápasy 1. kola.",
     noByeFreeSome_one:

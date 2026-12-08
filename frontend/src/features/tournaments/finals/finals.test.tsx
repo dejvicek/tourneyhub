@@ -1097,7 +1097,7 @@ describe("Knockout in Lord have mercy (screen 9, BR-155)", () => {
       );
 
       expect(await screen.findByRole("alert")).toHaveTextContent(
-        `${nameOf(leaving)} a ${nameOf(other)} nemohou nastoupit jako náhradníci`,
+        `Jako náhradníky nelze vybrat hráče, kteří jsou ještě ve hře`,
       );
     });
 
