@@ -505,8 +505,8 @@ export const finals: CsMessages<Messages["finals"]> = {
     latePairByeLead:
       "Vyberte dva hráče ze seznamu hráčů ligy. Dvojice nastoupí místo volného losu nejníže nasazené dvojice, která ho má ({{opponent}}), a v 1. kole hraje proti ní. Pokud je její zápas 2. kola na hřišti, uvolní hřiště a počká.",
     addConfirmBye: "Přidat {{name}} místo volného losu",
-    lateByeDone: "V 1. kole hraje proti: {{opponent}}. Přidáno: {{name}}",
-    lateByeDonePair: "V 1. kole hraje proti: {{opponent}}. Přidáno: {{name}}",
+    lateByeDone: "Přidáno: {{name}} – v 1. kole hraje proti: {{opponent}}",
+    lateByeDonePair: "Přidáno: {{name}} – v 1. kole hraje proti: {{opponent}}",
   },
   start: {
     title: "Začít vyřazovací část",
