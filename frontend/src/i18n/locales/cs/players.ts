@@ -25,7 +25,7 @@ export const players: CsMessages<Messages["players"]> = {
     name: "Nové jméno pro: {{name}}",
     save: "Uložit",
     cancel: "Zrušit",
-    saved: "Přejmenováno na {{name}}.",
+    saved: "Nové jméno: {{name}}",
   },
   remove: {
     action: "Odebrat",
@@ -36,7 +36,7 @@ export const players: CsMessages<Messages["players"]> = {
     cancel: "Ponechat",
     removed: "Odebráno: {{name}}",
     blocked:
-      "Tyto turnaje nejsou dokončené a hraje se v nich. Nejdřív je dokončete nebo smažte. Zatím nejde odebrat: {{name}}. Turnaje: {{tournaments}}",
+      "Zatím nejde odebrat – hraje v nedokončených turnajích. Nejdřív je dokončete nebo smažte. Hráč: {{name}}, turnaje: {{tournaments}}",
     inTournament: "Hraje v nedokončeném turnaji. Zatím nejde odebrat: {{name}}",
   },
   removed: {

@@ -202,7 +202,8 @@ export const finals: CsMessages<Messages["finals"]> = {
     replacementFor: "Náhradník za: {{name}}",
     noReplacement: "Bez náhradníka",
     staysWithout: "Dvojice prohraje kontumačně. Zůstává v losování: {{name}}",
-    staysIn: "Dvojice prohraje kontumačně. Bez náhradníka: {{name}}",
+    staysIn:
+      "Nemá kdo nastoupit, dvojice prohraje kontumačně. Bez náhradníka: {{name}}",
     players: {
       title: "Hráči",
       help: "Vypněte hráče, který odešel. Pokud je ještě ve hře, můžete mu před dalším losováním vybrat náhradníka. Pokud už nehraje, jako náhradník se přeskočí.",
@@ -302,7 +303,7 @@ export const finals: CsMessages<Messages["finals"]> = {
     matches: "Zápasy kola {{round}}",
     noResult: "Zadat výsledek",
     noResultFor: "Zadat výsledek, {{match}}",
-    satOut: "Odpočívali: {{names}}",
+    satOut: "Volno: {{names}}",
     disabled: "Mimo hru: {{names}}",
     noMatches: "V tomto kole nejsou žádné zápasy.",
     decisionTitle: "Kolo {{round}} je hotové",
@@ -457,8 +458,8 @@ export const finals: CsMessages<Messages["finals"]> = {
     addConfirmManyPairBye_few: "Přidat {{count}} dvojice místo volných losů",
     addConfirmManyPairBye_many: "Přidat {{count}} dvojice místo volných losů",
     addConfirmManyPairBye_other: "Přidat {{count}} dvojic místo volných losů",
-    lateDoneMany: "Přidáno, hraje od kola {{round}}: {{names}}",
-    lateByeDoneMany: "Přidáno, v 1. kole hraje místo volných losů: {{names}}",
+    lateDoneMany: "Přidáno od kola {{round}}: {{names}}",
+    lateByeDoneMany: "Přidáno v 1. kole místo volných losů: {{names}}",
     warnTitle: "Ostatním to může připadat nespravedlivé",
     warnBody_one:
       "{{name}}: zmeškaná kola, která nic nepřinášejí: {{count}}. Hráči, kteří se později potkají s přidaným hráčem, dostanou nižší BH1 a BH2. Přidat ho lze i tak.",
@@ -468,8 +469,8 @@ export const finals: CsMessages<Messages["finals"]> = {
       "{{name}}: zmeškaná kola, která nic nepřinášejí: {{count}}. Hráči, kteří se později potkají s přidaným hráčem, dostanou nižší BH1 a BH2. Přidat ho lze i tak.",
     warnBody_other:
       "{{name}}: zmeškaná kola, která nic nepřinášejí: {{count}}. Hráči, kteří se později potkají s přidaným hráčem, dostanou nižší BH1 a BH2. Přidat ho lze i tak.",
-    addConfirm: "Přidat {{name}} od kola {{round}}",
-    lateDone: "Přidáno, hraje od kola {{round}}: {{name}}",
+    addConfirm: "Přidat od kola {{round}}: {{name}}",
+    lateDone: "Přidáno od kola {{round}}: {{name}}",
     addLatePair: "Přidat pozdní dvojici",
     latePairTitle: "Přidat pozdní dvojici",
     latePairLead:
@@ -485,7 +486,7 @@ export const finals: CsMessages<Messages["finals"]> = {
       "{{name}}: zmeškaná kola, která nic nepřinášejí: {{count}}. Dvojice, které se později potkají s přidanou dvojicí, dostanou nižší BH1 a BH2. Přidat ji lze i tak.",
     warnBodyPair_other:
       "{{name}}: zmeškaná kola, která nic nepřinášejí: {{count}}. Dvojice, které se později potkají s přidanou dvojicí, dostanou nižší BH1 a BH2. Přidat ji lze i tak.",
-    lateDonePair: "Přidáno, hraje od kola {{round}}: {{name}}",
+    lateDonePair: "Přidáno od kola {{round}}: {{name}}",
     notAllowed: "Tento turnaj pozdní hráče nepřijímá.",
     noByeTitle: "Žádný volný los není k dispozici",
     noByeBody:
@@ -504,7 +505,7 @@ export const finals: CsMessages<Messages["finals"]> = {
       "Ze seznamu hráčů ligy. Nastoupí místo volného losu nejníže nasazeného hráče, který ho má ({{opponent}}), a v 1. kole hraje proti němu. Pokud je jeho zápas 2. kola na hřišti, uvolní hřiště a počká.",
     latePairByeLead:
       "Vyberte dva hráče ze seznamu hráčů ligy. Dvojice nastoupí místo volného losu nejníže nasazené dvojice, která ho má ({{opponent}}), a v 1. kole hraje proti ní. Pokud je její zápas 2. kola na hřišti, uvolní hřiště a počká.",
-    addConfirmBye: "Přidat {{name}} místo volného losu",
+    addConfirmBye: "Přidat místo volného losu: {{name}}",
     lateByeDone: "Přidáno: {{name}} – v 1. kole hraje proti: {{opponent}}",
     lateByeDonePair: "Přidáno: {{name}} – v 1. kole hraje proti: {{opponent}}",
   },
