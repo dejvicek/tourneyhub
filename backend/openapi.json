@@ -5507,7 +5507,7 @@
         "type": "object"
       },
       "WaitingMatchRead": {
-        "description": "A match waiting for a field, in the order it will get one (FR-092).\n\n`held`: the organizer took it off its field; it keeps its place but takes\nno field by itself until it is placed or released (BR-136).",
+        "description": "A match waiting for a field, in the order it will get one (FR-092).\n\n`held`: the organizer took it off its field; it keeps its place but takes\nno field by itself until it is placed or released (BR-136).\n`held_back_to_last`: a round robin's match of seeds 1 and 2 that takes no\nfield by itself while a match before it in schedule order still waits\n(BR-051, BR-130); it is listed right after the last of those.",
         "properties": {
           "busy": {
             "items": {
@@ -5520,6 +5520,10 @@
             "title": "Held",
             "type": "boolean"
           },
+          "held_back_to_last": {
+            "title": "Held Back To Last",
+            "type": "boolean"
+          },
           "match_id": {
             "format": "uuid",
             "title": "Match Id",
@@ -5529,7 +5533,8 @@
         "required": [
           "match_id",
           "busy",
-          "held"
+          "held",
+          "held_back_to_last"
         ],
         "title": "WaitingMatchRead",
         "type": "object"
