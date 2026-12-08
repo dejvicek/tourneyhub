@@ -180,12 +180,12 @@ function LateForm({
   const [picked, setPicked] = useState<readonly string[]>([]);
   // Doubles: the ids of the pairs made so far.
   const [pairIds, setPairIds] = useState<readonly (readonly string[])[]>([]);
-  // Each in league-ranking order; a pair whose player left the list drops out.
+  // Each in the order it was added; a pair whose player left the list drops out.
   const pairs = pairIds
     .map((ids) => candidates.filter((c) => ids.includes(c.id)))
     .filter((members) => members.length === 2);
-  // In league-ranking order, whatever order they were picked in.
-  const ticked = candidates.filter((c) => picked.includes(c.id));
+  // In the order they were ticked (BR-067), not the list's order.
+  const ticked = picked.flatMap((id) => candidates.filter((c) => c.id === id));
   const inPairs = new Set(pairs.flat().map((c) => c.id));
   let entries: (readonly LateCandidate[])[];
   if (pair) {

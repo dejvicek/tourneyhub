@@ -464,7 +464,7 @@ def test_fr036_back_to_setup_keeps_a_bye_entry_as_a_picked_entry(
 # Several in one step (FR-047)
 
 
-def test_fr047_br021_br045_late_players_take_the_byes_in_ranking_order(
+def test_fr047_br067_br045_late_players_take_the_byes_in_the_order_added(
     started: Callable[..., Json],
     read: Callable[..., Json],
     late_many: Callable[..., tuple[int, Any]],
@@ -477,27 +477,27 @@ def test_fr047_br021_br045_late_players_take_the_byes_in_ranking_order(
     }
     better, worse = sorted(players[5:7], key=rank.__getitem__)
 
-    # Sent worse-ranked first: the order of the request does not count.
+    # The worse-ranked is added first: the order of the request counts (BR-067).
     status, body = late_many(tournament["id"], [[worse], [better]])
 
     assert status == 201, body
     after = read(tournament["id"])
     entry_of = {e["player_ids"][0]: e for e in after["entries"]}
-    assert [entry_of[p]["seed"] for p in (better, worse)] == [6, 7]
+    assert [entry_of[p]["seed"] for p in (worse, better)] == [6, 7]
     assert [p["entry_id"] for p in body] == [
-        entry_of[better]["id"],
         entry_of[worse]["id"],
+        entry_of[better]["id"],
     ]
     bracket = by_key(read(tournament["id"], "/bracket"))
     first = [seeds(bracket[1, "standard", n]) for n in range(1, 5)]
     # The bracket a draw with the late players as seeds 6 and 7 gives (BR-042):
-    # the better-ranked takes seed 3's bye, the other seed 2's.
+    # the first added (seed 6) takes seed 3's bye, the other seed 2's.
     assert first == [[1, None], [4, 5], [2, 7], [3, 6]]
     sides = {
         n: [s["entry_id"] for s in bracket[1, "standard", n]["sides"]] for n in (3, 4)
     }
-    assert sides[4][1] == entry_of[better]["id"]
-    assert sides[3][1] == entry_of[worse]["id"]
+    assert sides[4][1] == entry_of[worse]["id"]
+    assert sides[3][1] == entry_of[better]["id"]
 
 
 def test_fr047_br045_a_batch_larger_than_the_free_byes_adds_nobody(

@@ -31,6 +31,7 @@ The MVP is split into 16 packages, P1 to P16. The critical path is P1 → P5 →
 - [x] [#109](https://github.com/dejvicek/tourneyhub/issues/109) (flaky fake test: Monster DYP round-2 top player by league ranking) ([#110](https://github.com/dejvicek/tourneyhub/pull/110))
 - [x] [#128](https://github.com/dejvicek/tourneyhub/issues/128) (a shared 5th place earns 1 point with the default table, BR-111): the rule ([#130](https://github.com/dejvicek/tourneyhub/pull/130)) and the engine's points ([#132](https://github.com/dejvicek/tourneyhub/pull/132)).
 - [x] Non-qualifiers earn no placement points when a knockout follows the group phase (BR-110, [#129](https://github.com/dejvicek/tourneyhub/issues/129)): the PRD sentence, the engine's points for every format with a knockout, tests; the help line of FR-049 says "and is replaced". ([#139](https://github.com/dejvicek/tourneyhub/pull/139), [#146](https://github.com/dejvicek/tourneyhub/pull/146))
+- [x] Several late entries in one step take the next seeds in the order the organizer adds them (BR-067, [#145](https://github.com/dejvicek/tourneyhub/issues/145)) ([#173](https://github.com/dejvicek/tourneyhub/pull/173)).
 
 ## 3. Rest of the MVP
 

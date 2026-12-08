@@ -2609,6 +2609,56 @@ describe("Late and disabled players (screen 12)", () => {
     expect(screen.getAllByText("Joined late, in round 6.")).toHaveLength(2);
   });
 
+  it("sends the late players in the order they were ticked, not the list's order (BR-067, FR-047)", async () => {
+    db().players.push(
+      ...["Olga", "Petr"].map((name, i) => ({
+        id: testId(9200 + i),
+        league_id: TEST_LEAGUE_ID,
+        name,
+        removed_at: null,
+      })),
+    );
+    let sent: unknown;
+    server.use(
+      http.post(
+        "/api/v1/leagues/:leagueId/tournaments/:tournamentId/entries",
+        // Records the request, then lets the fake API answer it.
+        async ({ request }) => {
+          sent = await request.clone().json();
+        },
+      ),
+    );
+    const user = userEvent.setup();
+    renderAt(at(paths.lateAndDisabled, MONSTER));
+
+    await user.click(
+      await screen.findByRole("button", { name: "Add a late player" }),
+    );
+    const sheet = await screen.findByRole("dialog", {
+      name: "Add a late player",
+    });
+    const [first, second] = within(
+      within(sheet).getByRole("group", { name: "Late players" }),
+    ).getAllByRole("checkbox");
+    const idOf = (box: HTMLElement | undefined) =>
+      (box?.id ?? "").replace(/^late-/, "");
+    // The lower one in the list is ticked first, then the upper one.
+    await user.click(second ?? document.body);
+    await user.click(first ?? document.body);
+    // Unticked and ticked again, the player goes last.
+    await user.click(second ?? document.body);
+    await user.click(second ?? document.body);
+    await user.click(
+      within(sheet).getByRole("button", { name: "Add 2 players from round 6" }),
+    );
+
+    await waitFor(() => {
+      expect(sent).toMatchObject({
+        entries: [[idOf(first)], [idOf(second)]],
+      });
+    });
+  });
+
   it("still says who was added when the sheet is gone before the answer (FR-047)", async () => {
     let answer: (() => void) | undefined;
     const answered = new Promise((resolve) => {

@@ -1076,7 +1076,7 @@ def test_adr008_a_late_player_of_another_organizers_league_is_404(
 # ------------------------------------------------------------ several in one step
 
 
-def test_fr047_br021_late_players_join_in_one_step_seeded_by_the_ranking(
+def test_fr047_br067_late_players_join_in_one_step_in_the_order_added(
     create: Callable[..., str],
     start: Callable[[str], Json],
     play_round: Callable[[str, int], None],
@@ -1085,84 +1085,28 @@ def test_fr047_br021_late_players_join_in_one_step_seeded_by_the_ranking(
     players: list[str],
     session: Session,
 ) -> None:
-    tournament_id = create(6)
+    tournament_id = create(5)
     # Nobody has points yet, so the ranking is the tournament's lot (ADR-010).
     rank = {r["player_id"]: r["rank"] for r in get(tournament_id, "/setup")["ranking"]}
     start(tournament_id)
     play_round(tournament_id, 1)
-    latecomers = sorted(players[6:8], key=rank.__getitem__)
+    a, b, c = sorted(players[5:8], key=rank.__getitem__)  # a ranks highest
 
-    # Sent worst-ranked first: the order of the request does not count.
-    status, body = late_many(tournament_id, [[p] for p in reversed(latecomers)], 2)
+    # Added c, a, b: the order of the request gives the seeds, not the ranking.
+    status, body = late_many(tournament_id, [[c], [a], [b]], 2)
 
     after = get(tournament_id, "")
-    joined = [_entry_of(after, p) for p in latecomers]
+    joined = [_entry_of(after, p) for p in (c, a, b)]
     assert status == 201, body
     assert [p["entry_id"] for p in body] == [e["id"] for e in joined]
-    assert [p["joined_round"] for p in body] == [2, 2]
-    assert [e["seed"] for e in joined] == [7, 8]
+    assert [p["joined_round"] for p in body] == [2, 2, 2]
+    assert [e["seed"] for e in joined] == [6, 7, 8]
     assert sorted(e["seed"] for e in _entries(after)) == list(range(1, 9))
     for entry in joined:
         assert _statuses(session, tournament_id, entry["id"]) == {1: "not_joined"}
 
 
-def test_fr047_br020_late_players_in_one_step_follow_the_season_standings(
-    client: TestClient,
-    league_id: UUID,
-    headers: dict[str, str],
-    create: Callable[..., str],
-    start: Callable[[str], Json],
-    post: Callable[[str, str, Json], Json],
-    late_many: Callable[..., tuple[int, Any]],
-    get: Callable[[str, str], Json],
-    players: list[str],
-) -> None:
-    tournament_id = create(6)
-    # Without points the tournament's lot ranks them (ADR-010) ...
-    rank = {r["player_id"]: r["rank"] for r in get(tournament_id, "/setup")["ranking"]}
-    behind, ahead = sorted(players[6:8], key=rank.__getitem__, reverse=True)
-    # ... until a finished round robin, which the lot's loser wins, ranks them.
-    rr = client.post(
-        f"/api/v1/leagues/{league_id}/tournaments",
-        json={
-            **FORMAT,
-            "id": str(uuid7()),
-            "group_phase": "round_robin",
-            "round_robin_legs": 1,
-            "sit_out_points": None,
-        },
-        headers=headers,
-    )
-    assert rr.status_code == 201, rr.text
-    rr_id = rr.json()["tournament_id"]
-    picked = client.put(
-        f"/api/v1/leagues/{league_id}/tournaments/{rr_id}/setup/players",
-        json={"player_ids": [behind, ahead, players[0]]},
-        headers=headers,
-    )
-    assert picked.status_code == 200, picked.text
-    for match in [m for r in start(rr_id)["rounds"] for m in r["matches"]]:
-        sides = [s["player_ids"] for s in match["sides"]]
-        winner = "side_2" if behind in sides[1] else "side_1"
-        result = client.put(
-            f"/api/v1/leagues/{league_id}/tournaments/{rr_id}"
-            f"/matches/{match['id']}/result",
-            json=_win(winner),
-            headers=headers,
-        )
-        assert result.status_code == 200, result.text
-    post(rr_id, "/finish", {"expected_state": "in_progress"})
-    start(tournament_id)
-
-    status, body = late_many(tournament_id, [[ahead], [behind]], 2)
-
-    after = get(tournament_id, "")
-    assert status == 201, body
-    assert [_entry_of(after, p)["seed"] for p in (behind, ahead)] == [7, 8]
-    assert body[0]["entry_id"] == _entry_of(after, behind)["id"]
-
-
-def test_fr047_br021_br030_late_pairs_join_in_one_step_seeded_by_the_ranking(
+def test_fr047_br067_late_pairs_join_in_one_step_in_the_order_added(
     create_doubles: Callable[..., str],
     start: Callable[[str], Json],
     late_many: Callable[..., tuple[int, Any]],
@@ -1182,15 +1126,15 @@ def test_fr047_br021_br030_late_pairs_join_in_one_step_seeded_by_the_ranking(
         key=lambda pair: (sum(rank[p] for p in pair), min(rank[p] for p in pair)),
     )
 
-    # Sent worse pair first: the order of the request does not count.
+    # The worse pair is added first: it gets the first free seed (BR-067).
     status, body = late_many(tournament_id, [worse, better], 2)
 
     after = get(tournament_id, "")
     joined = {e["id"]: e for e in _entries(after)}
     assert status == 201, body
     assert [sorted(joined[p["entry_id"]]["player_ids"]) for p in body] == [
-        sorted(better),
         sorted(worse),
+        sorted(better),
     ]
     assert [joined[p["entry_id"]]["seed"] for p in body] == [4, 5]
     assert {joined[p["entry_id"]]["kind"] for p in body} == {"pair"}

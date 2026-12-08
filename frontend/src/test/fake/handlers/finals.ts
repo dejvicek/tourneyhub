@@ -77,23 +77,6 @@ function refillFields(t: StoredTournament): void {
   t.fields = fillFields(t.fields, waitingMatches(t.rounds, t.fields), matches);
 }
 
-/** FR-047, BR-021: entries that join together, by league ranking. */
-function byRanking(
-  t: StoredTournament,
-  groups: readonly string[][],
-): string[][] {
-  const rank = new Map(
-    leagueRanking(t.league_id).map((r) => [r.player_id, r.rank]),
-  );
-  const of = (id: string) => rank.get(id) ?? Infinity;
-  const sum = (group: readonly string[]) =>
-    group.reduce((total, id) => total + of(id), 0);
-  return groups.toSorted(
-    (a, b) =>
-      sum(a) - sum(b) || Math.min(...a.map(of)) - Math.min(...b.map(of)),
-  );
-}
-
 /** A new main entry, seeded after the highest or not (BR-055, BR-063). */
 function joinLate(
   t: StoredTournament,
@@ -155,7 +138,7 @@ function lateIntoByes(
     return apiError(422, "no_bye_free", { free: free.length });
   }
   const newId = idFactory();
-  const joined = byRanking(t, groups).map((playerIds, index) => {
+  const joined = groups.map((playerIds, index) => {
     const entry = joinLate(t, playerIds, true, newId);
     const match = need(free[index]);
     const bye = match.sides.findIndex((side) => side.is_bye);
@@ -477,8 +460,8 @@ export const finalsHandlers = [
         });
       }
       const newId = idFactory();
-      // The next seeds in a Swiss, by ranking; a Monster DYP seeds nobody.
-      const joined = byRanking(t, groups).map((ids) => {
+      // The next seeds in a Swiss, in the order of the request (BR-067, FR-047); a Monster DYP seeds nobody.
+      const joined = groups.map((ids) => {
         const entry = joinLate(t, ids, group.format === "swiss", newId);
         setNote(t, entry.id, { joined_round: next });
         return entry.id;
