@@ -201,10 +201,8 @@ export const finals: CsMessages<Messages["finals"]> = {
     nextDrawLead: "Vyberte, kdo nastoupí za každého hráče, který odešel.",
     replacementFor: "Náhradník za: {{name}}",
     noReplacement: "Bez náhradníka",
-    staysWithout:
-      "Zůstává v losování: {{name}}. Dvojice prohraje kontumačně.",
-    staysIn:
-      "Bez náhradníka: {{name}}. Dvojice prohraje kontumačně.",
+    staysWithout: "Zůstává v losování: {{name}}. Dvojice prohraje kontumačně.",
+    staysIn: "Bez náhradníka: {{name}}. Dvojice prohraje kontumačně.",
     players: {
       title: "Hráči",
       help: "Vypněte hráče, který odešel. Pokud je ještě ve hře, můžete mu před dalším losováním vybrat náhradníka. Pokud už nehraje, jako náhradník se přeskočí.",
@@ -270,8 +268,7 @@ export const finals: CsMessages<Messages["finals"]> = {
         semifinal: "odchod před semifinále, náhrada: {{name}}",
         final: "odchod před finále, náhrada: {{name}}",
       },
-      leftBeforeThirdPlace:
-        "odchod před zápasem o 3. místo, náhrada: {{name}}",
+      leftBeforeThirdPlace: "odchod před zápasem o 3. místo, náhrada: {{name}}",
       cameInLine: "{{name}} (náhrada za: {{other}})",
       withPoints: "{{line}} ({{points}})",
       named: "{{name}}: {{reason}}",
