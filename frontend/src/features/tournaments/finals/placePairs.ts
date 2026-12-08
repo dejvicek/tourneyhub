@@ -151,7 +151,7 @@ export function useStintLines(
     const lines: string[] = [];
     if (isKeptPlace(row)) {
       lines.push(
-        t("finals.finished.reason.named", {
+        t("finals.finished.reason.leftLine", {
           name,
           reason: leftBefore(row),
         }),
@@ -159,11 +159,9 @@ export function useStintLines(
     }
     if (reason.came_in_for_entry_id !== null) {
       lines.push(
-        t("finals.finished.reason.named", {
+        t("finals.finished.reason.cameInLine", {
           name,
-          reason: t("finals.finished.reason.cameInFor", {
-            name: entryName(reason.came_in_for_entry_id),
-          }),
+          other: entryName(reason.came_in_for_entry_id),
         }),
       );
     }
