@@ -10,6 +10,7 @@ from tourneyhub.engine.ids import EntryId
 from tourneyhub.engine.schedule import (
     ScheduledRound,
     check_entry_count,
+    closes_round_robin_leg,
     minimum_entries,
     round_robin,
     seed_order,
@@ -115,6 +116,46 @@ def test_br051_br052_seeds_one_and_two_meet_in_the_last_match_of_the_last_round(
         leg_rounds = rounds[leg * per_leg : (leg + 1) * per_leg]
         assert set(pairings(leg_rounds[-1])[-1]) == {1, 2}
         assert all({1, 2} != set(pair) for r in leg_rounds[:-1] for pair in pairings(r))
+
+
+@pytest.mark.parametrize("legs", [1, 2])
+@pytest.mark.parametrize("count", range(2, 17))
+def test_br051_br052_only_the_match_of_seeds_one_and_two_closes_a_leg(
+    count: int, legs: int
+) -> None:
+    rounds = round_robin(seeds(count), legs=legs)
+
+    closing = [
+        {match.side_1.int, match.side_2.int}
+        for round_ in rounds
+        for position, match in enumerate(round_.matches, start=1)
+        if closes_round_robin_leg(
+            round_no=round_.round_no,
+            round_count=len(rounds),
+            legs=legs,
+            position=position,
+            last_position=len(round_.matches),
+        )
+    ]
+
+    assert closing == [{1, 2}] * legs
+
+
+@pytest.mark.parametrize(
+    ("round_count", "legs", "problem"),
+    [
+        pytest.param(6, 3, "once or twice", id="three-legs"),
+        pytest.param(5, 2, "do not split", id="odd-rounds-in-two-legs"),
+        pytest.param(0, 1, "do not split", id="no-rounds"),
+    ],
+)
+def test_br051_a_leg_that_does_not_fit_is_a_caller_bug(
+    round_count: int, legs: int, problem: str
+) -> None:
+    with pytest.raises(ValueError, match=problem):
+        closes_round_robin_leg(
+            round_no=1, round_count=round_count, legs=legs, position=1, last_position=1
+        )
 
 
 def test_br051_with_an_odd_number_one_entry_sits_out_each_round() -> None:
