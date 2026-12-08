@@ -71,7 +71,7 @@ describe("fields (screens 6b–6d)", () => {
     const field2 = await screen.findByRole("article", { name: "Field 2" });
     expect(
       within(field2).getByText(
-        "Free. The last match waits until every match before it has a field.",
+        "The last match waits until every match before it has a field.",
       ),
     ).toBeInTheDocument();
     expect(

@@ -62,7 +62,7 @@ export function FieldCard({
         </p>
         <p className="text-body-sm text-muted-foreground">
           {waitsForLast(model)
-            ? t("roundRobin.fields.freeLast")
+            ? t("fields.card.freeHintLast")
             : t("fields.card.freeHint")}
         </p>
         {model.waiting.length > 0 && (

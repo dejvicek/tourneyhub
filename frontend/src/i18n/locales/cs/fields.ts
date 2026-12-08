@@ -11,6 +11,8 @@ export const fields: CsMessages<Messages["fields"]> = {
   card: {
     free: "Volné",
     freeHint: "Dostane další zápas, který jde hrát.",
+    freeHintLast:
+      "Poslední zápas čeká, až všechny zápasy před ním dostanou hřiště.",
     putHere: "Dát sem zápas",
     blocked: "Jeho hráči jsou na jiném hřišti.",
     putOn: "Dát na hřiště {{number}}",

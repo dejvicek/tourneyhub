@@ -8,6 +8,8 @@ export const fields = {
   card: {
     free: "Free",
     freeHint: "Gets the next match that can be played.",
+    freeHintLast:
+      "The last match waits until every match before it has a field.",
     putHere: "Put a match here",
     blocked: "Its players are on another field.",
     putOn: "Put on Field {{number}}",
