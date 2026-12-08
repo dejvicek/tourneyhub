@@ -2462,7 +2462,7 @@ describe("Late and disabled players (screen 12)", () => {
     await user.click(disable);
 
     expect(await screen.findByRole("status")).toHaveTextContent(
-      / & .* jsou mimo hru\./,
+      /^Mimo hru: .* & .*$/,
     );
     expect(
       await screen.findByRole("button", { name: /^Zapnout dvojici: / }),
