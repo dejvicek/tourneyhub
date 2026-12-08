@@ -268,7 +268,7 @@ After ten weeks of evenings like these, the organizer starts Season 2. Season 1 
 | BR-042 | Seeds are placed so the strongest meet as late as possible: seeds 1 and 2 can meet only in the final, and seeds 1–4 can meet one another only in the semifinals or later. |
 | BR-043 | There are no draws. The winner of each match goes through; the loser is out. In Lord have mercy, a player who is out can come in again as a replacement (BR-148). |
 | BR-044 | With a third-place match, the two semifinal losers play it. In Lord have mercy, their four players are paired again for it (BR-144). |
-| BR-045 | A generated bracket cannot be edited by hand, with one exception: in a Singles or Doubles knockout without a group phase, a late entry can take the place of a bye until every first-round match has a result, as long as the entry with the bye has no second-round result yet. The two then play a normal first-round match. |
+| BR-045 | A generated bracket cannot be edited by hand, with one exception: in a Singles or Doubles knockout without a group phase, a late entry can take the place of a bye until every first-round match has a result, as long as the entry with the bye has no second-round result yet. The two then play a normal first-round match. The late entry takes the bye of the lowest-seeded entry that has one and no second-round result yet, and gets the next seed. |
 
 ### 7.6 Round robin
 
