@@ -50,7 +50,7 @@ export const players: CsMessages<Messages["players"]> = {
   },
   errors: {
     taken: "{{name}} už na seznamu je.",
-    takenRemoved: "Už byl odebrán, vraťte ho na seznam: {{name}}",
+    takenRemoved: "Hráč už je odebraný. Vraťte ho na seznam: {{name}}",
     takenUnknown: "Toto jméno právě někdo použil. Seznam se znovu načetl.",
     limit: "Liga může mít nejvýš 1000 aktivních hráčů. Odebraní se nepočítají.",
     generic: "Nepovedlo se. Zkontrolujte připojení a zkuste to znovu.",
