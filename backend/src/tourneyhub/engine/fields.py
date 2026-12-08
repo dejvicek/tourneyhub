@@ -4,9 +4,10 @@ Field placements are stored; the application writes what `fill_fields` and
 `place_by_hand` return in the same transaction as the event that frees a field
 or makes a match playable. The waiting list is computed on every read
 (DATA-MODEL D10). BR-130 to BR-134, BR-136; a round robin's match of seeds 1
-and 2 is held back to the last of its round (BR-051, BR-130).
+and 2 is held back to the last match of its half (BR-051, BR-130).
 """
 
+from collections import Counter
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, replace
 from datetime import datetime
@@ -39,7 +40,8 @@ class MatchSlot:
             waiting order, but no field takes it by itself.
         closes_leg: The match is a round robin's match of seeds 1 and 2, last
             in the last round of a leg (BR-051, BR-052). No field takes it by
-            itself while another match of its round waits (BR-130).
+            itself while another match of its half, or of an earlier one,
+            waits (BR-130).
     """
 
     match_id: MatchId
@@ -115,9 +117,10 @@ def waiting_order(
     first (BR-132); then the schedule order of BR-130: by phase, by round,
     then by match within the round, the third-place match after the others.
     A held match keeps its place in that order (BR-136); `fill_fields`
-    skips it. A round robin's match of seeds 1 and 2 is the last of its round
-    in schedule order (BR-051), so the fields holding it back to the last
-    match of its round keeps this order (BR-130).
+    skips it. A round robin's match of seeds 1 and 2 that the fields hold
+    back (BR-051, BR-130) comes after every other waiting match of its phase,
+    since any of them can take a field first; in a double round robin that
+    puts the first half's after the second half's matches.
 
     Raises:
         ValueError: A match or a field is given twice, two fields hold one
@@ -126,6 +129,22 @@ def waiting_order(
     matches = tuple(matches)
     fields = tuple(fields)
     _check(matches, fields)
+    waiting = _schedule_waiting(matches, fields)
+    left = _left_by_round(waiting)
+    held_back = [match for match in waiting if _held_back(match, left)]
+    order = [match for match in waiting if match not in held_back]
+    for match in held_back:
+        phase = [
+            i for i, m in enumerate(order) if m.phase_position == match.phase_position
+        ]
+        order.insert(phase[-1] + 1 if phase else len(order), match)
+    return tuple(order)
+
+
+def _schedule_waiting(
+    matches: Sequence[MatchSlot], fields: Sequence[FieldSlot]
+) -> list[MatchSlot]:
+    """The waiting matches: requeued first (BR-132), then by schedule (BR-130)."""
     on_field = {field.match_id for field in fields}
     waiting = [
         match
@@ -142,7 +161,7 @@ def waiting_order(
     in_order = sorted(
         (match for match in waiting if match.requeued_at is None), key=_schedule_key
     )
-    return (*requeued, *in_order)
+    return [*requeued, *in_order]
 
 
 def fill_fields(
@@ -157,16 +176,17 @@ def fill_fields(
     once its sides are known. Every other match already on a field stays
     there (BR-133), so a placement by hand holds.
 
-    Then each free field, lowest number first, takes the first match of the
-    waiting order that is not held (BR-136) and none of whose players is on a
-    field. A round robin's match of seeds 1 and 2 goes on a field only when no
-    other match of its round waits unheld (BR-051, BR-130): while one waits,
-    even with its players on a field, the free field takes another match or
-    stays free. The other matches of that round share no player with it
-    (BR-051) and come before it in the waiting order, so once they are on
-    fields, played or held, it goes. A requeued match of seeds 1 and 2 had
-    started already and is not held back (BR-132). A free field stays free
-    when no waiting match can be played on it.
+    Then each free field, lowest number first, takes the first waiting match,
+    requeued ones first and then by schedule (BR-130, BR-132), that is not
+    held (BR-136) and none of whose players is on a field. A round robin's
+    match of seeds 1 and 2 goes on a field only when no other match of its
+    half, or of an earlier half, waits unheld (BR-051, BR-130): while one
+    waits, even with its players on a field, the free field takes another
+    match or stays free. Only a match on a field keeps a waiting match off one, and 1 v 2 is
+    on none, so once the others are on fields, played or held, it goes. A
+    requeued match of seeds 1 and 2 had started already and is not held back
+    (BR-132). A free field stays free when no waiting match can be played on
+    it.
 
     Returns:
         The changed fields, lowest number first: a new match, or None for a
@@ -188,7 +208,8 @@ def fill_fields(
         replace(field, match_id=None) if field.field_id in let_go else field
         for field in fields
     )
-    waiting = [m for m in waiting_order(matches=matches, fields=fields) if not m.held]
+    waiting = [m for m in _schedule_waiting(matches, fields) if not m.held]
+    left = _left_by_round(waiting)
     busy = {
         player
         for field in fields
@@ -204,7 +225,7 @@ def fill_fields(
                 m
                 for m in waiting
                 if busy.isdisjoint(players[m.match_id] or ())
-                and not _held_back(m, waiting)
+                and not _held_back(m, left)
             ),
             None,
         )
@@ -213,26 +234,38 @@ def fill_fields(
                 placements.append(Placement(field_id=field.field_id, match_id=None))
             continue
         waiting.remove(match)
+        if not match.closes_leg:
+            left[match.phase_position, match.round_no] -= 1
         busy |= players[match.match_id] or frozenset()
         placements.append(Placement(field_id=field.field_id, match_id=match.match_id))
     return tuple(placements)
 
 
-def _held_back(match: MatchSlot, waiting: Sequence[MatchSlot]) -> bool:
-    """Whether a round robin's match of seeds 1 and 2 waits for its round (BR-051).
+def _left_by_round(waiting: Iterable[MatchSlot]) -> Counter[tuple[int, int]]:
+    """How many unheld waiting matches each round has, 1 v 2 left out (BR-051)."""
+    return Counter(
+        (match.phase_position, match.round_no)
+        for match in waiting
+        if not match.held and not match.closes_leg
+    )
 
-    It waits while another match of its round waits unheld (BR-130). A
-    requeued one had started already (BR-132). Only the other matches count,
-    so a round always has a match that is not held back.
+
+def _held_back(match: MatchSlot, left: Counter[tuple[int, int]]) -> bool:
+    """Whether a round robin's match of seeds 1 and 2 waits for its half (BR-051).
+
+    It waits while another match of its phase up to its round waits unheld
+    (BR-130): of its half, and of the first half too for the second half's,
+    so that one closes the round robin. A requeued one had started already
+    (BR-132). A 1 v 2 never waits for another, so some waiting match always
+    can take a free field when no field is in use.
     """
     return (
         match.closes_leg
         and match.requeued_at is None
         and any(
-            not other.closes_leg
-            and other.phase_position == match.phase_position
-            and other.round_no == match.round_no
-            for other in waiting
+            count
+            for (phase, round_no), count in left.items()
+            if phase == match.phase_position and round_no <= match.round_no
         )
     )
 

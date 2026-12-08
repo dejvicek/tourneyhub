@@ -79,15 +79,15 @@ def ids(slots: tuple[MatchSlot, ...]) -> list[int]:
 
 
 def held_back(slot: MatchSlot, waiting: Iterable[MatchSlot]) -> bool:
-    """Seeds 1 and 2 wait while another match of their round waits (BR-051)."""
+    """Seeds 1 and 2 wait while a match of their half or before waits (BR-051)."""
     return (
         slot.closes_leg
         and slot.requeued_at is None
         and any(
             not other.closes_leg
             and not other.held
-            and (other.phase_position, other.round_no)
-            == (slot.phase_position, slot.round_no)
+            and other.phase_position == slot.phase_position
+            and other.round_no <= slot.round_no
             for other in waiting
         )
     )
@@ -636,25 +636,70 @@ def test_br051_br132_requeued_seeds_1_and_2_are_not_held_back() -> None:
     assert placements == (Placement(field_id=fid(2), match_id=mid(3)),)
 
 
-def test_br051_br052_br130_each_half_holds_back_its_own_seeds_1_and_2() -> None:
-    # Round 2 ends the first half and round 4 the second; player 3 is on field 1.
+def test_br051_br130_seeds_1_and_2_wait_for_an_earlier_round_of_their_half() -> None:
+    # Round 1's match of players 3 and 4 waits: player 3 is on field 1.
     matches = [
-        match(1, round_no=1, on=players(3, 9)),
-        match(2, round_no=2, position=1, on=players(3, 4)),
-        match(3, round_no=2, position=2, on=players(1, 2), closes_leg=True),
-        match(4, round_no=3, position=1, on=players(5, 6)),
-        match(5, round_no=4, position=1, on=players(7, 8)),
-        match(6, round_no=4, position=2, on=players(10, 11), closes_leg=True),
+        match(1, round_no=1, position=1, on=players(3, 9)),
+        match(2, round_no=1, position=2, on=players(3, 4)),
+        match(3, round_no=2, position=1, on=players(5, 6)),
+        match(4, round_no=2, position=2, on=players(1, 2), closes_leg=True),
     ]
-    fields = [field(1, mid(1)), field(2), field(3), field(4)]
 
-    placements = fill_fields(matches=matches, fields=fields)
+    placements = fill_fields(
+        matches=matches, fields=[field(1, mid(1)), field(2), field(3)]
+    )
 
+    assert placements == (Placement(field_id=fid(2), match_id=mid(3)),)  # 3 free
+
+
+# A double round robin: round 2 ends the first half, round 4 the second. Player 3
+# is on field 1, so the first half's match of players 3 and 4 waits.
+DOUBLE = [
+    match(1, round_no=1, on=players(3, 9)),
+    match(2, round_no=2, position=1, on=players(3, 4)),
+    match(3, round_no=2, position=2, on=players(1, 2), closes_leg=True),
+    match(4, round_no=3, position=1, on=players(5, 6)),
+    match(5, round_no=4, position=1, on=players(7, 8)),
+    match(6, round_no=4, position=2, on=players(10, 11), closes_leg=True),
+]
+
+
+def test_br051_br052_br130_each_half_holds_back_its_own_seeds_1_and_2() -> None:
+    placements = fill_fields(
+        matches=DOUBLE, fields=[field(1, mid(1)), field(2), field(3), field(4)]
+    )
+
+    # The second half's 1 v 2 also waits for the first half: it closes the evening.
     assert placements == (
         Placement(field_id=fid(2), match_id=mid(4)),
         Placement(field_id=fid(3), match_id=mid(5)),
-        Placement(field_id=fid(4), match_id=mid(6)),
     )
+
+
+def test_br051_br052_the_second_half_s_1_v_2_goes_once_the_first_half_is_on() -> None:
+    matches = [replace(DOUBLE[0], has_result=True), *DOUBLE[1:]]
+
+    placements = fill_fields(matches=matches, fields=[field(n) for n in range(1, 6)])
+
+    assert placements == tuple(
+        Placement(field_id=fid(n), match_id=mid(m))
+        for n, m in ((1, 2), (2, 3), (3, 4), (4, 5), (5, 6))
+    )
+
+
+def test_fr092_br051_held_back_seeds_1_and_2_wait_after_their_phase() -> None:
+    later_phase = match(7, phase_position=2, on=players(12, 13))
+    fields = [field(1, mid(1))]
+
+    order = waiting_order(matches=[*DOUBLE, later_phase], fields=fields)
+
+    assert ids(order) == [2, 4, 5, 3, 6, 7]
+
+
+def test_fr092_br051_seeds_1_and_2_keep_their_place_once_free_to_go() -> None:
+    matches = [replace(m, has_result=m.match_id.int in {1, 2}) for m in DOUBLE]
+
+    assert ids(waiting_order(matches=matches, fields=[])) == [3, 4, 5, 6]
 
 
 def test_br130_swiss_and_knockout_matches_are_not_held_back() -> None:
@@ -694,16 +739,18 @@ def round_robin_slots(count: int, legs: int) -> list[MatchSlot]:
     ]
 
 
-@settings(max_examples=300)
+# Up to 240 matches, filled after each result: no deadline.
+@settings(deadline=None, max_examples=150)
 @given(
-    st.integers(min_value=2, max_value=10),
+    st.integers(min_value=3, max_value=16),
     st.sampled_from([1, 2]),
-    st.integers(min_value=1, max_value=5),
+    st.integers(min_value=1, max_value=8),
     st.data(),
 )
-def test_br051_br130_seeds_1_and_2_start_last_in_their_round_and_never_stick(
+def test_br051_br130_seeds_1_and_2_start_last_of_their_half_and_never_stick(
     count: int, legs: int, field_count: int, data: st.DataObject
 ) -> None:
+    # Matches end in any order; a pair that goes home gets walkovers (FR-052).
     slots = {m.match_id: m for m in round_robin_slots(count, legs)}
     fields = tuple(field(n) for n in range(1, field_count + 1))
     started: list[MatchSlot] = []
@@ -722,17 +769,25 @@ def test_br051_br130_seeds_1_and_2_start_last_in_their_round_and_never_stick(
     while any(not m.has_result for m in slots.values()):
         playing = [f.match_id for f in fields if f.match_id is not None]
         assert playing, "BR-051: the fields are stuck"
-        done = data.draw(st.sampled_from(playing))  # matches end in any order
+        if data.draw(st.integers(min_value=0, max_value=9)) == 0:
+            open_ = sorted(m.match_id for m in slots.values() if not m.has_result)
+            done = data.draw(st.sampled_from(open_))  # a walkover
+        else:
+            done = data.draw(st.sampled_from(playing))
         slots[done] = replace(slots[done], has_result=True)
         fields = tuple(
             replace(f, match_id=None) if f.match_id == done else f for f in fields
         )
         fields = fill()
 
-    assert len(started) == len(slots)
+    assert len(started) == len(set(started))
     for closing in (m for m in started if m.closes_leg):
-        same_round = [m for m in started if m.round_no == closing.round_no]
-        assert same_round[-1] == closing
+        # Every match of its half, and of the half before, started before it.
+        after = started[started.index(closing) + 1 :]
+        assert all(m.round_no > closing.round_no for m in after)
+    last = max(slots.values(), key=lambda m: m.round_no * 100 + m.position)
+    if last in started:
+        assert started[-1] == last, "the round robin ends with seeds 1 and 2"
 
 
 # ---------------------------------------------------------------- an evening
@@ -960,6 +1015,34 @@ def test_br130_to_br134_hold_through_any_evening(
         _step(data, evening)
 
         _check_evening(evening, before)
+
+
+@settings(deadline=None, max_examples=200)
+@given(
+    st.integers(min_value=3, max_value=10),
+    st.sampled_from([1, 2]),
+    st.integers(min_value=1, max_value=4),
+    st.data(),
+)
+def test_br051_br132_br136_a_round_robin_evening_never_sticks(
+    count: int, legs: int, field_count: int, data: st.DataObject
+) -> None:
+    # Results and walkovers in any order, cleared results, matches held and
+    # released, placed by hand, fields added and removed (requeued matches).
+    evening = Evening(round_robin_slots(count, legs), field_count)
+    for _ in range(data.draw(st.integers(min_value=1, max_value=40))):
+        before = {
+            f.match_id: f.field_id for f in evening.fields if f.match_id is not None
+        }
+        _step(data, evening)
+        _check_evening(evening, before)
+
+    for slot in [m for m in evening.matches.values() if m.held]:
+        evening.release(slot.match_id)
+    while any(not m.has_result for m in evening.matches.values()):
+        playing = [f.match_id for f in evening.fields if f.match_id is not None]
+        assert playing, "BR-051: a waiting match can never start"
+        evening.enter_result(data.draw(st.sampled_from(playing)))
 
 
 # ---------------------------------------------------------------- knockout sides (D4)
