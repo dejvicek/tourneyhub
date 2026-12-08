@@ -130,9 +130,11 @@ def waiting_order(
     _check(matches, fields)
     waiting = _schedule_waiting(matches, fields)
     unheld = [match for match in waiting if not match.held]
-    held_back = [match for match in unheld if _held_back(match, unheld)]
+    held_back = sorted(
+        (match for match in unheld if _held_back(match, unheld)), key=_schedule_key
+    )
     order = [match for match in waiting if match not in held_back]
-    for match in held_back:  # in schedule order, so an earlier one is placed first
+    for match in held_back:  # an earlier one is placed first
         key = _schedule_key(match)
         last = max(
             i
@@ -151,6 +153,7 @@ def held_back_to_last(
     A round robin's match of seeds 1 and 2 takes a field by itself only when
     no match before it in schedule order still waits for a field; held
     matches (BR-136) do not count, and a held 1 v 2 is held, not held back.
+    A requeued one goes to the front of the waiting list (BR-132).
 
     Raises:
         ValueError: As for `waiting_order`.
@@ -201,9 +204,10 @@ def fill_fields(
     requeued ones first and then by schedule (BR-130, BR-132), that is not
     held (BR-136) and none of whose players is on a field. A round robin's
     match of seeds 1 and 2 takes a field only when no match before it in
-    schedule order still waits unheld (BR-051, BR-130), a requeued one too:
-    meanwhile the free field takes another match or stays free. A free field
-    stays free when no waiting match can be played on it.
+    schedule order still waits unheld (BR-051, BR-130): meanwhile the free
+    field takes another match or stays free. A requeued 1 v 2 is not held
+    back and waits first, as BR-132 says. A free field stays free when no
+    waiting match can be played on it.
 
     Returns:
         The changed fields, lowest number first: a new match, or None for a
@@ -261,11 +265,12 @@ def _held_back(match: MatchSlot, waiting: Sequence[MatchSlot]) -> bool:
     It takes a field by itself only when no match before it in schedule order
     still waits (BR-051, BR-130); `waiting` holds the unheld waiting matches,
     so held ones do not count (BR-136). A walkover or a played match waits no
-    more; a cleared result waits again. A match only waits for those before
-    it, so the first waiting match can always take a field that no player
-    keeps busy, and the fields never stick.
+    more; a cleared result waits again. A requeued one is not held back: it
+    goes to the front of the waiting list (BR-132). A match only waits for
+    those before it, so the first waiting match can always take a field that
+    no player keeps busy, and the fields never stick.
     """
-    if not match.closes_leg:
+    if not match.closes_leg or match.requeued_at is not None:
         return False
     key = _schedule_key(match)
     return any(_schedule_key(other) < key for other in waiting)

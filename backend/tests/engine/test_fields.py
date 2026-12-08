@@ -85,8 +85,10 @@ def held_back(slot: MatchSlot, waiting: Iterable[MatchSlot]) -> bool:
     def key(m: MatchSlot) -> tuple[int, int, int]:
         return (m.phase_position, m.round_no, m.position)
 
-    return slot.closes_leg and any(
-        not other.held and key(other) < key(slot) for other in waiting
+    return (
+        slot.closes_leg
+        and slot.requeued_at is None
+        and any(not other.held and key(other) < key(slot) for other in waiting)
     )
 
 
@@ -623,15 +625,15 @@ def test_br051_br133_seeds_1_and_2_can_be_placed_by_hand_ahead() -> None:
     assert on_fields(placed) == {1: 1, 2: 3}
 
 
-def test_br051_br132_requeued_seeds_1_and_2_still_wait_for_the_matches_before() -> None:
+def test_br051_br132_requeued_seeds_1_and_2_are_not_held_back_and_go_first() -> None:
     requeued = replace(SEEDS_1_2, requeued_at=T0)
     matches = [EARLIER, OTHER, requeued]
 
     placements = fill_fields(matches=matches, fields=[field(1, mid(1)), field(2)])
 
-    assert placements == ()
-    # Not at the front (BR-132): right after the match it waits for (FR-092).
-    assert ids(waiting_order(matches=matches, fields=[field(1, mid(1))])) == [2, 3]
+    assert held_back_to_last(matches=matches, fields=[field(1, mid(1))]) == set()
+    assert ids(waiting_order(matches=matches, fields=[field(1, mid(1))])) == [3, 2]
+    assert placements == (Placement(field_id=fid(2), match_id=mid(3)),)
 
 
 def test_br051_br130_a_walkover_before_seeds_1_and_2_does_not_hold_them() -> None:
