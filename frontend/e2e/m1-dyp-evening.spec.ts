@@ -390,16 +390,23 @@ function expectNobodyOnTwoFields({ fields, players }: FieldsOf) {
   expect(new Set(onFields).size).toBe(onFields.length);
 }
 
-/** The first waiting match whose players are on no field, if any (BR-130). */
-function nextPlayable({ fields, waiting, players }: FieldsOf) {
+/**
+ * The first waiting match a free field takes, if any (BR-130): its players are
+ * on no field, it is not held (BR-136), and it is not the match of seeds 1 and
+ * 2 while a match before it still waits (BR-051).
+ */
+function nextPlayable({ fields, waiting, held, heldBack, players }: FieldsOf) {
   const busy = new Set(
     fields.flatMap((field) =>
       field.match_id === null ? [] : (players.get(field.match_id) ?? []),
     ),
   );
   return (
-    waiting.find((matchId) =>
-      (players.get(matchId) ?? []).every((player) => !busy.has(player)),
+    waiting.find(
+      (matchId) =>
+        !held.includes(matchId) &&
+        !heldBack.includes(matchId) &&
+        (players.get(matchId) ?? []).every((player) => !busy.has(player)),
     ) ?? null
   );
 }

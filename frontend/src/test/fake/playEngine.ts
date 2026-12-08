@@ -97,15 +97,50 @@ export function waitingOrder(t: StoredTournament): MatchRead[] {
 }
 
 /**
+ * A round robin's matches of seeds 1 and 2: the last match of the round that
+ * ends each half (BR-051, BR-052), played last (BR-130).
+ */
+export function lastMatches(t: StoredTournament): Set<MatchRead> {
+  const last = new Set<MatchRead>();
+  for (const phase of t.phases) {
+    if (phase.format !== "round_robin") {
+      continue;
+    }
+    const rounds = t.rounds.filter((round) => round.phase_id === phase.id);
+    const perHalf = rounds.length / (phase.round_robin_legs ?? 1);
+    for (const round of rounds) {
+      const closing = round.matches.reduce<MatchRead | undefined>(
+        (a, b) => (a === undefined || b.position > a.position ? b : a),
+        undefined,
+      );
+      if (closing && round.round_no % perHalf === 0) {
+        last.add(closing);
+      }
+    }
+  }
+  return last;
+}
+
+/**
+ * The waiting matches that wait to be played last: a round robin's match of
+ * seeds 1 and 2 while an unheld match before it waits (BR-051, BR-130).
+ */
+function heldBackToLast(t: StoredTournament): Set<MatchRead> {
+  const last = lastMatches(t);
+  const unheld = waitingOrder(t).filter((match) => !heldMatches.has(match));
+  return new Set(unheld.filter((match, i) => last.has(match) && i > 0));
+}
+
+/**
  * Fills the free fields, lowest number first, with the first waiting match
  * that is not held and whose players are on no field (BR-130, BR-131,
- * BR-136).
+ * BR-136); a round robin's match of seeds 1 and 2 goes last (BR-051).
  */
 export function fill(t: StoredTournament) {
   const matchesById = new Map(
     t.rounds.flatMap((r) => r.matches).map((m) => [m.id, m]),
   );
-  t.fields = fillFields(t.fields, waitingOrder(t), matchesById);
+  t.fields = fillFields(t.fields, waitingOrder(t), matchesById, lastMatches(t));
   for (const field of t.fields) {
     const match =
       field.match_id === null ? undefined : matchesById.get(field.match_id);
@@ -799,12 +834,14 @@ export function playRead(t: StoredTournament): PlayRead {
           form: form(t, row.entry_id),
           ahead_by: null,
         }));
+  const heldBack = heldBackToLast(t);
   return {
     waiting: waitingOrder(t).map((match) => {
       const players = new Set(playerIds(match));
       return {
         match_id: match.id,
         held: heldMatches.has(match),
+        held_back_to_last: heldBack.has(match),
         busy: busyFields.flatMap(({ field_id, players: onField }) => {
           const player_ids = onField.filter((p) => players.has(p));
           return player_ids.length > 0 ? [{ field_id, player_ids }] : [];

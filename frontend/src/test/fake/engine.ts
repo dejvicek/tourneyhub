@@ -471,12 +471,15 @@ export function waitingMatches(
 /**
  * stand-in, the engine decides: each free field, lowest number first, takes
  * the first waiting match that is not held and none of whose players is on
- * another field (BR-130, BR-131, BR-136). Returns the new placements.
+ * another field (BR-130, BR-131, BR-136). A round robin's match of seeds 1
+ * and 2 (`last`) takes one only when no unheld match before it waits
+ * (BR-051, BR-130). Returns the new placements.
  */
 export function fillFields(
   fields: readonly FieldRead[],
   waiting: readonly MatchRead[],
   matchesById: ReadonlyMap<string, MatchRead>,
+  last: ReadonlySet<MatchRead> = new Set(),
 ): FieldRead[] {
   const result = fields.map((field) => ({ ...field }));
   const busy = new Set(
@@ -493,10 +496,12 @@ export function fillFields(
     if (field.match_id !== null) {
       continue;
     }
-    const index = queue.findIndex((match) =>
-      match.sides.every((side) =>
-        side.player_ids.every((player) => !busy.has(player)),
-      ),
+    const index = queue.findIndex(
+      (match, i) =>
+        !(last.has(match) && i > 0) &&
+        match.sides.every((side) =>
+          side.player_ids.every((player) => !busy.has(player)),
+        ),
     );
     const match = queue[index];
     if (match === undefined) {

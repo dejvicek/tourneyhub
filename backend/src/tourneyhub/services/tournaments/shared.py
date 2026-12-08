@@ -30,6 +30,7 @@ from tourneyhub.engine.knockout import (
     play_bracket,
 )
 from tourneyhub.engine.leagues import SeasonState
+from tourneyhub.engine.schedule import closes_round_robin_leg
 from tourneyhub.engine.tournaments import (
     EntryStage,
     MatchFormat,
@@ -289,10 +290,23 @@ def _known_players(match: Match) -> frozenset[PlayerId] | None:
     )
 
 
+def _closes_leg(phase: TournamentPhase, round_: Round, match: Match) -> bool:
+    """Whether the match is a round robin's match of seeds 1 and 2 (BR-051)."""
+    return phase.format is PhaseFormat.ROUND_ROBIN and closes_round_robin_leg(
+        round_no=round_.round_no,
+        round_count=len(phase.rounds),
+        legs=phase.round_robin_legs or 1,  # the CHECK sets it for a round robin
+        position=match.position,
+        last_position=max(other.position for other in round_.matches),
+    )
+
+
 def _match_slots(tournament: Tournament) -> list[MatchSlot]:
     """Every stored match as the field queue sees it (BR-130).
 
     A knockout match takes a field once the engine derives both its sides (D4).
+    A round robin's match of seeds 1 and 2 is marked, so the fields hold it
+    back to the last match of its round (BR-051).
     """
     players = _match_players(tournament)
     return [
@@ -307,6 +321,7 @@ def _match_slots(tournament: Tournament) -> list[MatchSlot]:
             has_result=match.outcome is not None,
             requeued_at=match.requeued_at,
             held=match.held_at is not None,
+            closes_leg=_closes_leg(phase, round_, match),
         )
         for phase in tournament.phases
         for round_ in phase.rounds

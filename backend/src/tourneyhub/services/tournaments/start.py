@@ -22,6 +22,7 @@ from tourneyhub.engine.schedule import (
     ScheduledMatch,
     ScheduledRound,
     check_entry_count,
+    closes_round_robin_leg,
     round_robin,
     seed_order,
 )
@@ -298,6 +299,14 @@ def _schedule_rows(
                     has_result=False,
                     requeued_at=None,
                     held=False,
+                    closes_leg=phase.format is PhaseFormat.ROUND_ROBIN
+                    and closes_round_robin_leg(
+                        round_no=scheduled_round.round_no,
+                        round_count=len(schedule),
+                        legs=phase.round_robin_legs or 1,
+                        position=position,
+                        last_position=len(scheduled_round.matches),
+                    ),
                 )
             )
         rows.participation.extend(

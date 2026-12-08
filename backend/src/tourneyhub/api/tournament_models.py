@@ -653,11 +653,15 @@ class WaitingMatchRead(ResponseModel):
 
     `held`: the organizer took it off its field; it keeps its place but takes
     no field by itself until it is placed or released (BR-136).
+    `held_back_to_last`: a round robin's match of seeds 1 and 2 that takes no
+    field by itself while a match before it in schedule order still waits
+    (BR-051, BR-130); it is listed right after the last of those.
     """
 
     match_id: UUID
     busy: list[BusyFieldRead]
     held: bool
+    held_back_to_last: bool
 
 
 class PlayStandingRow(ResponseModel):

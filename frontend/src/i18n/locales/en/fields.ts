@@ -8,6 +8,8 @@ export const fields = {
   card: {
     free: "Free",
     freeHint: "Gets the next match that can be played.",
+    freeHintLast:
+      "The last match waits until every match before it has a field.",
     putHere: "Put a match here",
     blocked: "Its players are on another field.",
     putOn: "Put on Field {{number}}",
@@ -16,7 +18,7 @@ export const fields = {
   },
   waiting: {
     title: "Waiting for a field",
-    rule: "Nobody plays on two fields at once. When a field frees up, it takes the first match whose players are all free and skips held matches.",
+    rule: "Nobody plays on two fields at once. When a field frees up, it takes the first match whose players are all free and skips held matches. In a round robin, the match of seeds 1 and 2 is played last: it waits until every match before it has a field.",
     none: "No match is waiting.",
     position: "Number {{position}}: ",
     put: "Put on a field",
@@ -27,6 +29,8 @@ export const fields = {
     reasonBusy_other:
       "Round {{round}}. Waits for {{names}}, who are on Field {{field}}.",
     reasonBoth: "Round {{round}}. Both sides are still on a field.",
+    reasonLast:
+      "Round {{round}}. Played last: waits until every match before it has a field.",
     held: "Held",
     reasonHeld:
       "Round {{round}}. Held: it gets a field only when you put it on one or release it.",

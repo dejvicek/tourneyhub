@@ -184,3 +184,32 @@ def round_robin(entries: Sequence[EntryId], *, legs: int) -> tuple[ScheduledRoun
         if legs == 2  # noqa: PLR2004  (the second leg, BR-052)
     )
     return (*first_leg, *second_leg)
+
+
+def closes_round_robin_leg(
+    *, round_no: int, round_count: int, legs: int, position: int, last_position: int
+) -> bool:
+    """Whether a round robin's match is the one of seeds 1 and 2 (BR-051, BR-052).
+
+    `round_robin` puts that match last in the last round of each leg, so it is
+    the match at `last_position` of a round that ends a leg. The fields hold it
+    back to the last match of its round (BR-130).
+
+    Args:
+        round_no: The match's round, numbered on through both legs.
+        round_count: How many rounds the round robin has in all.
+        legs: 1 when played once, 2 when played twice.
+        position: The match's order within its round.
+        last_position: The highest position in the match's round.
+
+    Raises:
+        ValueError: `legs` is not 1 or 2, or `round_count` is not a positive
+            multiple of it.
+    """
+    if legs not in ROUND_ROBIN_LEGS:
+        msg = f"a round robin is played once or twice, not {legs} times"
+        raise ValueError(msg)
+    if round_count < 1 or round_count % legs:
+        msg = f"{round_count} rounds do not split into {legs} legs"
+        raise ValueError(msg)
+    return position == last_position and round_no % (round_count // legs) == 0

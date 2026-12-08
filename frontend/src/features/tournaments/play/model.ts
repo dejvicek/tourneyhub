@@ -52,6 +52,18 @@ export interface PlayModel {
   players: ReadonlyMap<string, string>;
 }
 
+/**
+ * Whether a free field waits for the match played last (BR-051, BR-130):
+ * that match's players are free, and only the matches before it keep it
+ * waiting.
+ */
+export function waitsForLast(model: PlayModel): boolean {
+  return model.waiting.some(
+    (match) =>
+      match.held_back_to_last && !match.held && match.busy.length === 0,
+  );
+}
+
 /** "Anna Nováková" → "Anna N." as the design writes names on matches. */
 export function shortName(fullName: string): string {
   const parts = fullName.trim().split(/\s+/);
@@ -78,6 +90,7 @@ export function buildModel(
       match_id,
       busy: [],
       held: tournament.held.includes(match_id),
+      held_back_to_last: false,
     }));
   const queue = new Map(waiting.map((w, i) => [w.match_id, i + 1]));
   const held = new Set(waiting.filter((w) => w.held).map((w) => w.match_id));

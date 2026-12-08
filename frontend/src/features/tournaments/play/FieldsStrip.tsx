@@ -3,6 +3,7 @@ import { Link } from "react-router";
 
 import { FieldBadge } from "./FieldBadge";
 import type { PlayModel } from "./model";
+import { waitsForLast } from "./model";
 import { useNames } from "./useNames";
 
 interface FieldsStripProps {
@@ -15,6 +16,12 @@ interface FieldsStripProps {
 export function FieldsStrip({ model, manageHref }: FieldsStripProps) {
   const { t } = useTranslation();
   const names = useNames(model);
+  const freeText =
+    model.waiting.length === 0
+      ? t("roundRobin.fields.freeEmpty")
+      : waitsForLast(model)
+        ? t("roundRobin.fields.freeLast")
+        : t("roundRobin.fields.freeBlocked");
 
   return (
     <section aria-labelledby="on-the-fields" className="space-y-2">
@@ -48,11 +55,7 @@ export function FieldsStrip({ model, manageHref }: FieldsStripProps) {
                     : "text-body-sm"
                 }
               >
-                {info === undefined
-                  ? model.waiting.length > 0
-                    ? t("roundRobin.fields.freeBlocked")
-                    : t("roundRobin.fields.freeEmpty")
-                  : names.match(info.match.sides)}
+                {info === undefined ? freeText : names.match(info.match.sides)}
               </span>
             </li>
           );

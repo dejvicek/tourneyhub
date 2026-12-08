@@ -5,7 +5,13 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { api } from "@/api/client";
 import { i18n } from "@/i18n";
 import { TEST_LEAGUE_ID } from "@/test/fake/ids";
-import { onField, paths, playPath, runningDyp } from "@/test/play";
+import {
+  holdBackTheLastMatch,
+  onField,
+  paths,
+  playPath,
+  runningDyp,
+} from "@/test/play";
 import { renderAt } from "@/test/renderApp";
 
 /** BR-131: nobody is on two fields at once. */
@@ -36,6 +42,41 @@ describe("fields (screens 6b–6d)", () => {
     expect(
       within(waiting).getAllByText(/on Field \d\./).length,
     ).toBeGreaterThan(0);
+  });
+
+  it("says the match of seeds 1 and 2 is played last and why it waits (BR-051, BR-130)", async () => {
+    holdBackTheLastMatch();
+    renderAt(playPath(paths.fields));
+
+    const waiting = await screen.findByRole("region", {
+      name: "Waiting for a field",
+    });
+    expect(
+      await within(waiting).findByText(
+        "Round 5. Played last: waits until every match before it has a field.",
+      ),
+    ).toBeInTheDocument();
+    expect(
+      within(waiting).queryByText(/Its players are free/),
+    ).not.toBeInTheDocument();
+    expect(
+      within(waiting).getByText(/the match of seeds 1 and 2 is played last/),
+    ).toBeInTheDocument();
+  });
+
+  it("says a free field waits for the match played last (BR-051, BR-130)", async () => {
+    holdBackTheLastMatch();
+    renderAt(playPath(paths.fields));
+
+    const field2 = await screen.findByRole("article", { name: "Field 2" });
+    expect(
+      within(field2).getByText(
+        "The last match waits until every match before it has a field.",
+      ),
+    ).toBeInTheDocument();
+    expect(
+      within(field2).queryByText("Gets the next match that can be played."),
+    ).not.toBeInTheDocument();
   });
 
   it("swaps the matches of two fields without double-booking anyone (FR-093)", async () => {

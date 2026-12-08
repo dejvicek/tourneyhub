@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { FieldBadge } from "@/features/tournaments/play/FieldBadge";
 import type { PlayModel } from "@/features/tournaments/play/model";
+import { waitsForLast } from "@/features/tournaments/play/model";
 import { useNames } from "@/features/tournaments/play/useNames";
 import { cn } from "@/lib/utils";
 
@@ -60,7 +61,9 @@ export function FieldCard({
           {t("fields.card.free")}
         </p>
         <p className="text-body-sm text-muted-foreground">
-          {t("fields.card.freeHint")}
+          {waitsForLast(model)
+            ? t("fields.card.freeHintLast")
+            : t("fields.card.freeHint")}
         </p>
         {model.waiting.length > 0 && (
           <Button

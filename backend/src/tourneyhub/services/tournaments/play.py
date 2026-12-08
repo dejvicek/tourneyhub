@@ -12,7 +12,7 @@ from tourneyhub.db.models.entries import Entry
 from tourneyhub.db.models.leagues import League
 from tourneyhub.db.models.matches import Match, MatchSide
 from tourneyhub.db.models.tournaments import Tournament, TournamentPhase
-from tourneyhub.engine.fields import waiting_order
+from tourneyhub.engine.fields import held_back_to_last, waiting_order
 from tourneyhub.engine.ids import EntryId, PlayerId
 from tourneyhub.engine.monster_dyp import (
     MonsterMatch,
@@ -67,12 +67,15 @@ class WaitingMatch:
     """A match waiting for a field, with the fields its players are on (FR-092).
 
     `held`: the organizer took it off its field, so no field takes it by itself
-    until it is placed or released (BR-136).
+    until it is placed or released (BR-136). `held_back_to_last`: a round
+    robin's match of seeds 1 and 2 that no field takes by itself while a match
+    before it still waits (BR-051, BR-130).
     """
 
     match_id: UUID
     busy: tuple[BusyField, ...]
     held: bool
+    held_back_to_last: bool
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -496,6 +499,7 @@ def read_play(
         for field in fields
         if field.match_id is not None
     ]
+    held_back = held_back_to_last(matches=slots, fields=fields)
     waiting = tuple(
         WaitingMatch(
             match_id=slot.match_id,
@@ -505,6 +509,7 @@ def read_play(
                 if (shared := players[slot.match_id] & on_field)
             ),
             held=slot.held,
+            held_back_to_last=slot.match_id in held_back,
         )
         for slot in waiting_order(matches=slots, fields=fields)
     )

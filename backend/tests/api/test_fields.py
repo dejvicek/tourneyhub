@@ -507,6 +507,18 @@ def test_fr093_a_swap_names_both_matches_and_a_repeat_is_409(
     assert read(tournament) == swapped
 
 
+def test_fr092_br051_br130_the_waiting_list_marks_1_v_2_held_back_to_last(
+    start: Callable[..., Json], read: Callable[..., Json], players: list[str]
+) -> None:
+    tournament = start(players)  # 6 entries: 5 rounds, 1 v 2 last in round 5
+    seeds_1_2 = round_matches(tournament, 5)[-1]
+
+    waiting = read(tournament, "/play")["waiting"]
+
+    assert [w["match_id"] for w in waiting if w["held_back_to_last"]] == [seeds_1_2]
+    assert waiting[-1]["match_id"] == seeds_1_2
+
+
 def test_fr093_br136_a_match_sent_back_is_held_and_its_field_takes_the_next_one(
     start: Callable[..., Json],
     place: Callable[..., tuple[int, Json]],
@@ -528,6 +540,7 @@ def test_fr093_br136_a_match_sent_back_is_held_and_its_field_takes_the_next_one(
         "match_id": first,
         "busy": [],
         "held": True,
+        "held_back_to_last": False,
     }
     held_at = session.scalar(select(Match.held_at).where(Match.id == UUID(first)))
     assert held_at is not None
