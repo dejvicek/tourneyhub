@@ -7,7 +7,8 @@ import { firstName } from "@/features/tournaments/play/model";
 type WaitingMatchRead = components["schemas"]["WaitingMatchRead"];
 
 /**
- * Why a match waits (screen 6b, BR-131, BR-136): it is held, "Waits for
+ * Why a match waits (screen 6b, BR-131, BR-136): it is held, it is the round
+ * robin's match of seeds 1 and 2 played last (BR-051, BR-130), "Waits for
  * Jirka and Míša, who are on Field 1", "Both pairs are still on a field", or
  * nobody is busy and it takes the next free field.
  */
@@ -24,6 +25,9 @@ export function waitingReason(
   const [only] = busy;
   if (waiting.held) {
     return t("fields.waiting.reasonHeld", { round });
+  }
+  if (waiting.held_back_to_last) {
+    return t("fields.waiting.reasonLast", { round });
   }
   if (only === undefined || !info) {
     return t("fields.waiting.reasonFree", { round });

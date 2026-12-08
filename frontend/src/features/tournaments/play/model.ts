@@ -78,6 +78,7 @@ export function buildModel(
       match_id,
       busy: [],
       held: tournament.held.includes(match_id),
+      held_back_to_last: false,
     }));
   const queue = new Map(waiting.map((w, i) => [w.match_id, i + 1]));
   const held = new Set(waiting.filter((w) => w.held).map((w) => w.match_id));

@@ -15,6 +15,18 @@ interface FieldsStripProps {
 export function FieldsStrip({ model, manageHref }: FieldsStripProps) {
   const { t } = useTranslation();
   const names = useNames(model);
+  // A free field waits for the match played last (BR-051, BR-130) when that
+  // match's players are free: only the matches before it keep it waiting.
+  const waitsForLast = model.waiting.some(
+    (match) =>
+      match.held_back_to_last && !match.held && match.busy.length === 0,
+  );
+  const freeText =
+    model.waiting.length === 0
+      ? t("roundRobin.fields.freeEmpty")
+      : waitsForLast
+        ? t("roundRobin.fields.freeLast")
+        : t("roundRobin.fields.freeBlocked");
 
   return (
     <section aria-labelledby="on-the-fields" className="space-y-2">
@@ -48,11 +60,7 @@ export function FieldsStrip({ model, manageHref }: FieldsStripProps) {
                     : "text-body-sm"
                 }
               >
-                {info === undefined
-                  ? model.waiting.length > 0
-                    ? t("roundRobin.fields.freeBlocked")
-                    : t("roundRobin.fields.freeEmpty")
-                  : names.match(info.match.sides)}
+                {info === undefined ? freeText : names.match(info.match.sides)}
               </span>
             </li>
           );

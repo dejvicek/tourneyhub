@@ -8,6 +8,7 @@ import { heldMatches } from "@/test/fake/engine";
 import { place } from "@/test/fake/playEngine";
 import { stubViewport } from "@/test/media";
 import {
+  holdBackTheLastMatch,
   onField,
   paths,
   playEverything,
@@ -93,6 +94,21 @@ describe("the running round robin (screen 6)", () => {
     expect(
       await within(round).findByText("Held: waits for the organizer"),
     ).toBeInTheDocument();
+  });
+
+  it("says a free field waits for the match played last (BR-051, BR-130)", async () => {
+    holdBackTheLastMatch();
+    renderAt(playPath(paths.schedule));
+
+    const fields = await screen.findByRole("region", { name: "On the fields" });
+    expect(
+      await within(fields).findByText(
+        "Free. The last match waits until every match before it has a field.",
+      ),
+    ).toBeInTheDocument();
+    expect(
+      within(fields).queryByText(/No waiting match has all its players free/),
+    ).not.toBeInTheDocument();
   });
 
   it("shows the live standings beside the schedule from the tablet up (FR-060)", async () => {

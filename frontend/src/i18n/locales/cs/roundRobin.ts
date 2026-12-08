@@ -39,6 +39,8 @@ export const roundRobin: CsMessages<Messages["roundRobin"]> = {
     manage: "Spravovat hřiště",
     freeBlocked: "Volné. Žádný čekající zápas nemá všechny hráče volné.",
     freeEmpty: "Volné. Žádný zápas nečeká.",
+    freeLast:
+      "Volné. Poslední zápas čeká, až všechny zápasy před ním dostanou hřiště.",
   },
   schedule: {
     title: "Rozpis",

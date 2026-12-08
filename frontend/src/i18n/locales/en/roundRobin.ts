@@ -34,6 +34,8 @@ export const roundRobin = {
     manage: "Manage fields",
     freeBlocked: "Free. No waiting match has all its players free.",
     freeEmpty: "Free. No match is waiting.",
+    freeLast:
+      "Free. The last match waits until every match before it has a field.",
   },
   schedule: {
     title: "Schedule",

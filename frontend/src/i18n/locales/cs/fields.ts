@@ -19,7 +19,7 @@ export const fields: CsMessages<Messages["fields"]> = {
   },
   waiting: {
     title: "Čeká na hřiště",
-    rule: "Nikdo nehraje na dvou hřištích najednou. Uvolněné hřiště dostane první zápas, jehož hráči jsou všichni volní, a odložené zápasy přeskočí.",
+    rule: "Nikdo nehraje na dvou hřištích najednou. Uvolněné hřiště dostane první zápas, jehož hráči jsou všichni volní, a odložené zápasy přeskočí. Ve hře každý s každým se zápas nasazených 1 a 2 hraje jako poslední: čeká, až všechny zápasy před ním dostanou hřiště.",
     none: "Žádný zápas nečeká.",
     position: "{{position}}. v pořadí: ",
     put: "Dát na hřiště",
@@ -34,6 +34,8 @@ export const fields: CsMessages<Messages["fields"]> = {
     reasonBusy_many:
       "{{round}}. kolo. Čeká: {{names}}. Hrají na hřišti {{field}}.",
     reasonBoth: "{{round}}. kolo. Obě strany ještě hrají na hřišti.",
+    reasonLast:
+      "{{round}}. kolo. Hraje se jako poslední: čeká, až všechny zápasy před ním dostanou hřiště.",
     held: "Odloženo",
     reasonHeld:
       "{{round}}. kolo. Odloženo: hřiště dostane, až ho na něj dáte nebo ho vrátíte do pořadí.",
