@@ -413,21 +413,21 @@ export const finals: CsMessages<Messages["finals"]> = {
     latePairMore:
       "Chcete-li přidat více dvojic, vyberte dva hráče, klepněte na „Přidat další dvojici“ a vyberte další dva. Přidají se všechny najednou.",
     lateByeMore_one:
-      "Najednou může nastoupit až {{count}} pozdní hráč. Dostanou další nasazení v pořadí, v jakém je přidáte a nastoupí místo volných losů nejníže nasazených; kdo nastoupí místo kterého losu, pak ukáže pavouk.",
+      "Najednou může nastoupit až {{count}} pozdní hráč. Dostanou další nasazení v pořadí, v jakém je přidáte, a nastoupí místo volných losů nejníže nasazených; kdo nastoupí místo kterého losu, pak ukáže pavouk.",
     lateByeMore_few:
-      "Najednou mohou nastoupit až {{count}} pozdní hráči. Dostanou další nasazení v pořadí, v jakém je přidáte a nastoupí místo volných losů nejníže nasazených; kdo nastoupí místo kterého losu, pak ukáže pavouk.",
+      "Najednou mohou nastoupit až {{count}} pozdní hráči. Dostanou další nasazení v pořadí, v jakém je přidáte, a nastoupí místo volných losů nejníže nasazených; kdo nastoupí místo kterého losu, pak ukáže pavouk.",
     lateByeMore_many:
-      "Najednou může nastoupit až {{count}} pozdního hráče. Dostanou další nasazení v pořadí, v jakém je přidáte a nastoupí místo volných losů nejníže nasazených; kdo nastoupí místo kterého losu, pak ukáže pavouk.",
+      "Najednou může nastoupit až {{count}} pozdního hráče. Dostanou další nasazení v pořadí, v jakém je přidáte, a nastoupí místo volných losů nejníže nasazených; kdo nastoupí místo kterého losu, pak ukáže pavouk.",
     lateByeMore_other:
-      "Najednou může nastoupit až {{count}} pozdních hráčů. Dostanou další nasazení v pořadí, v jakém je přidáte a nastoupí místo volných losů nejníže nasazených; kdo nastoupí místo kterého losu, pak ukáže pavouk.",
+      "Najednou může nastoupit až {{count}} pozdních hráčů. Dostanou další nasazení v pořadí, v jakém je přidáte, a nastoupí místo volných losů nejníže nasazených; kdo nastoupí místo kterého losu, pak ukáže pavouk.",
     latePairByeMore_one:
-      "Najednou může nastoupit až {{count}} pozdní dvojice. Dostanou další nasazení v pořadí, v jakém je přidáte a nastoupí místo volných losů nejníže nasazených; kdo nastoupí místo kterého losu, pak ukáže pavouk.",
+      "Najednou může nastoupit až {{count}} pozdní dvojice. Dostanou další nasazení v pořadí, v jakém je přidáte, a nastoupí místo volných losů nejníže nasazených; kdo nastoupí místo kterého losu, pak ukáže pavouk.",
     latePairByeMore_few:
-      "Najednou mohou nastoupit až {{count}} pozdní dvojice. Dostanou další nasazení v pořadí, v jakém je přidáte a nastoupí místo volných losů nejníže nasazených; kdo nastoupí místo kterého losu, pak ukáže pavouk.",
+      "Najednou mohou nastoupit až {{count}} pozdní dvojice. Dostanou další nasazení v pořadí, v jakém je přidáte, a nastoupí místo volných losů nejníže nasazených; kdo nastoupí místo kterého losu, pak ukáže pavouk.",
     latePairByeMore_many:
-      "Najednou může nastoupit až {{count}} pozdní dvojice. Dostanou další nasazení v pořadí, v jakém je přidáte a nastoupí místo volných losů nejníže nasazených; kdo nastoupí místo kterého losu, pak ukáže pavouk.",
+      "Najednou může nastoupit až {{count}} pozdní dvojice. Dostanou další nasazení v pořadí, v jakém je přidáte, a nastoupí místo volných losů nejníže nasazených; kdo nastoupí místo kterého losu, pak ukáže pavouk.",
     latePairByeMore_other:
-      "Najednou může nastoupit až {{count}} pozdních dvojic. Dostanou další nasazení v pořadí, v jakém je přidáte a nastoupí místo volných losů nejníže nasazených; kdo nastoupí místo kterého losu, pak ukáže pavouk.",
+      "Najednou může nastoupit až {{count}} pozdních dvojic. Dostanou další nasazení v pořadí, v jakém je přidáte, a nastoupí místo volných losů nejníže nasazených; kdo nastoupí místo kterého losu, pak ukáže pavouk.",
     latePairsMade_one: "{{count}} hotová dvojice",
     latePairsMade_few: "{{count}} hotové dvojice",
     latePairsMade_many: "{{count}} hotové dvojice",
