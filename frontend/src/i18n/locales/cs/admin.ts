@@ -66,9 +66,9 @@ export const admin: CsMessages<Messages["admin"]> = {
     failed: "Nepovedlo se. Zkontrolujte připojení a zkuste to znovu.",
     doneTitle: "Heslo je obnovené",
     doneGenerated:
-      "Pošlete toto heslo uživateli: {{name}}. Zobrazí se jen teď. Při prvním přihlášení si zvolí vlastní.",
+      "Heslo se zobrazí jen teď. Při prvním přihlášení si uživatel zvolí vlastní. Pošlete ho uživateli: {{name}}",
     doneChosen:
-      "Uživatel: {{name}}. Může se přihlásit heslem, které jste zvolili. Při prvním přihlášení si zvolí vlastní.",
+      "Uživatel se může přihlásit heslem, které jste zvolili. Při prvním přihlášení si zvolí vlastní. Uživatel: {{name}}",
     copy: "Zkopírovat heslo",
     copied: "Heslo je zkopírované.",
     copyFailed: "Kopírování se nepovedlo. Označte heslo a zkopírujte ho ručně.",

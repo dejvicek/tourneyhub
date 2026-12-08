@@ -201,8 +201,8 @@ export const finals: CsMessages<Messages["finals"]> = {
     nextDrawLead: "Vyberte, kdo nastoupí za každého hráče, který odešel.",
     replacementFor: "Náhradník za: {{name}}",
     noReplacement: "Bez náhradníka",
-    staysWithout: "Zůstává v losování: {{name}}. Dvojice prohraje kontumačně.",
-    staysIn: "Bez náhradníka: {{name}}. Dvojice prohraje kontumačně.",
+    staysWithout: "Dvojice prohraje kontumačně. Zůstává v losování: {{name}}",
+    staysIn: "Dvojice prohraje kontumačně. Bez náhradníka: {{name}}",
     players: {
       title: "Hráči",
       help: "Vypněte hráče, který odešel. Pokud je ještě ve hře, můžete mu před dalším losováním vybrat náhradníka. Pokud už nehraje, jako náhradník se přeskočí.",
@@ -505,8 +505,8 @@ export const finals: CsMessages<Messages["finals"]> = {
     latePairByeLead:
       "Vyberte dva hráče ze seznamu hráčů ligy. Dvojice nastoupí místo volného losu nejníže nasazené dvojice, která ho má ({{opponent}}), a v 1. kole hraje proti ní. Pokud je její zápas 2. kola na hřišti, uvolní hřiště a počká.",
     addConfirmBye: "Přidat {{name}} místo volného losu",
-    lateByeDone: "Přidáno: {{name}}. V 1. kole hraje proti: {{opponent}}",
-    lateByeDonePair: "Přidáno: {{name}}. V 1. kole hraje proti: {{opponent}}",
+    lateByeDone: "V 1. kole hraje proti: {{opponent}}. Přidáno: {{name}}",
+    lateByeDonePair: "V 1. kole hraje proti: {{opponent}}. Přidáno: {{name}}",
   },
   start: {
     title: "Začít vyřazovací část",

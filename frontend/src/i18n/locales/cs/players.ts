@@ -36,9 +36,8 @@ export const players: CsMessages<Messages["players"]> = {
     cancel: "Ponechat",
     removed: "Odebráno: {{name}}",
     blocked:
-      "Zatím nejde odebrat: {{name}}. Tyto turnaje nejsou dokončené a hraje se v nich: {{tournaments}}. Nejdřív je dokončete nebo smažte.",
-    inTournament:
-      "Zatím nejde odebrat: {{name}}. Hraje v nedokončeném turnaji.",
+      "Tyto turnaje nejsou dokončené a hraje se v nich. Nejdřív je dokončete nebo smažte. Zatím nejde odebrat: {{name}}. Turnaje: {{tournaments}}",
+    inTournament: "Hraje v nedokončeném turnaji. Zatím nejde odebrat: {{name}}",
   },
   removed: {
     heading_one: "Odebraný hráč ({{count}})",
