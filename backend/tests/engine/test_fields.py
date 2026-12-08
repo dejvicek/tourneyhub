@@ -15,6 +15,7 @@ from tourneyhub.engine.fields import (
     Placement,
     fill_fields,
     held_after,
+    held_back_to_last,
     next_field_number,
     place_by_hand,
     waiting_order,
@@ -79,17 +80,13 @@ def ids(slots: tuple[MatchSlot, ...]) -> list[int]:
 
 
 def held_back(slot: MatchSlot, waiting: Iterable[MatchSlot]) -> bool:
-    """Seeds 1 and 2 wait while a match of their half or before waits (BR-051)."""
-    return (
-        slot.closes_leg
-        and slot.requeued_at is None
-        and any(
-            not other.closes_leg
-            and not other.held
-            and other.phase_position == slot.phase_position
-            and other.round_no <= slot.round_no
-            for other in waiting
-        )
+    """Seeds 1 and 2 wait while an unheld match before them waits (BR-051)."""
+
+    def key(m: MatchSlot) -> tuple[int, int, int]:
+        return (m.phase_position, m.round_no, m.position)
+
+    return slot.closes_leg and any(
+        not other.held and key(other) < key(slot) for other in waiting
     )
 
 
@@ -626,14 +623,37 @@ def test_br051_br133_seeds_1_and_2_can_be_placed_by_hand_ahead() -> None:
     assert on_fields(placed) == {1: 1, 2: 3}
 
 
-def test_br051_br132_requeued_seeds_1_and_2_are_not_held_back() -> None:
+def test_br051_br132_requeued_seeds_1_and_2_still_wait_for_the_matches_before() -> None:
     requeued = replace(SEEDS_1_2, requeued_at=T0)
     matches = [EARLIER, OTHER, requeued]
 
     placements = fill_fields(matches=matches, fields=[field(1, mid(1)), field(2)])
 
-    assert ids(waiting_order(matches=matches, fields=[field(1, mid(1))])) == [3, 2]
+    assert placements == ()
+    # Not at the front (BR-132): right after the match it waits for (FR-092).
+    assert ids(waiting_order(matches=matches, fields=[field(1, mid(1))])) == [2, 3]
+
+
+def test_br051_br130_a_walkover_before_seeds_1_and_2_does_not_hold_them() -> None:
+    matches = [EARLIER, replace(OTHER, has_result=True), SEEDS_1_2]
+
+    placements = fill_fields(matches=matches, fields=[field(1, mid(1)), field(2)])
+
     assert placements == (Placement(field_id=fid(2), match_id=mid(3)),)
+
+
+def test_br051_br134_a_cleared_result_before_seeds_1_and_2_holds_them_again() -> None:
+    # OTHER was played; its result is cleared, so it waits again (BR-134).
+    matches = [EARLIER, OTHER, SEEDS_1_2]
+
+    assert held_back_to_last(matches=matches, fields=[field(1, mid(1))]) == {mid(3)}
+
+
+def test_br051_br136_a_held_1_v_2_is_held_not_held_back() -> None:
+    matches = [EARLIER, OTHER, replace(SEEDS_1_2, held=True)]
+
+    assert held_back_to_last(matches=matches, fields=[field(1, mid(1))]) == set()
+    assert ids(waiting_order(matches=matches, fields=[field(1, mid(1))])) == [2, 3]
 
 
 def test_br051_br130_seeds_1_and_2_wait_for_an_earlier_round_of_their_half() -> None:
@@ -687,13 +707,30 @@ def test_br051_br052_the_second_half_s_1_v_2_goes_once_the_first_half_is_on() ->
     )
 
 
-def test_fr092_br051_held_back_seeds_1_and_2_wait_after_their_phase() -> None:
+def test_fr092_br051_held_back_seeds_1_and_2_wait_right_after_the_match_before() -> (
+    None
+):
+    # The first half's 1 v 2 gets the next field once match 2 has one, ahead of
+    # the second half's matches; the second half's waits for all of them.
     later_phase = match(7, phase_position=2, on=players(12, 13))
     fields = [field(1, mid(1))]
 
     order = waiting_order(matches=[*DOUBLE, later_phase], fields=fields)
 
-    assert ids(order) == [2, 4, 5, 3, 6, 7]
+    assert held_back_to_last(matches=DOUBLE, fields=fields) == {mid(3), mid(6)}
+    assert ids(order) == [2, 3, 4, 5, 6, 7]
+
+
+def test_fr092_br051_a_held_match_before_seeds_1_and_2_is_not_waited_for() -> None:
+    matches = [
+        match(1, round_no=1, on=players(3, 9)),
+        match(2, round_no=2, position=1, on=players(3, 4)),
+        match(3, round_no=2, position=2, on=players(5, 6), held=True),
+        match(4, round_no=2, position=3, on=players(1, 2), closes_leg=True),
+    ]
+    fields = [field(1, mid(1))]
+
+    assert ids(waiting_order(matches=matches, fields=fields)) == [2, 4, 3]
 
 
 def test_fr092_br051_seeds_1_and_2_keep_their_place_once_free_to_go() -> None:
