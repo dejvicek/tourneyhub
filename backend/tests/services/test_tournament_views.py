@@ -7,17 +7,21 @@ from sqlalchemy.orm import Session
 from tourneyhub.db.models.leagues import League
 from tourneyhub.db.models.matches import Match, MatchSide, MatchSidePlayer, Round
 from tourneyhub.db.models.tournaments import Field, Tournament, TournamentPhase
-from tourneyhub.engine.ids import PlayerId
+from tourneyhub.engine.fields import MatchSlot
+from tourneyhub.engine.ids import EntryId, PlayerId
+from tourneyhub.engine.schedule import round_robin
 from tourneyhub.engine.tournaments import (
     KnockoutMatchFormat,
     MatchFormat,
     MatchKind,
+    PhaseFormat,
     PhaseKind,
 )
 from tourneyhub.services import tournaments as tournament_service
 from tourneyhub.services.tournaments import SideView
 from tourneyhub.services.tournaments import play as tournament_play
 from tourneyhub.services.tournaments.shared import _match_slots, match_format_of
+from tourneyhub.services.tournaments.start import _schedule_rows
 from tourneyhub.services.tournaments.views import _match_view
 
 NOW = datetime(2026, 11, 12, tzinfo=UTC)
@@ -107,6 +111,72 @@ def test_d2_a_bye_and_a_team_without_an_entry_are_known_sides() -> None:
     assert _match_slots(_tournament(played))[0].player_ids == frozenset(
         {PlayerId(one), PlayerId(other)}
     )
+
+
+def _group_phase(
+    phase_format: PhaseFormat, legs: int | None, count: int
+) -> TournamentPhase:
+    """A group phase of `count` single players scheduled as a round robin."""
+    schedule = round_robin([EntryId(UUID(int=n)) for n in range(1, count + 1)], legs=2)
+    rounds = [
+        Round(
+            id=uuid7(),
+            round_no=scheduled.round_no,
+            created_at=NOW,
+            matches=[
+                _match(
+                    _side(1, players=(match.side_1,)), _side(2, players=(match.side_2,))
+                )
+                for match in scheduled.matches
+            ],
+        )
+        for scheduled in schedule[: len(schedule) // 2 * (legs or 1)]
+    ]
+    for round_ in rounds:
+        for position, match in enumerate(round_.matches, start=1):
+            match.position = position
+    return TournamentPhase(
+        id=uuid7(),
+        position=1,
+        kind=PhaseKind.GROUP,
+        format=phase_format,
+        round_robin_legs=legs,
+        rounds=rounds,
+    )
+
+
+def _seeds_1_and_2(slots: list[MatchSlot]) -> list[int]:
+    return [slot.round_no for slot in slots if slot.closes_leg]
+
+
+@pytest.mark.parametrize(
+    ("phase_format", "legs", "count", "expected"),
+    [
+        pytest.param(PhaseFormat.ROUND_ROBIN, 1, 6, [5], id="once"),
+        pytest.param(PhaseFormat.ROUND_ROBIN, 2, 6, [5, 10], id="twice"),
+        pytest.param(PhaseFormat.ROUND_ROBIN, 1, 5, [5], id="odd-count"),
+        pytest.param(PhaseFormat.SWISS, None, 6, [], id="swiss"),
+    ],
+)
+def test_br051_br130_the_field_queue_knows_the_match_of_seeds_1_and_2(
+    phase_format: PhaseFormat, legs: int | None, count: int, expected: list[int]
+) -> None:
+    phase = _group_phase(phase_format, legs, count)
+    seeds = frozenset({PlayerId(UUID(int=1)), PlayerId(UUID(int=2))})
+
+    stored = _match_slots(Tournament(id=uuid7(), phases=[phase]))
+    started = _schedule_rows(
+        phase,
+        round_robin(
+            [EntryId(UUID(int=n)) for n in range(1, count + 1)], legs=legs or 1
+        ),
+        {UUID(int=n): [UUID(int=n)] for n in range(1, count + 1)},
+        NOW,
+    ).slots
+
+    assert _seeds_1_and_2(stored) == expected
+    assert _seeds_1_and_2(started) == expected
+    assert all(slot.player_ids == seeds for slot in stored if slot.closes_leg)
 
 
 def _knockout(final_format: KnockoutMatchFormat | None) -> TournamentPhase:

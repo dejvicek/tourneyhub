@@ -3,7 +3,8 @@
 Field placements are stored; the application writes what `fill_fields` and
 `place_by_hand` return in the same transaction as the event that frees a field
 or makes a match playable. The waiting list is computed on every read
-(DATA-MODEL D10). BR-130 to BR-134, BR-136.
+(DATA-MODEL D10). BR-130 to BR-134, BR-136; a round robin's match of seeds 1
+and 2 is held back to the last of its round (BR-051, BR-130).
 """
 
 from collections.abc import Iterable, Sequence
@@ -36,6 +37,9 @@ class MatchSlot:
         held: The organizer took the match off its field and has not placed
             or released it since (BR-133, BR-136). It keeps its place in the
             waiting order, but no field takes it by itself.
+        closes_leg: The match is a round robin's match of seeds 1 and 2, last
+            in the last round of a leg (BR-051, BR-052). No field takes it by
+            itself while another match of its round waits (BR-130).
     """
 
     match_id: MatchId
@@ -48,6 +52,7 @@ class MatchSlot:
     has_result: bool
     requeued_at: datetime | None
     held: bool
+    closes_leg: bool
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -110,7 +115,9 @@ def waiting_order(
     first (BR-132); then the schedule order of BR-130: by phase, by round,
     then by match within the round, the third-place match after the others.
     A held match keeps its place in that order (BR-136); `fill_fields`
-    skips it.
+    skips it. A round robin's match of seeds 1 and 2 is the last of its round
+    in schedule order (BR-051), so the fields holding it back to the last
+    match of its round keeps this order (BR-130).
 
     Raises:
         ValueError: A match or a field is given twice, two fields hold one
@@ -152,7 +159,14 @@ def fill_fields(
 
     Then each free field, lowest number first, takes the first match of the
     waiting order that is not held (BR-136) and none of whose players is on a
-    field. A free field stays free when no waiting match can be played on it.
+    field. A round robin's match of seeds 1 and 2 goes on a field only when no
+    other match of its round waits unheld (BR-051, BR-130): while one waits,
+    even with its players on a field, the free field takes another match or
+    stays free. The other matches of that round share no player with it
+    (BR-051) and come before it in the waiting order, so once they are on
+    fields, played or held, it goes. A requeued match of seeds 1 and 2 had
+    started already and is not held back (BR-132). A free field stays free
+    when no waiting match can be played on it.
 
     Returns:
         The changed fields, lowest number first: a new match, or None for a
@@ -186,7 +200,13 @@ def fill_fields(
         if field.match_id is not None:
             continue
         match = next(
-            (m for m in waiting if busy.isdisjoint(players[m.match_id] or ())), None
+            (
+                m
+                for m in waiting
+                if busy.isdisjoint(players[m.match_id] or ())
+                and not _held_back(m, waiting)
+            ),
+            None,
         )
         if match is None:
             if field.field_id in let_go:
@@ -196,6 +216,25 @@ def fill_fields(
         busy |= players[match.match_id] or frozenset()
         placements.append(Placement(field_id=field.field_id, match_id=match.match_id))
     return tuple(placements)
+
+
+def _held_back(match: MatchSlot, waiting: Sequence[MatchSlot]) -> bool:
+    """Whether a round robin's match of seeds 1 and 2 waits for its round (BR-051).
+
+    It waits while another match of its round waits unheld (BR-130). A
+    requeued one had started already (BR-132). Only the other matches count,
+    so a round always has a match that is not held back.
+    """
+    return (
+        match.closes_leg
+        and match.requeued_at is None
+        and any(
+            not other.closes_leg
+            and other.phase_position == match.phase_position
+            and other.round_no == match.round_no
+            for other in waiting
+        )
+    )
 
 
 def next_field_number(numbers: Iterable[int]) -> int | None:
