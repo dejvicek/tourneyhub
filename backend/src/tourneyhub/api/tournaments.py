@@ -963,8 +963,8 @@ def add_late_entries(
     a pair of two. The players come from the league's list; the entries start
     on 0 points and are drawn from the next round on, also while a round is in
     play. Missed rounds earn nothing and count as sit-outs for the sit-out
-    order only. In a Swiss the entries get the next seeds, in the order of
-    the league ranking as of now (BR-021). The answer lists the new entries
+    order only. In a Swiss the entries get the next seeds, in the order
+    the organizer added them, the order of `entries` (BR-067). The answer lists the new entries
     in seed order. `from_round_no` must be the newest group round's number
     plus one, else 409 `round_number_changed` with `current_round_no`. An
     unknown player is 404 `player_not_found`, a removed one 409
@@ -980,7 +980,7 @@ def add_late_entries(
     only in place of byes (BR-045), with `from_round_no` 1 (else 409
     `round_number_changed` with `current_round_no` 0): the entries get the
     next seeds and the byes of the lowest-seeded entries that have one and no
-    second-round result, the best-ranked entry the lowest seed's, and each
+    second-round result, the first entry of `entries` the lowest seed's, and each
     plays a normal first-round match. Once every first-round match has a
     result, or fewer such byes are left than entries come, it is 422
     `no_bye_free` with `free`, the byes free now; a DYP knockout is 422

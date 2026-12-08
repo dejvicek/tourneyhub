@@ -10,13 +10,11 @@ from uuid import UUID
 from sqlalchemy.orm import Session
 
 from tourneyhub.db.models.entries import Entry
-from tourneyhub.db.models.leagues import League, Player
+from tourneyhub.db.models.leagues import Player
 from tourneyhub.db.models.matches import MatchSidePlayer, RoundParticipation
 from tourneyhub.db.models.tournaments import Tournament, TournamentPlayer
 from tourneyhub.engine.errors import EngineError
-from tourneyhub.engine.ids import EntryId, PlayerId
 from tourneyhub.engine.knockout import MatchKey, byes_for_late_entries
-from tourneyhub.engine.seeding import SeedingEntry, seed_by_ranking
 from tourneyhub.engine.tournaments import (
     Participation,
     PhaseFormat,
@@ -32,7 +30,6 @@ from tourneyhub.services.engine_errors import to_app_error
 from tourneyhub.services.tournaments.entries import _league_players, _new_entry
 from tourneyhub.services.tournaments.fields import _fill_fields
 from tourneyhub.services.tournaments.participants import Participant, _participants
-from tourneyhub.services.tournaments.places import _current_ranking
 from tourneyhub.services.tournaments.rounds import (
     _require_no_knockout,
     _require_round_by_round,
@@ -85,8 +82,8 @@ def add_late_entries(
     as a sit-out for the sit-out order only; the engine reads all of this from
     the stored facts (ADR-009). A Swiss entry, Singles or Doubles, gets the
     seed after the highest, a Monster DYP entry none (BR-063). Entries that
-    join together take the next seeds in the order of the league ranking as
-    of now (BR-020, BR-021), as the start would order them, whatever the
+    join together take the next seeds in the order the organizer added them,
+    the order of `entries` (BR-067, FR-047), not by ranking, whatever the
     tournament's seeding method. Deleting round 1, or going back to setup,
     makes the entries ordinary picked players or pairs again and seeds every
     main entry again by the seeding method (DATA-MODEL §4.5).
@@ -98,7 +95,7 @@ def add_late_entries(
     hand (FR-034).
 
     Returns:
-        The new entries' participants, in seed order.
+        The new entries' participants, in seed order (the order of `entries`).
     """
     league, tournament = _lock_tournament(
         session,
@@ -138,7 +135,7 @@ def add_late_entries(
         return _take_byes(
             session,
             tournament,
-            groups=_by_ranking(session, league, tournament, groups),
+            groups=groups,
             now=clock(),
         )
     group = _require_round_by_round(tournament)
@@ -153,7 +150,7 @@ def add_late_entries(
         )
     now = clock()
     joined: list[Entry] = []
-    for players in _by_ranking(session, league, tournament, groups):
+    for players in groups:
         entry = _join(
             tournament, players, now, seeded=group.format is PhaseFormat.SWISS
         )
@@ -168,33 +165,6 @@ def add_late_entries(
         joined.append(entry)
     session.flush()
     return _participants_of(tournament, joined)
-
-
-def _by_ranking(
-    session: Session,
-    league: League,
-    tournament: Tournament,
-    groups: Sequence[Sequence[Player]],
-) -> list[Sequence[Player]]:
-    """The entries that join together in league-ranking order (FR-047, BR-021).
-
-    The order of the start's seeding by ranking, with the ranking as of now
-    (BR-020); a single entry needs no ranking.
-    """
-    if len(groups) == 1:
-        return list(groups)
-    order = seed_by_ranking(
-        (
-            SeedingEntry(
-                entry_id=EntryId(players[0].id),
-                player_ids=tuple(PlayerId(player.id) for player in players),
-            )
-            for players in groups
-        ),
-        _current_ranking(session, league=league, tournament=tournament),
-    )
-    by_first = {players[0].id: players for players in groups}
-    return [by_first[entry_id] for entry_id in order]
 
 
 def _take_byes(
