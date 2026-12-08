@@ -17,7 +17,7 @@ export const privacy = {
       "Leagues: their settings, seasons, tournaments and results, and the players' names as the organizers enter them.",
     security:
       "For security: recent login and sign-up attempts with their email or IP address, and the login sessions.",
-    logs: "Server logs: the time, the address and the IP address of each request, to find faults and abuse. They are kept for a limited time.",
+    logs: "Server logs: the time, the address and the IP address of each request, to find faults and abuse. They are kept for 30 days, then deleted automatically.",
     admin:
       "Admin actions, such as a password reset by the admin: who did what to which account, and when.",
   },
@@ -29,7 +29,7 @@ export const privacy = {
   },
   duration: {
     heading: "For how long",
-    body: "Accounts, leagues, players and results are kept for as long as the account or league exists. Login and sign-up attempts are deleted regularly once they no longer count toward the limits, and a login session ends after 90 days without use at the latest.",
+    body: "Accounts, leagues, players and results are kept for as long as the account or league exists. Login and sign-up attempts are deleted regularly once they no longer count toward the limits, and a login session ends after 90 days without use at the latest. Deleted data stays in the backups for up to 30 days.",
   },
   shareLink: {
     heading: "The share link makes results public",
