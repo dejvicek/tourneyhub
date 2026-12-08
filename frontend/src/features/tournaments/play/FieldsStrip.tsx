@@ -3,6 +3,7 @@ import { Link } from "react-router";
 
 import { FieldBadge } from "./FieldBadge";
 import type { PlayModel } from "./model";
+import { waitsForLast } from "./model";
 import { useNames } from "./useNames";
 
 interface FieldsStripProps {
@@ -15,16 +16,10 @@ interface FieldsStripProps {
 export function FieldsStrip({ model, manageHref }: FieldsStripProps) {
   const { t } = useTranslation();
   const names = useNames(model);
-  // A free field waits for the match played last (BR-051, BR-130) when that
-  // match's players are free: only the matches before it keep it waiting.
-  const waitsForLast = model.waiting.some(
-    (match) =>
-      match.held_back_to_last && !match.held && match.busy.length === 0,
-  );
   const freeText =
     model.waiting.length === 0
       ? t("roundRobin.fields.freeEmpty")
-      : waitsForLast
+      : waitsForLast(model)
         ? t("roundRobin.fields.freeLast")
         : t("roundRobin.fields.freeBlocked");
 

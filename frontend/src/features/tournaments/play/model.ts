@@ -53,6 +53,18 @@ export interface PlayModel {
 }
 
 /** "Anna Nováková" → "Anna N." as the design writes names on matches. */
+/**
+ * Whether a free field waits for the match played last (BR-051, BR-130):
+ * that match's players are free, and only the matches before it keep it
+ * waiting.
+ */
+export function waitsForLast(model: PlayModel): boolean {
+  return model.waiting.some(
+    (match) =>
+      match.held_back_to_last && !match.held && match.busy.length === 0,
+  );
+}
+
 export function shortName(fullName: string): string {
   const parts = fullName.trim().split(/\s+/);
   const first = parts[0] ?? fullName;
