@@ -53,29 +53,29 @@ export const finals: CsMessages<Messages["finals"]> = {
       "Do tohoto turnaje se hráči přihlásit později nemohou.",
     playerAlreadyInTournament: "Tento hráč už v turnaji je.",
     replacementGivenTwice_one:
-      "{{names}} je vybrán nebo nahrazen víckrát. Zkontrolujte výběr a losujte znovu.",
+      "Zkontrolujte výběr a losujte znovu. Víckrát vybráno nebo nahrazeno: {{names}}",
     replacementGivenTwice_few:
-      "{{names}} jsou vybráni nebo nahrazeni víckrát. Zkontrolujte výběr a losujte znovu.",
+      "Zkontrolujte výběr a losujte znovu. Víckrát vybráno nebo nahrazeno: {{names}}",
     replacementGivenTwice_many:
-      "{{names}} jsou vybráni nebo nahrazeni víckrát. Zkontrolujte výběr a losujte znovu.",
+      "Zkontrolujte výběr a losujte znovu. Víckrát vybráno nebo nahrazeno: {{names}}",
     replacementGivenTwice_other:
-      "{{names}} jsou vybráni nebo nahrazeni víckrát. Zkontrolujte výběr a losujte znovu.",
+      "Zkontrolujte výběr a losujte znovu. Víckrát vybráno nebo nahrazeno: {{names}}",
     replacedPlayerNotLeft_one:
-      "Za hráče {{names}} nelze vybrat náhradníka: už není mimo hru nebo nehraje další kolo. Zkontrolujte výběr a losujte znovu.",
+      "Náhradníka nelze vybrat za hráče, který už není mimo hru nebo nehraje další kolo. Zkontrolujte výběr a losujte znovu. Týká se: {{names}}",
     replacedPlayerNotLeft_few:
-      "Za hráče {{names}} nelze vybrat náhradníky: už nejsou mimo hru nebo nehrají další kolo. Zkontrolujte výběr a losujte znovu.",
+      "Náhradníky nelze vybrat za hráče, kteří už nejsou mimo hru nebo nehrají další kolo. Zkontrolujte výběr a losujte znovu. Týká se: {{names}}",
     replacedPlayerNotLeft_many:
-      "Za hráče {{names}} nelze vybrat náhradníky: už nejsou mimo hru nebo nehrají další kolo. Zkontrolujte výběr a losujte znovu.",
+      "Náhradníky nelze vybrat za hráče, kteří už nejsou mimo hru nebo nehrají další kolo. Zkontrolujte výběr a losujte znovu. Týká se: {{names}}",
     replacedPlayerNotLeft_other:
-      "Za hráče {{names}} nelze vybrat náhradníky: už nejsou mimo hru nebo nehrají další kolo. Zkontrolujte výběr a losujte znovu.",
+      "Náhradníky nelze vybrat za hráče, kteří už nejsou mimo hru nebo nehrají další kolo. Zkontrolujte výběr a losujte znovu. Týká se: {{names}}",
     notAReplacementCandidate_one:
-      "{{names}} nemůže nastoupit jako náhradník: je ještě ve hře, je mimo hru, nebo už byl nahrazen. Zkontrolujte výběr a losujte znovu.",
+      "Jako náhradníka nelze vybrat hráče, který je ještě ve hře, je mimo hru nebo už byl nahrazen. Zkontrolujte výběr a losujte znovu. Týká se: {{names}}",
     notAReplacementCandidate_few:
-      "{{names}} nemohou nastoupit jako náhradníci: jsou ještě ve hře, jsou mimo hru, nebo už byli nahrazeni. Zkontrolujte výběr a losujte znovu.",
+      "Jako náhradníky nelze vybrat hráče, kteří jsou ještě ve hře, jsou mimo hru nebo už byli nahrazeni. Zkontrolujte výběr a losujte znovu. Týká se: {{names}}",
     notAReplacementCandidate_many:
-      "{{names}} nemohou nastoupit jako náhradníci: jsou ještě ve hře, jsou mimo hru, nebo už byli nahrazeni. Zkontrolujte výběr a losujte znovu.",
+      "Jako náhradníky nelze vybrat hráče, kteří jsou ještě ve hře, jsou mimo hru nebo už byli nahrazeni. Zkontrolujte výběr a losujte znovu. Týká se: {{names}}",
     notAReplacementCandidate_other:
-      "{{names}} nemohou nastoupit jako náhradníci: jsou ještě ve hře, jsou mimo hru, nebo už byli nahrazeni. Zkontrolujte výběr a losujte znovu.",
+      "Jako náhradníky nelze vybrat hráče, kteří jsou ještě ve hře, jsou mimo hru nebo už byli nahrazeni. Zkontrolujte výběr a losujte znovu. Týká se: {{names}}",
     noByeFree:
       "Žádný volný los není k dispozici. Pozdní hráč může nastoupit místo volného losu, jen dokud nemají výsledek všechny zápasy 1. kola.",
     noByeFreeSome_one:
@@ -197,14 +197,13 @@ export const finals: CsMessages<Messages["finals"]> = {
     left: "Už nehraje",
     drawnAfter: "Losuje se po: {{previous}}",
     drawnLater: "Losuje se později",
-    cameIn: "{{in}} hraje za hráče {{out}}",
+    cameIn: "{{in}} (náhrada za: {{out}})",
     nextDrawLead: "Vyberte, kdo nastoupí za každého hráče, který odešel.",
-    replacementFor: "Náhradník za hráče {{name}}",
+    replacementFor: "Náhradník za: {{name}}",
     noReplacement: "Bez náhradníka",
-    staysWithout:
-      "{{name}} zůstává v losování a jeho dvojice prohraje kontumačně.",
+    staysWithout: "Dvojice prohraje kontumačně. Zůstává v losování: {{name}}",
     staysIn:
-      "Za hráče {{name}} nemá kdo nastoupit, takže jeho dvojice prohraje kontumačně",
+      "Nemá kdo nastoupit, dvojice prohraje kontumačně. Bez náhradníka: {{name}}",
     players: {
       title: "Hráči",
       help: "Vypněte hráče, který odešel. Pokud je ještě ve hře, můžete mu před dalším losováním vybrat náhradníka. Pokud už nehraje, jako náhradník se přeskočí.",
@@ -213,17 +212,17 @@ export const finals: CsMessages<Messages["finals"]> = {
       helpLast:
         "Vypněte hráče, který odešel. Další losování už nebude, takže za něj nikdo nenastoupí.",
       stillIn: "Ve hře.",
-      knockedOut: "Vypadl. Může nastoupit jako náhradník.",
-      leftOpen: "Odešel. Jeho dvojice prohraje zápas tohoto kola kontumačně.",
-      leftNext: "Odešel. Před dalším losováním mu můžete vybrat náhradníka.",
+      knockedOut: "Vyřazení. Může nastoupit jako náhradník.",
+      leftOpen: "Odchod. Dvojice prohraje zápas tohoto kola kontumačně.",
+      leftNext: "Odchod. Před dalším losováním můžete vybrat náhradníka.",
       notHere: "Není tu. Jako náhradník se přeskočí.",
-      notQualified: "Nepostoupil. Může nastoupit jako náhradník.",
-      notQualifiedLast: "Nepostoupil.",
-      knockedOutLast: "Vypadl.",
+      notQualified: "Bez postupu. Může nastoupit jako náhradník.",
+      notQualifiedLast: "Bez postupu.",
+      knockedOutLast: "Vyřazení.",
       notHereLast: "Není tu.",
-      leftLast: "Odešel.",
+      leftLast: "Odchod.",
       replaced:
-        "Místo něj hraje {{name}} (kolo: {{round}}). Vrátit se může, jen když to kolo smažete.",
+        "Náhrada: {{name}} (kolo: {{round}}). Vrátit se lze, jen když to kolo smažete.",
     },
   },
   finished: {
@@ -261,20 +260,20 @@ export const finals: CsMessages<Messages["finals"]> = {
       group_standings: "{{place}} místo v tabulce",
       shared: "Společné místo. {{reason}}.",
       leftBefore: {
-        round_of_256: "Odešel před 1/128 finále, nahradil ho {{name}}",
-        round_of_128: "Odešel před 1/64 finále, nahradil ho {{name}}",
-        round_of_64: "Odešel před 1/32 finále, nahradil ho {{name}}",
-        round_of_32: "Odešel před šestnáctifinále, nahradil ho {{name}}",
-        round_of_16: "Odešel před osmifinále, nahradil ho {{name}}",
-        quarterfinal: "Odešel před čtvrtfinále, nahradil ho {{name}}",
-        semifinal: "Odešel před semifinále, nahradil ho {{name}}",
-        final: "Odešel před finále, nahradil ho {{name}}",
+        round_of_256: "odchod před 1/128 finále, náhrada: {{name}}",
+        round_of_128: "odchod před 1/64 finále, náhrada: {{name}}",
+        round_of_64: "odchod před 1/32 finále, náhrada: {{name}}",
+        round_of_32: "odchod před šestnáctifinále, náhrada: {{name}}",
+        round_of_16: "odchod před osmifinále, náhrada: {{name}}",
+        quarterfinal: "odchod před čtvrtfinále, náhrada: {{name}}",
+        semifinal: "odchod před semifinále, náhrada: {{name}}",
+        final: "odchod před finále, náhrada: {{name}}",
       },
-      leftBeforeThirdPlace:
-        "Odešel před zápasem o 3. místo, nahradil ho {{name}}",
-      cameInFor: "Nastoupil za hráče {{name}}",
+      leftBeforeThirdPlace: "odchod před zápasem o 3. místo, náhrada: {{name}}",
+      cameInLine: "{{name}} (náhrada za: {{other}})",
       withPoints: "{{line}} ({{points}})",
       named: "{{name}}: {{reason}}",
+      leftLine: "{{name}} – {{reason}}",
     },
     pointsEach: "+{{points}} každý",
     pointsOwn: "+{{points}}",
@@ -304,7 +303,7 @@ export const finals: CsMessages<Messages["finals"]> = {
     matches: "Zápasy kola {{round}}",
     noResult: "Zadat výsledek",
     noResultFor: "Zadat výsledek, {{match}}",
-    satOut: "Odpočívali: {{names}}",
+    satOut: "Volno: {{names}}",
     disabled: "Mimo hru: {{names}}",
     noMatches: "V tomto kole nejsou žádné zápasy.",
     decisionTitle: "Kolo {{round}} je hotové",
@@ -384,21 +383,21 @@ export const finals: CsMessages<Messages["finals"]> = {
     help: "Vypněte toho, kdo musí na chvíli odejít. Jeho body zůstanou a po opětovném zapnutí hraje od dalšího kola.",
     playing: "Hraje.",
     playingPair: "Hrají.",
-    satOut: "Odpočíval v kole {{round}}.",
-    satOutPair: "Odpočívali v kole {{round}}.",
+    satOut: "Volno v kole {{round}}.",
+    satOutPair: "Volno v kole {{round}}.",
     disabledSince: "Mimo hru od kola {{round}}. Do nových kol se nelosuje.",
-    joined: "Přišel později, v kole {{round}}.",
-    joinedPair: "Přišli později, v kole {{round}}.",
+    joined: "Příchod později, v kole {{round}}.",
+    joinedPair: "Příchod později, v kole {{round}}.",
     disable: "Vypnout",
     enable: "Zapnout",
     disableFor: "Vypnout hráče: {{name}}",
     disableForPair: "Vypnout dvojici: {{name}}",
     enableFor: "Zapnout hráče: {{name}}",
     enableForPair: "Zapnout dvojici: {{name}}",
-    disabledDone: "{{name}} je mimo hru.",
-    disabledDonePair: "{{name}} jsou mimo hru.",
-    enabledDone: "{{name}} je znovu zapnutý.",
-    enabledDonePair: "{{name}} jsou znovu zapnutí.",
+    disabledDone: "Mimo hru: {{name}}",
+    disabledDonePair: "Mimo hru: {{name}}",
+    enabledDone: "Znovu zapnuto: {{name}}",
+    enabledDonePair: "Znovu zapnuto: {{name}}",
     lateTitle: "Přidat pozdního hráče",
     lateLead:
       "Ze seznamu hráčů ligy. Začne s 0 body a hraje od kola {{round}}.",
@@ -436,13 +435,13 @@ export const finals: CsMessages<Messages["finals"]> = {
     remove: "Odebrat",
     removePair: "Odebrat dvojici {{name}}",
     warnBodyMany_one:
-      "{{name}} zmeškali {{count}} kolo, které nic nepřináší. Hráči, kteří je potkají později, dostanou nižší BH1 a BH2. Přesto je můžete přidat.",
+      "{{name}}: zmeškaná kola, která nic nepřinášejí: {{count}}. Hráči, kteří se později potkají s přidanými hráči, dostanou nižší BH1 a BH2. Přidat je lze i tak.",
     warnBodyMany_few:
-      "{{name}} zmeškali {{count}} kola, která nic nepřinášejí. Hráči, kteří je potkají později, dostanou nižší BH1 a BH2. Přesto je můžete přidat.",
+      "{{name}}: zmeškaná kola, která nic nepřinášejí: {{count}}. Hráči, kteří se později potkají s přidanými hráči, dostanou nižší BH1 a BH2. Přidat je lze i tak.",
     warnBodyMany_many:
-      "{{name}} zmeškali {{count}} kola, která nic nepřinášejí. Hráči, kteří je potkají později, dostanou nižší BH1 a BH2. Přesto je můžete přidat.",
+      "{{name}}: zmeškaná kola, která nic nepřinášejí: {{count}}. Hráči, kteří se později potkají s přidanými hráči, dostanou nižší BH1 a BH2. Přidat je lze i tak.",
     warnBodyMany_other:
-      "{{name}} zmeškali {{count}} kol, která nic nepřinášejí. Hráči, kteří je potkají později, dostanou nižší BH1 a BH2. Přesto je můžete přidat.",
+      "{{name}}: zmeškaná kola, která nic nepřinášejí: {{count}}. Hráči, kteří se později potkají s přidanými hráči, dostanou nižší BH1 a BH2. Přidat je lze i tak.",
     addConfirmMany_one: "Přidat {{count}} hráče od kola {{round}}",
     addConfirmMany_few: "Přidat {{count}} hráče od kola {{round}}",
     addConfirmMany_many: "Přidat {{count}} hráče od kola {{round}}",
@@ -459,20 +458,19 @@ export const finals: CsMessages<Messages["finals"]> = {
     addConfirmManyPairBye_few: "Přidat {{count}} dvojice místo volných losů",
     addConfirmManyPairBye_many: "Přidat {{count}} dvojice místo volných losů",
     addConfirmManyPairBye_other: "Přidat {{count}} dvojic místo volných losů",
-    lateDoneMany: "{{names}} jsou přidáni a hrají od kola {{round}}.",
-    lateByeDoneMany:
-      "{{names}} jsou přidáni a v 1. kole hrají místo volných losů.",
+    lateDoneMany: "Přidáno od kola {{round}}: {{names}}",
+    lateByeDoneMany: "Přidáno v 1. kole místo volných losů: {{names}}",
     warnTitle: "Ostatním to může připadat nespravedlivé",
     warnBody_one:
-      "{{name}} zmeškal {{count}} kolo, které nic nepřináší. Hráči, kteří ho potkají později, dostanou nižší BH1 a BH2. Přesto ho můžete přidat.",
+      "{{name}}: zmeškaná kola, která nic nepřinášejí: {{count}}. Hráči, kteří se později potkají s přidaným hráčem, dostanou nižší BH1 a BH2. Přidat ho lze i tak.",
     warnBody_few:
-      "{{name}} zmeškal {{count}} kola, která nic nepřinášejí. Hráči, kteří ho potkají později, dostanou nižší BH1 a BH2. Přesto ho můžete přidat.",
+      "{{name}}: zmeškaná kola, která nic nepřinášejí: {{count}}. Hráči, kteří se později potkají s přidaným hráčem, dostanou nižší BH1 a BH2. Přidat ho lze i tak.",
     warnBody_many:
-      "{{name}} zmeškal {{count}} kola, která nic nepřinášejí. Hráči, kteří ho potkají později, dostanou nižší BH1 a BH2. Přesto ho můžete přidat.",
+      "{{name}}: zmeškaná kola, která nic nepřinášejí: {{count}}. Hráči, kteří se později potkají s přidaným hráčem, dostanou nižší BH1 a BH2. Přidat ho lze i tak.",
     warnBody_other:
-      "{{name}} zmeškal {{count}} kol, která nic nepřinášejí. Hráči, kteří ho potkají později, dostanou nižší BH1 a BH2. Přesto ho můžete přidat.",
-    addConfirm: "Přidat {{name}} od kola {{round}}",
-    lateDone: "{{name}} je přidán a hraje od kola {{round}}.",
+      "{{name}}: zmeškaná kola, která nic nepřinášejí: {{count}}. Hráči, kteří se později potkají s přidaným hráčem, dostanou nižší BH1 a BH2. Přidat ho lze i tak.",
+    addConfirm: "Přidat od kola {{round}}: {{name}}",
+    lateDone: "Přidáno od kola {{round}}: {{name}}",
     addLatePair: "Přidat pozdní dvojici",
     latePairTitle: "Přidat pozdní dvojici",
     latePairLead:
@@ -481,14 +479,14 @@ export const finals: CsMessages<Messages["finals"]> = {
       "Pozdní dvojice potřebuje dva hráče ligy, kteří ještě v tomto turnaji nejsou.",
     latePickPair: "Hráči pozdní dvojice",
     warnBodyPair_one:
-      "{{name}} zmeškali {{count}} kolo, které nic nepřináší. Dvojice, které je potkají později, dostanou nižší BH1 a BH2. Přesto je můžete přidat.",
+      "{{name}}: zmeškaná kola, která nic nepřinášejí: {{count}}. Dvojice, které se později potkají s přidanou dvojicí, dostanou nižší BH1 a BH2. Přidat ji lze i tak.",
     warnBodyPair_few:
-      "{{name}} zmeškali {{count}} kola, která nic nepřinášejí. Dvojice, které je potkají později, dostanou nižší BH1 a BH2. Přesto je můžete přidat.",
+      "{{name}}: zmeškaná kola, která nic nepřinášejí: {{count}}. Dvojice, které se později potkají s přidanou dvojicí, dostanou nižší BH1 a BH2. Přidat ji lze i tak.",
     warnBodyPair_many:
-      "{{name}} zmeškali {{count}} kola, která nic nepřinášejí. Dvojice, které je potkají později, dostanou nižší BH1 a BH2. Přesto je můžete přidat.",
+      "{{name}}: zmeškaná kola, která nic nepřinášejí: {{count}}. Dvojice, které se později potkají s přidanou dvojicí, dostanou nižší BH1 a BH2. Přidat ji lze i tak.",
     warnBodyPair_other:
-      "{{name}} zmeškali {{count}} kol, která nic nepřinášejí. Dvojice, které je potkají později, dostanou nižší BH1 a BH2. Přesto je můžete přidat.",
-    lateDonePair: "{{name}} jsou přidáni a hrají od kola {{round}}.",
+      "{{name}}: zmeškaná kola, která nic nepřinášejí: {{count}}. Dvojice, které se později potkají s přidanou dvojicí, dostanou nižší BH1 a BH2. Přidat ji lze i tak.",
+    lateDonePair: "Přidáno od kola {{round}}: {{name}}",
     notAllowed: "Tento turnaj pozdní hráče nepřijímá.",
     noByeTitle: "Žádný volný los není k dispozici",
     noByeBody:
@@ -501,16 +499,15 @@ export const finals: CsMessages<Messages["finals"]> = {
       "Pozdní dvojice může nastoupit jen místo volného losu a tento pavouk žádný nemá.",
     stillIn: "Ve hře.",
     stillInPair: "Ve hře.",
-    knockedOut: "Vypadl.",
-    knockedOutPair: "Vypadli.",
+    knockedOut: "Vyřazení.",
+    knockedOutPair: "Vyřazení.",
     lateByeLead:
       "Ze seznamu hráčů ligy. Nastoupí místo volného losu nejníže nasazeného hráče, který ho má ({{opponent}}), a v 1. kole hraje proti němu. Pokud je jeho zápas 2. kola na hřišti, uvolní hřiště a počká.",
     latePairByeLead:
       "Vyberte dva hráče ze seznamu hráčů ligy. Dvojice nastoupí místo volného losu nejníže nasazené dvojice, která ho má ({{opponent}}), a v 1. kole hraje proti ní. Pokud je její zápas 2. kola na hřišti, uvolní hřiště a počká.",
-    addConfirmBye: "Přidat {{name}} místo volného losu",
-    lateByeDone: "{{name}} je přidán. V 1. kole hraje proti: {{opponent}}.",
-    lateByeDonePair:
-      "{{name}} jsou přidáni. V 1. kole hrají proti: {{opponent}}.",
+    addConfirmBye: "Přidat místo volného losu: {{name}}",
+    lateByeDone: "Přidáno: {{name}} – v 1. kole hraje proti: {{opponent}}",
+    lateByeDonePair: "Přidáno: {{name}} – v 1. kole hraje proti: {{opponent}}",
   },
   start: {
     title: "Začít vyřazovací část",
@@ -534,10 +531,10 @@ export const finals: CsMessages<Messages["finals"]> = {
     modeLord: "Dvojice se losují úplně náhodně a do pavouka se zařadí losem.",
     asTheyAre:
       "Nejlepší {{count}} hrají dál tak, jak jsou, nasazení podle svého místa.",
-    skippedTitle_one: "{{names}} nemůže postoupit",
-    skippedTitle_few: "{{names}} nemohou postoupit",
-    skippedTitle_many: "{{names}} nemohou postoupit",
-    skippedTitle_other: "{{names}} nemohou postoupit",
+    skippedTitle_one: "Bez postupu: {{names}}",
+    skippedTitle_few: "Bez postupu: {{names}}",
+    skippedTitle_many: "Bez postupu: {{names}}",
+    skippedTitle_other: "Bez postupu: {{names}}",
     skippedBody:
       "Hráči mimo hru nepostupují, takže na jejich místo se posune další z tabulky. Pokud jsou zpět, nejdřív je zapněte.",
     preview: "Náhled",

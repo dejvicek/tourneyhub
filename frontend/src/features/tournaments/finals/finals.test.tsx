@@ -1089,7 +1089,7 @@ describe("Knockout in Lord have mercy (screen 9, BR-155)", () => {
 
       expect(
         await screen.findByRole("combobox", {
-          name: `Náhradník za hráče ${nameOf(leaving)}`,
+          name: `Náhradník za: ${nameOf(leaving)}`,
         }),
       ).toHaveTextContent("Bez náhradníka");
       await user.click(
@@ -1097,7 +1097,7 @@ describe("Knockout in Lord have mercy (screen 9, BR-155)", () => {
       );
 
       expect(await screen.findByRole("alert")).toHaveTextContent(
-        `${nameOf(leaving)} a ${nameOf(other)} nemohou nastoupit jako náhradníci`,
+        `Jako náhradníky nelze vybrat hráče, kteří jsou ještě ve hře`,
       );
     });
 
@@ -1659,7 +1659,7 @@ describe("Finished in Lord have mercy (screen 10, BR-145)", () => {
 
     expect(
       await screen.findByText(
-        `${name(7)}: Odešel před zápasem o 3. místo, nahradil ho ${name(6)}`,
+        `${name(7)} – odchod před zápasem o 3. místo, náhrada: ${name(6)}`,
       ),
     ).toBeInTheDocument();
   });
@@ -1671,11 +1671,11 @@ describe("Finished in Lord have mercy (screen 10, BR-145)", () => {
 
     expect(
       await screen.findByText(
-        `${name(7)}: Odešel před finále, nahradil ho ${name(1)}`,
+        `${name(7)} – odchod před finále, náhrada: ${name(1)}`,
       ),
     ).toBeInTheDocument();
     expect(
-      screen.getByText(`${name(1)}: Nastoupil za hráče ${name(7)} (+3)`),
+      screen.getByText(`${name(1)} (náhrada za: ${name(7)}) (+3)`),
     ).toBeInTheDocument();
   });
 });
@@ -2462,7 +2462,7 @@ describe("Late and disabled players (screen 12)", () => {
     await user.click(disable);
 
     expect(await screen.findByRole("status")).toHaveTextContent(
-      / & .* jsou mimo hru\./,
+      /^Mimo hru: .* & .*$/,
     );
     expect(
       await screen.findByRole("button", { name: /^Zapnout dvojici: / }),

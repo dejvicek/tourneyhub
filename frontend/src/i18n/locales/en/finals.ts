@@ -240,9 +240,10 @@ export const finals = {
       },
       leftBeforeThirdPlace:
         "Left before the third-place match, replaced by {{name}}",
-      cameInFor: "Came in for {{name}}",
+      cameInLine: "{{name}}: Came in for {{other}}",
       withPoints: "{{line}} ({{points}})",
       named: "{{name}}: {{reason}}",
+      leftLine: "{{name}}: {{reason}}",
     },
     pointsEach: "+{{points}} each",
     pointsOwn: "+{{points}}",
