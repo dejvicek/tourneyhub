@@ -2642,16 +2642,19 @@ describe("Late and disabled players (screen 12)", () => {
     ).getAllByRole("checkbox");
     const idOf = (box: HTMLElement | undefined) =>
       (box?.id ?? "").replace(/^late-/, "");
-    // The lower one in the list is ticked first.
+    // The lower one in the list is ticked first, then the upper one.
     await user.click(second ?? document.body);
     await user.click(first ?? document.body);
+    // Unticked and ticked again, the player goes last.
+    await user.click(second ?? document.body);
+    await user.click(second ?? document.body);
     await user.click(
       within(sheet).getByRole("button", { name: "Add 2 players from round 6" }),
     );
 
     await waitFor(() => {
       expect(sent).toMatchObject({
-        entries: [[idOf(second)], [idOf(first)]],
+        entries: [[idOf(first)], [idOf(second)]],
       });
     });
   });

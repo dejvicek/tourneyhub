@@ -12,7 +12,6 @@ import {
   tournamentOf,
 } from "../setupTestHelpers";
 import { TEST_LEAGUE_ID, TEST_SHARE_TOKEN, testId } from "./ids";
-import { leagueRanking } from "./setupEngine";
 import { db } from "./store";
 
 // Ids of the finals seed (seedFinals.ts).
@@ -691,17 +690,12 @@ describe("the finals in the fake API", () => {
       );
     });
 
-    it("adds several late players in one step, seeded by the ranking (FR-047, BR-021)", async () => {
+    it("adds several late players in one step, seeded in the order of the request (FR-047, BR-067)", async () => {
       const { tournament, outside } = await outsider(SWISS);
-      const rank = new Map(
-        leagueRanking(TEST_LEAGUE_ID).map((r) => [r.player_id, r.rank]),
-      );
-      const two = outside
-        .slice(0, 2)
-        .toSorted((a, b) => (rank.get(a) ?? 0) - (rank.get(b) ?? 0));
+      const two = outside.slice(0, 2).toReversed();
       const late = await addMany(
         SWISS,
-        two.toReversed().map((id) => [id]),
+        two.map((id) => [id]),
         nextRound(tournament),
       );
       const after = await dataOf(
