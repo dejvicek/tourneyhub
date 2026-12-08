@@ -18,7 +18,7 @@ export const privacy: CsMessages<Messages["privacy"]> = {
       "Ligy: jejich nastavení, sezóny, turnaje a výsledky a jména hráčů tak, jak je zadali organizátoři.",
     security:
       "Kvůli bezpečnosti: nedávné pokusy o přihlášení a registraci s e-mailem nebo IP adresou a aktivní přihlášení na vašich zařízeních.",
-    logs: "Záznamy serveru: čas, adresa a IP adresa každého požadavku, kvůli hledání chyb a zneužití. Uchovávají se po omezenou dobu.",
+    logs: "Záznamy serveru: čas, adresa a IP adresa každého požadavku, kvůli hledání chyb a zneužití. Uchovávají se 30 dní, potom se automaticky smažou.",
     admin:
       "Úkony správce, například obnovení hesla správcem: kdo co udělal s kterým účtem a kdy.",
   },
@@ -30,7 +30,7 @@ export const privacy: CsMessages<Messages["privacy"]> = {
   },
   duration: {
     heading: "Jak dlouho",
-    body: "Účty, ligy, hráči a výsledky zůstávají, dokud účet nebo liga existuje. Pokusy o přihlášení a registraci se pravidelně mažou, když se už nepočítají do limitů, a přihlášení na zařízení skončí nejpozději po 90 dnech bez použití.",
+    body: "Účty, ligy, hráči a výsledky zůstávají, dokud účet nebo liga existuje. Pokusy o přihlášení a registraci se pravidelně mažou, když se už nepočítají do limitů, a přihlášení na zařízení skončí nejpozději po 90 dnech bez použití. Smazaná data zůstávají v zálohách nejvýš 30 dní.",
   },
   shareLink: {
     heading: "Odkaz ke sdílení zveřejňuje výsledky",

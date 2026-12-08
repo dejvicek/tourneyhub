@@ -31,6 +31,7 @@ The MVP is split into 16 packages, P1 to P16. The critical path is P1 → P5 →
 - [x] [#109](https://github.com/dejvicek/tourneyhub/issues/109) (flaky fake test: Monster DYP round-2 top player by league ranking) ([#110](https://github.com/dejvicek/tourneyhub/pull/110))
 - [x] [#128](https://github.com/dejvicek/tourneyhub/issues/128) (a shared 5th place earns 1 point with the default table, BR-111): the rule ([#130](https://github.com/dejvicek/tourneyhub/pull/130)) and the engine's points ([#132](https://github.com/dejvicek/tourneyhub/pull/132)).
 - [x] Non-qualifiers earn no placement points when a knockout follows the group phase (BR-110, [#129](https://github.com/dejvicek/tourneyhub/issues/129)): the PRD sentence, the engine's points for every format with a knockout, tests; the help line of FR-049 says "and is replaced". ([#139](https://github.com/dejvicek/tourneyhub/pull/139), [#146](https://github.com/dejvicek/tourneyhub/pull/146))
+- [x] Privacy page: logs and backups are kept 30 days ([#155](https://github.com/dejvicek/tourneyhub/issues/155)) ([#176](https://github.com/dejvicek/tourneyhub/pull/176)).
 
 ## 3. Rest of the MVP
 
@@ -38,8 +39,8 @@ The MVP is split into 16 packages, P1 to P16. The critical path is P1 → P5 →
   - [ ] CI pushes the images to GHCR after e2e on `main`.
   - [ ] VPS, domain, Let's Encrypt, HSTS rolled out in stages.
   - [ ] The api uses its own database role, not the superuser.
-  - [ ] Backups with `pg_dump` off the VPS, with a tested restore.
-  - [ ] Monitoring that alerts a person; log retention; secrets.
+  - [ ] Backups with `pg_dump` off the VPS, kept 30 days ([#155](https://github.com/dejvicek/tourneyhub/issues/155)), with a tested restore.
+  - [ ] Monitoring that alerts a person; log retention of 30 days for the Caddy and API logs ([#155](https://github.com/dejvicek/tourneyhub/issues/155)); secrets.
   - [ ] Open: who gets the alerts; EU hosting and the privacy note. Answered in #84: the alerts go to dejvicek by email, dejvicek is the data controller (FR-101), any EU host for the instance and its backups (FR-100); the PRD takes it with the P15 docs change.
   - [ ] Schedule `tourneyhub cleanup` (login and sign-up attempts) on the server.
   - [ ] Set `VITE_PRIVACY_CONTROLLER` and `VITE_PRIVACY_CONTACT` where CI builds the production image (FR-101).

@@ -62,6 +62,12 @@ describe("FR-101: the Privacy page", () => {
     ).toBeInTheDocument();
     expect(screen.queryByText(/^Contact:/)).not.toBeInTheDocument();
     expect(screen.getByText(/^Server logs: /)).toBeInTheDocument();
+    expect(
+      screen.getByText(/They are kept for 30 days, then deleted/),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/Deleted data stays in the backups for up to 30 days\./),
+    ).toBeInTheDocument();
     expect(screen.getByText(/^The legal basis is /)).toBeInTheDocument();
   });
 
@@ -129,6 +135,12 @@ describe("FR-101: the Privacy page", () => {
         level: 2,
         name: "Odkaz ke sdílení zveřejňuje výsledky",
       }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/Uchovávají se 30 dní, potom se automaticky smažou/),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/Smazaná data zůstávají v zálohách nejvýš 30 dní\./),
     ).toBeInTheDocument();
     expect(await footerLink("Ochrana osobních údajů")).toHaveAttribute(
       "href",
