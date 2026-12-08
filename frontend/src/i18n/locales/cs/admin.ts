@@ -48,7 +48,7 @@ export const admin: CsMessages<Messages["admin"]> = {
   reset: {
     title: "Obnovit heslo uživatele {{name}}?",
     description:
-      "{{name}} bude odhlášen na všech zařízeních a při dalším přihlášení si musí zvolit nové heslo.",
+      "Odhlášení na všech zařízeních a nové heslo při dalším přihlášení. Účet: {{name}}",
     generate: "Vytvořit heslo",
     choose: "Zvolit dočasné heslo",
     modes: "Jak nastavit dočasné heslo",
@@ -66,9 +66,9 @@ export const admin: CsMessages<Messages["admin"]> = {
     failed: "Nepovedlo se. Zkontrolujte připojení a zkuste to znovu.",
     doneTitle: "Heslo je obnovené",
     doneGenerated:
-      "Pošlete toto heslo uživateli {{name}}. Zobrazí se jen teď a {{name}} si při prvním přihlášení zvolí vlastní.",
+      "Pošlete toto heslo uživateli: {{name}}. Zobrazí se jen teď. Při prvním přihlášení si zvolí vlastní.",
     doneChosen:
-      "{{name}} se může přihlásit heslem, které jste zvolili, a při prvním přihlášení si zvolí vlastní.",
+      "Uživatel: {{name}}. Může se přihlásit heslem, které jste zvolili. Při prvním přihlášení si zvolí vlastní.",
     copy: "Zkopírovat heslo",
     copied: "Heslo je zkopírované.",
     copyFailed: "Kopírování se nepovedlo. Označte heslo a zkopírujte ho ručně.",

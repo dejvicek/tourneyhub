@@ -31,14 +31,14 @@ export const players: CsMessages<Messages["players"]> = {
     action: "Odebrat",
     label: "Odebrat: {{name}}",
     title: "Odebrat: {{name}}?",
-    body: "Hráč {{name}} si ponechá dosavadní výsledky, umístění a body, ale nepůjde vybrat do nových turnajů. Později ho můžete vrátit.",
+    body: "Dosavadní výsledky, umístění a body zůstanou, ale hráč nepůjde vybrat do nových turnajů. Později ho můžete vrátit. Hráč: {{name}}",
     confirm: "Odebrat",
     cancel: "Ponechat",
-    removed: "Hráč {{name}} je odebraný.",
+    removed: "Odebráno: {{name}}",
     blocked:
-      "Hráče {{name}} zatím nejde odebrat. Tyto turnaje nejsou dokončené a hrají v nich: {{tournaments}}. Nejdřív je dokončete nebo smažte.",
+      "Zatím nejde odebrat: {{name}}. Tyto turnaje nejsou dokončené a hraje se v nich: {{tournaments}}. Nejdřív je dokončete nebo smažte.",
     inTournament:
-      "Hráč {{name}} hraje v nedokončeném turnaji, takže zatím nejde odebrat.",
+      "Zatím nejde odebrat: {{name}}. Hraje v nedokončeném turnaji.",
   },
   removed: {
     heading_one: "Odebraný hráč ({{count}})",
@@ -47,11 +47,11 @@ export const players: CsMessages<Messages["players"]> = {
     heading_other: "Odebraní hráči ({{count}})",
     restore: "Vrátit",
     restoreLabel: "Vrátit: {{name}}",
-    restored: "Hráč {{name}} je zpět na seznamu.",
+    restored: "Vráceno na seznam: {{name}}",
   },
   errors: {
     taken: "{{name}} už na seznamu je.",
-    takenRemoved: "{{name}} je odebraný hráč. Vraťte ho na seznam.",
+    takenRemoved: "Už byl odebrán, vraťte ho na seznam: {{name}}",
     takenUnknown: "Toto jméno právě někdo použil. Seznam se znovu načetl.",
     limit: "Liga může mít nejvýš 1000 aktivních hráčů. Odebraní se nepočítají.",
     generic: "Nepovedlo se. Zkontrolujte připojení a zkuste to znovu.",
