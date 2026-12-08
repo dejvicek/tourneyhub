@@ -142,6 +142,8 @@ export interface FieldsOf {
   waiting: string[];
   /** The waiting matches no field takes until placed or released (BR-136). */
   held: string[];
+  /** The round robin's match of seeds 1 and 2 while it waits to go last (BR-051, BR-130). */
+  heldBack: string[];
   /** Every player of each match. */
   players: Map<string, string[]>;
 }
@@ -158,6 +160,14 @@ export async function fieldsOf(
     { headers: { Authorization: `Bearer ${token}` } },
   );
   expect(response.status()).toBe(200);
+  const play = await request.get(
+    `/api/v1/leagues/${leagueId}/tournaments/${tournamentId}/play`,
+    { headers: { Authorization: `Bearer ${token}` } },
+  );
+  expect(play.status()).toBe(200);
+  const { waiting } = (await play.json()) as {
+    waiting: { match_id: string; held_back_to_last: boolean }[];
+  };
   const body = (await response.json()) as {
     fields: FieldsOf["fields"];
     waiting: string[];
@@ -170,6 +180,9 @@ export async function fieldsOf(
     fields: body.fields.toSorted((a, b) => a.number - b.number),
     waiting: body.waiting,
     held: body.held,
+    heldBack: waiting
+      .filter((match) => match.held_back_to_last)
+      .map((match) => match.match_id),
     players: new Map(
       body.rounds.flatMap((round) =>
         round.matches.map((match) => [
